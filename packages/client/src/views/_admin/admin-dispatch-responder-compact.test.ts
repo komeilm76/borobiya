@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { compileStyle, compileTemplate, parse } from "vue/compiler-sfc";
+import { palettes } from "@/styles/tokens";
 
 const source = readFileSync(new URL("./AdminDispatchView.vue", import.meta.url), "utf8");
 const { template, styles } = parse(source).descriptor;
@@ -35,14 +36,19 @@ describe("reference-inspired nearby responder cards", () => {
     expect(css).toContain('aspect-ratio: 1;');
   });
 
-  it("distinguishes the selected design with a teal outline and tint, without changing the map tile", () => {
+  it("makes selection immediately recognizable without changing the map tile or card dimensions", () => {
     expect(responders).toContain(":class=\"{ 'dispatch-responder-row--selected': adminSos.selectedResponderIds.includes(responder.userId) }\"");
     expect(responders).toContain(':aria-pressed="adminSos.selectedResponderIds.includes(responder.userId)"');
     expect(responders).not.toContain('dispatch-responder-row__selection');
     expect(css).toContain('border: 2px solid color-mix(in srgb, var(--bb-color-outline) 62%, transparent);');
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row--selected {\n  border-color: var(--bb-color-primary);');
     expect(css).not.toContain('border: 2px solid var(--bb-color-primary);');
-    expect(css).toContain('background: color-mix(in srgb, var(--bb-color-primary) 5%, var(--bb-color-surface));');
+    expect(css).toContain('background: color-mix(in srgb, var(--bb-color-primary) 13%, var(--bb-color-surface));');
+    expect(responders).toContain('v-if="adminSos.selectedResponderIds.includes(responder.userId)"\n                      class="dispatch-responder-row__chosen" aria-hidden="true"');
+    expect(responders).toContain('<v-icon icon="mdi-check-bold" size="14" />');
+    expect(css).toContain('border-radius: 50%; background: var(--bb-color-primary); color: var(--bb-color-onPrimary);');
+    expect(css).toContain('.dispatch-responder-row__chosen :deep(.v-icon) { color: inherit; }');
+    expect(css).toContain('.dispatch-responder-row__chosen { background: Highlight; color: HighlightText; }');
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__select:focus-visible {\n  outline: 3px solid');
     expect(css).toContain('.dispatch-responder-row__separator {');
     expect(css).toContain('container: dispatch-responders / inline-size;');
@@ -56,6 +62,21 @@ describe("reference-inspired nearby responder cards", () => {
     expect(css).toContain('.dispatch-responder-row__rating--unrated :deep(.v-icon) { display: none; }');
     expect(responders).toContain(":class=\"{ 'dispatch-responder-row__rating--unrated': responder.avgRating === null }\"");
     expect(css).toContain('@media (forced-colors: active) {\n  #dispatch-sidebar .dispatch-responder-row { border-color: CanvasText; }');
+  });
+
+  it("keeps the filled selection check legible in both themes", () => {
+    const luminance = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((index) => {
+        const v = parseInt(hex.slice(index, index + 2), 16) / 255;
+        return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+      });
+      return r! * .2126 + g! * .7152 + b! * .0722;
+    };
+    for (const palette of [palettes.light, palettes.dark]) {
+      const a = luminance(palette.primary);
+      const b = luminance(palette.onPrimary);
+      expect((Math.max(a, b) + .05) / (Math.min(a, b) + .05)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("keeps selection and map focus as independent accessible controls; manual results never get a false map action", () => {

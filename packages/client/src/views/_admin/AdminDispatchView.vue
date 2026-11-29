@@ -328,7 +328,13 @@
                   </span>
                 </span>
                 <span class="dispatch-responder-row__profile">
-                  <bdi class="dispatch-responder-row__name" dir="ltr" :title="responder.username">@{{ responder.username }}</bdi>
+                  <span class="dispatch-responder-row__heading">
+                    <bdi class="dispatch-responder-row__name" dir="ltr" :title="responder.username">@{{ responder.username }}</bdi>
+                    <span v-if="adminSos.selectedResponderIds.includes(responder.userId)"
+                      class="dispatch-responder-row__chosen" aria-hidden="true">
+                      <v-icon icon="mdi-check-bold" size="14" />
+                    </span>
+                  </span>
                   <span :id="`dispatch-meta-${responder.userId}`" class="dispatch-responder-row__meta">
                     <span class="dispatch-responder-row__activity" :title="`آخرین فعالیت: ${formatTimestamp(responder.lastActiveAt)}`">
                       <v-icon icon="mdi-calendar-month-outline" size="17" aria-hidden="true" />
@@ -2936,7 +2942,8 @@ onBeforeUnmount(() => {
 #dispatch-sidebar .dispatch-responder-row:not(.dispatch-responder-row--selected):hover { border-color: var(--bb-color-outline); }
 #dispatch-sidebar .dispatch-responder-row--selected {
   border-color: var(--bb-color-primary);
-  background: color-mix(in srgb, var(--bb-color-primary) 5%, var(--bb-color-surface));
+  background: color-mix(in srgb, var(--bb-color-primary) 13%, var(--bb-color-surface));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--bb-color-primary) 16%, transparent);
 }
 #dispatch-sidebar .dispatch-responder-row__select {
   display: flex; align-items: center; gap: .75rem; flex: 1 1 auto;
@@ -2968,10 +2975,18 @@ onBeforeUnmount(() => {
 #dispatch-sidebar .dispatch-responder-row__profile {
   display: grid; gap: .4rem; flex: 1 1 auto; min-width: 0; align-content: center;
 }
+#dispatch-sidebar .dispatch-responder-row__heading {
+  display: flex; align-items: center; gap: .3rem; min-width: 0;
+}
 #dispatch-sidebar .dispatch-responder-row__name {
   display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; font-size: 1rem; font-weight: 800; line-height: 1.3;
 }
+#dispatch-sidebar .dispatch-responder-row__chosen {
+  display: grid; place-items: center; flex: none; width: 1.3rem; height: 1.3rem;
+  border-radius: 50%; background: var(--bb-color-primary); color: var(--bb-color-onPrimary);
+}
+#dispatch-sidebar .dispatch-responder-row__chosen :deep(.v-icon) { color: inherit; }
 #dispatch-sidebar .dispatch-responder-row__meta {
   display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .4rem;
   min-width: 0; color: var(--bb-color-muted); font-size: .8rem; line-height: 1.3;
@@ -3428,6 +3443,7 @@ onBeforeUnmount(() => {
 @media (forced-colors: active) {
   #dispatch-sidebar .dispatch-responder-row { border-color: CanvasText; }
   #dispatch-sidebar .dispatch-responder-row--selected { border-color: Highlight; outline: 2px solid Highlight; outline-offset: -2px; }
+  #dispatch-sidebar .dispatch-responder-row__chosen { background: Highlight; color: HighlightText; }
   #dispatch-sidebar .dispatch-responder-row__badge,
   #dispatch-sidebar .dispatch-responder-row__map { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; }
   #dispatch-sidebar .dispatch-responder-row__map:focus-visible { outline-color: Highlight; }
