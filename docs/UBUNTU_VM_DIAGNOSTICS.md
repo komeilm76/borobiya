@@ -12,7 +12,7 @@ Start with **`python3 scripts/vm.py doctor`** from the repo root. It changes not
 | `vm-install.sh --check` says `Docker volume inspection UNAVAILABLE` despite `Docker daemon access OK` | `docker info` alone does not prove that `vm-env.py` may list volumes. Run `docker volume ls -q --filter label=com.docker.compose.volume=postgres-data` **locally** to see the error; fix volume-list permissions/daemon policy before running `vm-env.py`. Do not generate credentials over an unverified volume, use `sudo` on the Python scripts, or reinstall Docker just for this failure. |
 | Docker daemon unreachable for other reasons | Check `docker info` and `systemctl status docker` **locally**, then socket owner/group via `stat -c '%A %U:%G %n' /var/run/docker.sock`. If group access is already effective but the daemon is down, repair the service rather than changing permissions; check disk/inodes via `df -h` / `df -i`. Do not prune other projects' volumes. |
 | Compose invalid or subnet conflict | `docker compose -f docker-compose.yml -f docker-compose.vm.yml -f docker-compose.production.yml --profile production config --quiet`; inspect port/subnet conflicts. If changing the pinned network `172.30.0.0/24`, also change `TRUSTED_PROXY_IPS` (see long runbook). Do not post full `compose config` (it includes credentials). |
-| `docker compose run --rm --build api …` fails resolving `oven/bun:1.4.3` (`registry-1.docker.io` 403 on HEAD) | Docker **daemon/BuildKit**, not Postgres or migrations, cannot fetch the pinned Bun base. Check `docker pull oven/bun:1.4.3` (it may fail the same way), `./scripts/enable-proxy.sh --status`, and [runbook §5.2–5.3](./UBUNTU_VM_RUNBOOK.md#5-network-proxy-only-if-downloads-fail) for daemon versus shell proxy routing. No database reset or TLS bypass. If Hub remains blocked, [import the verified image and use the optional Compose base override](#docker-hub-403-while-building-the-api); other services' base images may also need access. A successful **host** `dev-lan.sh` preflight (`Database schema ready`) means that host API already has the required schema; its location-share sweep warning below is unrelated to this Docker pull. |
+| `docker compose run --rm --build api …` fails resolving `oven/bun:1.4.3` (`registry-1.docker.io` 403 on HEAD) | Docker **daemon/BuildKit**, not Postgres or migrations, cannot fetch the pinned Bun base. Check `docker pull oven/bun:1.4.3` (it may fail the same way), `./scripts/enable-proxy.sh --status`, and [runbook §5.2–5.3](./UBUNTU_VM_RUNBOOK.md#5-network-proxy-only-if-downloads-fail) for daemon versus shell proxy routing. No database reset or TLS bypass. If Hub remains blocked, [import the verified image and use the optional Compose base override](#docker-hub-403-while-building-the-api); other services' base images may also need access. A successful **host** `dev-lan.sh` preflight (`Database schema ready`) confirms only that checkout's required schema; check the reported migration tag against the current checkout (for example `0024_daffy_vulture`). Its location-share sweep warning below is unrelated to this Docker pull. |
 | VM log dates differ from the real current date (for example, weeks in the future) | Check `timedatectl status` and NTP synchronization on the VM before diagnosing TLS, access-token expiry or location freshness. A clock correction is independent of migrations; do not alter application rows or wipe data. |
 | API logs `location share state sweep failed` with `Received an instance of Date` | The raw sweep parameter in releases through `ff35954` bypassed Drizzle's timestamp encoder. Checkout a revision containing `fda3686` or later and restart the **host** API (`dev-lan.sh` watch restart) or rebuild/recreate only the container API if using Docker. Schema readiness and migration do **not** fix this runtime bug. The sweep retries; location-sharing priority-device repair may not run until fixed. Never edit or truncate share rows to silence the warning. |
 | Database unhealthy / auth error `28P01` | `docker compose ps postgres`; `.env` password, container environment and volume role must agree. Restore the *original* volume password or use [runbook §9.3](./UBUNTU_VM_RUNBOOK.md#93-step-12-containers) for the interactive role-recovery probe; `vm.py launch` intentionally cannot approve a password change. Never print `docker inspect` secrets, regenerate a password over a populated volume or `down -v`. Back up with `python3 scripts/vm.py backup /safe/place/new.dump` before any deliberate deletion. |
@@ -32,9 +32,12 @@ Start with **`python3 scripts/vm.py doctor`** from the repo root. It changes not
 ### Docker Hub 403 while building the API
 
 A 403 from `registry-1.docker.io/v2/oven/bun/manifests/1.4.3` occurs **before** the
-migration command enters the container. The host's `dev-lan.sh` uses the host Bun binary
-instead; its successful `db:check:runtime` is an independent check that the required schema
-is already present. Do not run migrations again merely to address this image-fetch error.
+migration command enters the container; it is an image-fetch failure, not a database error.
+The host's `dev-lan.sh` uses the host Bun binary instead. A readiness check only knows the
+migration journal shipped with **that running checkout/image**: an older API image can report
+"ready" while lacking a newer migration such as `0024_daffy_vulture`. Do not rerun migrations
+merely to address the image-fetch error, but do not treat an old image's check as proof that
+new migrations have been applied.
 
 On the VM, inspect Docker's network path separately from the host shell (do not publish
 proxy credentials or raw Docker config):
@@ -44,6 +47,23 @@ docker pull oven/bun:1.4.3
 ./scripts/enable-proxy.sh --status
 # If the pull fails while ordinary curl works, follow runbook §5.3 for the Docker daemon proxy.
 ```
+
+If the VM already has host Bun 1.4.3 and the checkout's dependencies, you can apply
+**this checkout's** migration without building a Docker image. First back up the database
+(`python3 scripts/vm.py backup /safe/place/new.dump`, with a new destination and an off-VM
+copy). Confirm the host `.env`'s `DATABASE_URL` points to this same Compose Postgres
+(`localhost:${POSTGRES_PORT:-5432}`), not a different instance; do not print or share the URL.
+Then, from the repository root:
+
+```bash
+bun --version  # project pin: 1.4.3
+bun --filter @borobiya/server db:migrate:runtime
+bun --filter @borobiya/server db:check:runtime  # must report this checkout's latest migration
+```
+
+This bypasses the Docker Hub pull **for the database migration only**. It does not rebuild
+or update the API image: a running old image will not serve code depending on the new column.
+Fix the daemon's registry access or import the verified base image before rebuilding the API.
 
 If the VM cannot reach Hub, on a **trusted machine with access** pull the same official
 `oven/bun:1.4.3` image for the VM's architecture, `docker save` it to a tar file, record its
