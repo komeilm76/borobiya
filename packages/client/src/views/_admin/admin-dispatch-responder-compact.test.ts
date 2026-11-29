@@ -131,6 +131,8 @@ describe("reference-inspired nearby responder cards", () => {
     expect(source).toContain('mapReady.value = true;');
     expect(source).toContain('mapReady.value = false;');
     expect(responders).toContain('v-else class="dispatch-responder-row__map dispatch-responder-row__map--unavailable" aria-hidden="true"');
+    expect(responders).toContain("adminSos.responderSearch ? 'جست‌وجوی دستی موقعیت نقشه را تأیید نمی‌کند' : 'موقعیت قابل نمایش روی نقشه در دسترس نیست'");
+    expect(css).toContain('.dispatch-responder-row__map--unavailable {\n  border-radius: 50%; color: var(--bb-color-muted);\n  background: var(--bb-color-inset); cursor: default;');
     expect(responders.indexOf('</button>')).toBeLessThan(responders.indexOf('class="dispatch-responder-row__map"'));
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__map:focus-visible {\n  outline: 3px solid');
     expect(markup).toContain('v-if="hiddenSelectedResponderIds.length"');

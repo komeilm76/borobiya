@@ -360,7 +360,8 @@
                 :aria-label="mapReady ? `نمایش آخرین موقعیت ثبت‌شدهٔ ${responder.username} روی نقشه` : 'نقشه در حال بارگذاری است'"
                 :title="mapReady ? `نمایش آخرین موقعیت ${responder.username} روی نقشه` : 'نقشه در حال بارگذاری است'"
                 @click="focusNearbyResponder(responder.userId)" />
-              <span v-else class="dispatch-responder-row__map dispatch-responder-row__map--unavailable" aria-hidden="true">
+              <span v-else class="dispatch-responder-row__map dispatch-responder-row__map--unavailable" aria-hidden="true"
+                :title="adminSos.responderSearch ? 'جست‌وجوی دستی موقعیت نقشه را تأیید نمی‌کند' : 'موقعیت قابل نمایش روی نقشه در دسترس نیست'">
                 <v-icon :icon="responderIconName(responder.responderIcon)" size="28" />
               </span>
             </div>
@@ -3043,7 +3044,12 @@ onBeforeUnmount(() => {
   background: color-mix(in srgb, var(--bb-color-primary) 10%, var(--bb-color-surface));
 }
 #dispatch-sidebar .dispatch-responder-row__map :deep(.v-icon) { font-size: 1.85rem; }
-#dispatch-sidebar .dispatch-responder-row__map--unavailable { color: var(--bb-color-muted); }
+/* No verified map point: show the chosen profile symbol as an avatar, not a
+   map-marker button. Only the real map action gets button hover/focus styling. */
+#dispatch-sidebar .dispatch-responder-row__map--unavailable {
+  border-radius: 50%; color: var(--bb-color-muted);
+  background: var(--bb-color-inset); cursor: default;
+}
 #dispatch-sidebar .dispatch-responder-row__map:not(.dispatch-responder-row__map--unavailable):hover {
   background: color-mix(in srgb, var(--bb-color-primary) 20%, var(--bb-color-surface));
 }
