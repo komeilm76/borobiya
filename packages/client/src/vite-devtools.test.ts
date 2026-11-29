@@ -4,10 +4,13 @@ import { afterEach, describe, expect, it } from "vitest";
 
 const configPath = fileURLToPath(new URL("../vite.config.ts", import.meta.url));
 const originalVitest = process.env.VITEST;
+const originalDevtools = process.env.BOROBIYA_VUE_DEVTOOLS;
 
 afterEach(() => {
   if (originalVitest === undefined) delete process.env.VITEST;
   else process.env.VITEST = originalVitest;
+  if (originalDevtools === undefined) delete process.env.BOROBIYA_VUE_DEVTOOLS;
+  else process.env.BOROBIYA_VUE_DEVTOOLS = originalDevtools;
 });
 
 async function pluginNames(env: ConfigEnv) {
@@ -18,8 +21,13 @@ async function pluginNames(env: ConfigEnv) {
 }
 
 describe("Vue DevTools Vite integration", () => {
-  it("loads only in the development server, not build, preview, or Vitest", async () => {
+  it("keeps the mobile UI free of the floating launcher by default, with explicit developer opt-in", async () => {
     delete process.env.VITEST;
+    delete process.env.BOROBIYA_VUE_DEVTOOLS;
+    const defaultDev = await pluginNames({ command: "serve", mode: "development", isPreview: false });
+    expect(defaultDev).not.toContain("vite-plugin-vue-devtools");
+
+    process.env.BOROBIYA_VUE_DEVTOOLS = "1";
     const dev = await pluginNames({ command: "serve", mode: "development", isPreview: false });
     expect(dev).toContain("vite-plugin-vue-devtools");
 

@@ -40,7 +40,8 @@ describe("reference-inspired nearby responder cards", () => {
     expect(responders).toContain(":class=\"{ 'dispatch-responder-row--selected': adminSos.selectedResponderIds.includes(responder.userId) }\"");
     expect(responders).toContain(':aria-pressed="adminSos.selectedResponderIds.includes(responder.userId)"');
     expect(responders).not.toContain('dispatch-responder-row__selection');
-    expect(css).toContain('border: 2px solid color-mix(in srgb, var(--bb-color-outline) 62%, transparent);');
+    expect(css).toContain('border: 2px solid color-mix(in srgb, var(--bb-color-outline) 36%, transparent);');
+    expect(css).toContain('border-color: color-mix(in srgb, var(--bb-color-outline) 62%, transparent);');
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row--selected {\n  border-color: var(--bb-color-primary);');
     expect(css).not.toContain('border: 2px solid var(--bb-color-primary);');
     expect(responders).not.toContain('dispatch-responder-row__chosen');

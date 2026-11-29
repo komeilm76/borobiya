@@ -2929,13 +2929,15 @@ onBeforeUnmount(() => {
   position: relative;
   display: flex; align-items: center; gap: .55rem; min-width: 0;
   min-height: 0; margin-bottom: .4rem; padding: .5rem;
-  border: 2px solid color-mix(in srgb, var(--bb-color-outline) 62%, transparent);
+  border: 2px solid color-mix(in srgb, var(--bb-color-outline) 36%, transparent);
   border-radius: 1.25rem; background: var(--bb-color-surface);
   box-shadow: 0 3px 12px rgba(14, 42, 45, .06);
   transition: background-color .16s, border-color .16s, box-shadow .16s;
 }
 #dispatch-sidebar .dispatch-responder-row:last-child { margin-bottom: 0; }
-#dispatch-sidebar .dispatch-responder-row:not(.dispatch-responder-row--selected):hover { border-color: var(--bb-color-outline); }
+#dispatch-sidebar .dispatch-responder-row:not(.dispatch-responder-row--selected):hover {
+  border-color: color-mix(in srgb, var(--bb-color-outline) 62%, transparent);
+}
 #dispatch-sidebar .dispatch-responder-row--selected {
   border-color: var(--bb-color-primary);
   background: color-mix(in srgb, var(--bb-color-primary) 20%, var(--bb-color-surface));

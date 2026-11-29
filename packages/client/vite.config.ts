@@ -89,10 +89,12 @@ export default defineConfig(async ({ command, mode, isPreview }) => {
     ])
   );
 
-  // DevTools injects an inspector/overlay and editor endpoints into the dev server.
+  // The floating DevTools launcher obscures the mobile dispatch action in LAN
+  // testing. Keep the inspector/editor available to developers, but opt-in so
+  // the toolbar is never injected into the default development experience.
   // Never load it for production builds, previews, or Vitest's serve-based runner.
   const devtools =
-    command === "serve" && !isPreview && !process.env.VITEST
+    command === "serve" && !isPreview && !process.env.VITEST && process.env.BOROBIYA_VUE_DEVTOOLS === "1"
       ? (await import("vite-plugin-vue-devtools")).default()
       : undefined;
 
