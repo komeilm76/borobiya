@@ -43,12 +43,18 @@ describe("reference-inspired nearby responder cards", () => {
     expect(css).toContain('border: 2px solid color-mix(in srgb, var(--bb-color-outline) 62%, transparent);');
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row--selected {\n  border-color: var(--bb-color-primary);');
     expect(css).not.toContain('border: 2px solid var(--bb-color-primary);');
-    expect(css).toContain('background: color-mix(in srgb, var(--bb-color-primary) 13%, var(--bb-color-surface));');
-    expect(responders).toContain('v-if="adminSos.selectedResponderIds.includes(responder.userId)"\n                      class="dispatch-responder-row__chosen" aria-hidden="true"');
-    expect(responders).toContain('<v-icon icon="mdi-check-bold" size="14" />');
-    expect(css).toContain('border-radius: 50%; background: var(--bb-color-primary); color: var(--bb-color-onPrimary);');
-    expect(css).toContain('.dispatch-responder-row__chosen :deep(.v-icon) { color: inherit; }');
-    expect(css).toContain('.dispatch-responder-row__chosen { background: Highlight; color: HighlightText; }');
+    expect(responders).not.toContain('dispatch-responder-row__chosen');
+    expect(responders).not.toContain('mdi-check-bold');
+    expect(css).toContain('background: color-mix(in srgb, var(--bb-color-primary) 20%, var(--bb-color-surface));');
+    expect(css).toContain('#dispatch-sidebar .dispatch-responder-row--selected::before {');
+    expect(css).toContain('inset-inline-start: .12rem;');
+    expect(css).toContain('top: .6rem; bottom: .6rem; width: 4px;');
+    expect(css).toContain('background: var(--bb-color-primary); pointer-events: none;');
+    expect(css).toContain('.dispatch-responder-row--selected .dispatch-responder-row__badge { background: var(--bb-color-surface); }');
+    expect(css).toContain('.dispatch-responder-row:not(.dispatch-responder-row--selected):hover { box-shadow:');
+    expect(css).toContain('.dispatch-responder-row--selected::before { background: Highlight; }');
+    expect(css).toContain(':global(:root.dark #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name) { color: Highlight; }');
+    expect(css).toContain('.dispatch-responder-row--selected .dispatch-responder-row__badge { background: ButtonFace; }');
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__select:focus-visible {\n  outline: 3px solid');
     expect(css).toContain('.dispatch-responder-row__separator {');
     expect(css).toContain('container: dispatch-responders / inline-size;');
@@ -75,18 +81,27 @@ describe("reference-inspired nearby responder cards", () => {
     expect(responders).toContain('icon="mdi-star-outline"');
   });
 
-  it("keeps the filled selection check legible in both themes", () => {
-    const luminance = (hex: string) => {
-      const [r, g, b] = [1, 3, 5].map((index) => {
-        const v = parseInt(hex.slice(index, index + 2), 16) / 255;
+  it("keeps selected names and metadata legible in both themes", () => {
+    const channels = (hex: string) => [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
+    const luminance = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((channel) => {
+        const v = channel / 255;
         return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
       });
       return r! * .2126 + g! * .7152 + b! * .0722;
     };
-    for (const palette of [palettes.light, palettes.dark]) {
-      const a = luminance(palette.primary);
-      const b = luminance(palette.onPrimary);
-      expect((Math.max(a, b) + .05) / (Math.min(a, b) + .05)).toBeGreaterThanOrEqual(4.5);
+    expect(css).toContain('.dispatch-responder-row--selected .dispatch-responder-row__name { color: var(--bb-color-primary); }');
+    expect(css).toContain(':global(:root.dark #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name) {\n  color: var(--bb-color-text);');
+    expect(css).toContain('.dispatch-responder-row--selected .dispatch-responder-row__meta { color: var(--bb-color-text); }');
+    for (const [theme, palette] of Object.entries(palettes)) {
+      const surface = channels(palette.surface);
+      const primary = channels(palette.primary);
+      const background = primary.map((value, index) => value * .2 + surface[index]! * .8);
+      for (const foreground of [palette.text, theme === 'light' ? palette.primary : palette.text]) {
+        const a = luminance(channels(foreground));
+        const b = luminance(background);
+        expect((Math.max(a, b) + .05) / (Math.min(a, b) + .05)).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 

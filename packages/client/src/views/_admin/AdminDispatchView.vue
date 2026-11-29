@@ -330,10 +330,6 @@
                 <span class="dispatch-responder-row__profile">
                   <span class="dispatch-responder-row__heading">
                     <bdi class="dispatch-responder-row__name" dir="ltr" :title="responder.username">@{{ responder.username }}</bdi>
-                    <span v-if="adminSos.selectedResponderIds.includes(responder.userId)"
-                      class="dispatch-responder-row__chosen" aria-hidden="true">
-                      <v-icon icon="mdi-check-bold" size="14" />
-                    </span>
                   </span>
                   <span :id="`dispatch-meta-${responder.userId}`" class="dispatch-responder-row__meta">
                     <span class="dispatch-responder-row__activity" :title="`آخرین فعالیت: ${formatTimestamp(responder.lastActiveAt)}`">
@@ -2930,6 +2926,7 @@ onBeforeUnmount(() => {
    identity in the middle, and a separate location tile at the end. */
 #dispatch-sidebar .responder-list { padding: .25rem .2rem .5rem; container: dispatch-responders / inline-size; }
 #dispatch-sidebar .dispatch-responder-row {
+  position: relative;
   display: flex; align-items: center; gap: .55rem; min-width: 0;
   min-height: 0; margin-bottom: .4rem; padding: .5rem;
   border: 2px solid color-mix(in srgb, var(--bb-color-outline) 62%, transparent);
@@ -2941,8 +2938,22 @@ onBeforeUnmount(() => {
 #dispatch-sidebar .dispatch-responder-row:not(.dispatch-responder-row--selected):hover { border-color: var(--bb-color-outline); }
 #dispatch-sidebar .dispatch-responder-row--selected {
   border-color: var(--bb-color-primary);
-  background: color-mix(in srgb, var(--bb-color-primary) 13%, var(--bb-color-surface));
+  background: color-mix(in srgb, var(--bb-color-primary) 20%, var(--bb-color-surface));
   box-shadow: 0 4px 14px color-mix(in srgb, var(--bb-color-primary) 16%, transparent);
+}
+/* A short inset rail makes selection visible even when the card shadow is
+   suppressed in dark mode. It never changes the card's border or hit targets. */
+#dispatch-sidebar .dispatch-responder-row--selected::before {
+  content: ""; position: absolute; inset-inline-start: .12rem;
+  top: .6rem; bottom: .6rem; width: 4px; border-radius: 999px;
+  background: var(--bb-color-primary); pointer-events: none;
+}
+#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name { color: var(--bb-color-primary); }
+#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__meta { color: var(--bb-color-text); }
+#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__badge { background: var(--bb-color-surface); }
+/* Primary text on a 20% primary surface lacks contrast in dark mode. */
+:global(:root.dark #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name) {
+  color: var(--bb-color-text);
 }
 #dispatch-sidebar .dispatch-responder-row__select {
   display: flex; align-items: center; gap: .75rem; flex: 1 1 auto;
@@ -2981,11 +2992,6 @@ onBeforeUnmount(() => {
   display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; font-size: 1rem; font-weight: 800; line-height: 1.3;
 }
-#dispatch-sidebar .dispatch-responder-row__chosen {
-  display: grid; place-items: center; flex: none; width: 1.3rem; height: 1.3rem;
-  border-radius: 50%; background: var(--bb-color-primary); color: var(--bb-color-onPrimary);
-}
-#dispatch-sidebar .dispatch-responder-row__chosen :deep(.v-icon) { color: inherit; }
 #dispatch-sidebar .dispatch-responder-row__meta {
   display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .4rem;
   min-width: 0; color: var(--bb-color-muted); font-size: .8rem; line-height: 1.3;
@@ -3372,7 +3378,7 @@ onBeforeUnmount(() => {
   box-shadow: none; transition: border-color .16s, background-color .16s, box-shadow .16s;
 }
 #dispatch-sidebar .dispatch-request-row:hover,
-#dispatch-sidebar .dispatch-responder-row:hover { box-shadow: 0 3px 12px rgba(14, 42, 45, .07); }
+#dispatch-sidebar .dispatch-responder-row:not(.dispatch-responder-row--selected):hover { box-shadow: 0 3px 12px rgba(14, 42, 45, .07); }
 :global(:root.dark #dispatch-sidebar .dispatch-request-row),
 :global(:root.dark #dispatch-sidebar .dispatch-responder-row) { box-shadow: none !important; }
 #dispatch-sidebar .dispatch-request-row :deep(.v-list-item__content) { gap: .25rem; }
@@ -3447,9 +3453,12 @@ onBeforeUnmount(() => {
 @media (forced-colors: active) {
   #dispatch-sidebar .dispatch-responder-row { border-color: CanvasText; }
   #dispatch-sidebar .dispatch-responder-row--selected { border-color: Highlight; outline: 2px solid Highlight; outline-offset: -2px; }
-  #dispatch-sidebar .dispatch-responder-row__chosen { background: Highlight; color: HighlightText; }
+  #dispatch-sidebar .dispatch-responder-row--selected::before { background: Highlight; }
+  #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name,
+  :global(:root.dark #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name) { color: Highlight; }
   #dispatch-sidebar .dispatch-responder-row__badge,
   #dispatch-sidebar .dispatch-responder-row__map { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; }
+  #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__badge { background: ButtonFace; }
   #dispatch-sidebar .dispatch-responder-row__map:focus-visible { outline-color: Highlight; }
 }
 @media (max-width: 900px) {
