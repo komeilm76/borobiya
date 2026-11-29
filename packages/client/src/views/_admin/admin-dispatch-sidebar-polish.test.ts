@@ -132,8 +132,16 @@ describe("dispatch pinned rail and uncluttered map", () => {
     expect(css).toContain('.admin-dispatch__intro { display: block; margin-bottom: .55rem; }');
     expect(rail).toContain('border-top: 0; justify-content: flex-start !important;');
     expect(rail).toContain('justify-content: flex-start !important;');
-    expect(markup).toContain('aria-label="انتخاب همهٔ امدادگران"');
-    expect(markup).toContain('aria-label="پاک‌سازی انتخاب امدادگران"');
+    const responderHeader = markup.slice(markup.indexOf('id="dispatch-responders" tabindex="-1"'),
+      markup.indexOf('</v-card-title>', markup.indexOf('id="dispatch-responders" tabindex="-1"')));
+    expect(responderHeader).toContain("adminSos.responderSearch ? 'جست‌وجوی دستی' : 'امدادگران واجد شرایط نزدیک'");
+    expect(responderHeader).not.toContain('dispatch-chip-02');
+    expect(responderHeader).not.toContain('dispatch-chip-03');
+    expect(responderHeader).not.toContain('nearestResponders.length');
+    expect(responderHeader).not.toContain('dispatch-action-10');
+    expect(responderHeader).not.toContain('dispatch-action-11');
+    expect(responderHeader).toContain('id="dispatch-action-12"'); // Refresh remains available.
+    expect(markup).toContain('@click="adminSos.toggleResponderSelection(responder.userId)"');
     expect(markup).toContain(':aria-label="`ارسال پیشنهاد مأموریت به ${adminSos.selectedResponderIds.length} امدادگر انتخاب‌شده`"');
     expect(rail).toContain('#dispatch-sidebar .admin-dispatch__surface :deep(.v-card-text[role="status"])');
     expect(shellCss).toContain('--dispatch-expanded-sheet-height: min(68dvh, 38rem,');

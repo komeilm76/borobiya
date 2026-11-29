@@ -23,7 +23,7 @@ describe("admin SOS triage flow", () => {
     expect(timeline).toBeLessThan(live);
     expect(template).toContain('v-if="adminSos.selectedRequest" id="dispatch-responders" tabindex="-1"');
     expect(template).toContain('v-if="!adminSos.selectedRequest"');
-    expect(template).toContain('v-if="adminSos.nearestLoaded && !adminSos.nearestLoading"');
+    expect(template).toContain('v-else-if="adminSos.nearestLoaded" class="responder-list"');
     expect(template).toContain(':disabled="!adminSos.canDispatchSelected"');
   });
 

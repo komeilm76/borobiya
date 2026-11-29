@@ -20,9 +20,11 @@ describe("AdminDispatchView and App shell live SOS alert & dispatch console wiri
     const shell = readFileSync(new URL("../../App.vue", import.meta.url), "utf8");
     expect(shell).toContain('adminSos.queueVerified && adminSos.filterStatus !== "dispatched" && adminSos.pendingCount > 0');
   });
-  it("does not show a no-responder result or a zero badge while the responder read is unverified", () => {
+  it("does not show a no-responder result until verified or a redundant count badge", () => {
     const view = readFileSync(new URL("./AdminDispatchView.vue", import.meta.url), "utf8");
-    expect(view).toContain('v-if="adminSos.nearestLoaded && !adminSos.nearestLoading"');
+    expect(view).not.toContain('id="dispatch-chip-02"');
+    expect(view).not.toContain('id="dispatch-chip-03"');
+    expect(view).toContain('v-if="adminSos.nearestLoading"');
     expect(view).toContain('v-else-if="adminSos.nearestError"');
     expect(view).toContain('v-else-if="adminSos.nearestLoaded && adminSos.nearestResponders.length === 0"');
     expect(view).toContain('v-else-if="adminSos.nearestLoaded" class="responder-list');
@@ -92,7 +94,8 @@ describe("AdminDispatchView and App shell live SOS alert & dispatch console wiri
     // T3.3.4 nearest responder suggestions + multi-select dispatch console
     expect(viewSource).toContain("nearestResponders");
     expect(viewSource).toContain("toggleResponderSelection");
-    expect(viewSource).toContain("selectAllNearestResponders");
+    expect(viewSource).not.toContain('id="dispatch-action-10"');
+    expect(viewSource).not.toContain('id="dispatch-action-11"');
     expect(viewSource).toContain("dispatchSelectedResponders");
     expect(viewSource).toContain("categoryName");
     expect(viewSource).toContain("avgRating");

@@ -249,25 +249,9 @@
             <div class="d-flex align-center ga-2">
               <span class="admin-dispatch__section-number" aria-hidden="true">۰۲</span>
               <span>{{ adminSos.responderSearch ? 'جست‌وجوی دستی' : 'امدادگران واجد شرایط نزدیک' }}</span>
-              <v-chip id="dispatch-chip-02" v-if="adminSos.nearestLoaded && !adminSos.nearestLoading" color="primary" size="x-small" variant="tonal">
-                {{ adminSos.nearestResponders.length }} نفر
-              </v-chip>
-              <v-chip id="dispatch-chip-03" v-else color="warning" size="x-small" variant="tonal">
-                {{ adminSos.nearestLoading ? 'در حال بررسی' : 'نامطمئن' }}
-              </v-chip>
             </div>
 
-            <div class="d-flex align-center ga-1">
-              <v-btn id="dispatch-action-10"
-                :disabled="!adminSos.nearestLoaded || adminSos.nearestLoading || adminSos.nearestResponders.length === 0"
-                icon="mdi-account-multiple-check-outline" size="small" variant="text"
-                aria-label="انتخاب همهٔ امدادگران" title="انتخاب همهٔ امدادگران"
-                @click="adminSos.selectAllNearestResponders()" />
-              <v-btn id="dispatch-action-11"
-                v-if="adminSos.selectedResponderIds.length > 0"
-                icon="mdi-account-multiple-remove-outline" size="small" variant="text"
-                aria-label="پاک‌سازی انتخاب امدادگران" title="پاک‌سازی انتخاب امدادگران"
-                @click="adminSos.clearResponderSelection()" />
+            <div class="d-flex align-center">
               <v-btn id="dispatch-action-12"
                 :loading="adminSos.nearestLoading"
                 aria-label="بازخوانی امدادگران نزدیک"
