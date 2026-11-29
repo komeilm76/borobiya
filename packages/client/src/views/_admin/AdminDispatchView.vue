@@ -360,9 +360,10 @@
                 :aria-label="mapReady ? `نمایش آخرین موقعیت ثبت‌شدهٔ ${responder.username} روی نقشه` : 'نقشه در حال بارگذاری است'"
                 :title="mapReady ? `نمایش آخرین موقعیت ${responder.username} روی نقشه` : 'نقشه در حال بارگذاری است'"
                 @click="focusNearbyResponder(responder.userId)" />
-              <span v-else class="dispatch-responder-row__map dispatch-responder-row__map--unavailable" aria-hidden="true"
+              <span v-else class="dispatch-responder-row__map dispatch-responder-row__map--unavailable" role="img"
+                :aria-label="adminSos.responderSearch ? 'نماد امدادگر؛ موقعیت نقشه در جست‌وجوی دستی تأیید نشده است' : 'نماد امدادگر؛ موقعیت قابل نمایش روی نقشه در دسترس نیست'"
                 :title="adminSos.responderSearch ? 'جست‌وجوی دستی موقعیت نقشه را تأیید نمی‌کند' : 'موقعیت قابل نمایش روی نقشه در دسترس نیست'">
-                <v-icon :icon="responderIconName(responder.responderIcon)" size="28" />
+                <v-icon :icon="responderIconName(responder.responderIcon)" size="28" aria-hidden="true" />
               </span>
             </div>
           </div>
@@ -2997,7 +2998,7 @@ onBeforeUnmount(() => {
 #dispatch-sidebar .dispatch-responder-row__badge {
   display: flex; align-items: center; gap: .35rem; min-width: 0; min-height: 30px;
   padding: .25rem .45rem; border-radius: 999px;
-  background: color-mix(in srgb, var(--bb-color-primary) 12%, var(--bb-color-surface));
+  background: color-mix(in srgb, var(--bb-color-primary) 8%, var(--bb-color-surface));
   color: var(--bb-color-primary); font-size: .8rem; font-weight: 700; line-height: 1.25;
 }
 #dispatch-sidebar .dispatch-responder-row__badge :deep(.v-icon) { flex: none; }
@@ -3034,7 +3035,7 @@ onBeforeUnmount(() => {
 #dispatch-sidebar .dispatch-responder-row__proposed {
   width: fit-content; padding: .1rem .4rem; border-radius: 999px;
   color: var(--bb-color-primary);
-  background: color-mix(in srgb, var(--bb-color-primary) 12%, var(--bb-color-surface));
+  background: color-mix(in srgb, var(--bb-color-primary) 8%, var(--bb-color-surface));
   font-size: .8rem;
 }
 #dispatch-sidebar .dispatch-responder-row__map {

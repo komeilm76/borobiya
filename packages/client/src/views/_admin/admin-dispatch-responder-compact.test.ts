@@ -10,6 +10,19 @@ const css = styles[0]!.content;
 const responders = markup.slice(markup.indexOf('id="dispatch-list-01"'),
   markup.indexOf('</div>\n          <v-card-text v-else', markup.indexOf('id="dispatch-list-01"')));
 
+const channels = (hex: string) => [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
+const luminance = (rgb: number[]) => {
+  const [r, g, b] = rgb.map((channel) => {
+    const v = channel / 255;
+    return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+  });
+  return r! * .2126 + g! * .7152 + b! * .0722;
+};
+const contrast = (foreground: number[], background: number[]) => {
+  const a = luminance(foreground), b = luminance(background);
+  return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+};
+
 describe("reference-inspired nearby responder cards", () => {
   it("places two soft information pills on the right, name and details in the middle, and a map tile on the left", () => {
     const badges = responders.indexOf('class="dispatch-responder-row__badges"');
@@ -93,14 +106,6 @@ describe("reference-inspired nearby responder cards", () => {
   });
 
   it("keeps selected names and metadata legible in both themes", () => {
-    const channels = (hex: string) => [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
-    const luminance = (rgb: number[]) => {
-      const [r, g, b] = rgb.map((channel) => {
-        const v = channel / 255;
-        return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
-      });
-      return r! * .2126 + g! * .7152 + b! * .0722;
-    };
     expect(css).toContain('.dispatch-responder-row--selected .dispatch-responder-row__name { color: var(--bb-color-primary); }');
     expect(css).toContain(':global(:root.dark #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name) {\n  color: var(--bb-color-text);');
     expect(css).toContain('.dispatch-responder-row--selected .dispatch-responder-row__meta { color: var(--bb-color-text); }');
@@ -109,10 +114,24 @@ describe("reference-inspired nearby responder cards", () => {
       const primary = channels(palette.primary);
       const background = primary.map((value, index) => value * .2 + surface[index]! * .8);
       for (const foreground of [palette.text, theme === 'light' ? palette.primary : palette.text]) {
-        const a = luminance(channels(foreground));
-        const b = luminance(background);
-        expect((Math.max(a, b) + .05) / (Math.min(a, b) + .05)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(channels(foreground), background)).toBeGreaterThanOrEqual(4.5);
       }
+    }
+  });
+
+  it("keeps every small badge legible in light and dark themes, including unknown distance", () => {
+    const badge = css.slice(css.indexOf('#dispatch-sidebar .dispatch-responder-row__badge {'),
+      css.indexOf('#dispatch-sidebar .dispatch-responder-row__badge :deep'));
+    const proposed = css.slice(css.indexOf('#dispatch-sidebar .dispatch-responder-row__proposed {'),
+      css.indexOf('#dispatch-sidebar .dispatch-responder-row__map {'));
+    const paleTint = 'background: color-mix(in srgb, var(--bb-color-primary) 8%, var(--bb-color-surface));';
+    expect(badge).toContain(paleTint);
+    expect(proposed).toContain(paleTint);
+    for (const palette of [palettes.light, palettes.dark]) {
+      const primary = channels(palette.primary), surface = channels(palette.surface);
+      const background = primary.map((value, index) => value * .08 + surface[index]! * .92);
+      expect(contrast(primary, background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(channels(palette.error), background)).toBeGreaterThanOrEqual(4.5);
     }
   });
 
@@ -140,8 +159,10 @@ describe("reference-inspired nearby responder cards", () => {
     expect(source).toContain('const mapReady = ref(false);');
     expect(source).toContain('mapReady.value = true;');
     expect(source).toContain('mapReady.value = false;');
-    expect(responders).toContain('v-else class="dispatch-responder-row__map dispatch-responder-row__map--unavailable" aria-hidden="true"');
+    expect(responders).toContain('v-else class="dispatch-responder-row__map dispatch-responder-row__map--unavailable" role="img"');
+    expect(responders).toContain("adminSos.responderSearch ? 'نماد امدادگر؛ موقعیت نقشه در جست‌وجوی دستی تأیید نشده است' : 'نماد امدادگر؛ موقعیت قابل نمایش روی نقشه در دسترس نیست'");
     expect(responders).toContain("adminSos.responderSearch ? 'جست‌وجوی دستی موقعیت نقشه را تأیید نمی‌کند' : 'موقعیت قابل نمایش روی نقشه در دسترس نیست'");
+    expect(responders).toContain(':icon="responderIconName(responder.responderIcon)" size="28" aria-hidden="true"');
     expect(css).toContain('.dispatch-responder-row__map--unavailable {\n  border-radius: 50%; color: var(--bb-color-muted);\n  background: var(--bb-color-inset); cursor: default;');
     expect(responders.indexOf('</button>')).toBeLessThan(responders.indexOf('class="dispatch-responder-row__map"'));
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__map:focus-visible {\n  outline: 3px solid');
