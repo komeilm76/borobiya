@@ -76,6 +76,11 @@ export function formatResponderRating(rating: number): string {
   return persianOneDecimal.format(rating);
 }
 
+/** The picker displays @username, but the API searches the bare account name. */
+export function normalizeResponderSearch(value: string): string {
+  return value.trim().replace(/^@/, "").trim();
+}
+
 export interface SosAlertGeoFeature {
   type: "Feature";
   id: string;

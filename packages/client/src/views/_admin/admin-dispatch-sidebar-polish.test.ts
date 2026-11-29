@@ -78,7 +78,7 @@ describe("dispatch pinned rail and uncluttered map", () => {
     }
     expect(nearbyRefresh).toContain('class="admin-dispatch__reload"');
     expect(nearbyRefresh).toContain(':loading="adminSos.nearestLoading"');
-    expect(nearbyRefresh).toContain('aria-label="بازخوانی امدادگران نزدیک"');
+    expect(nearbyRefresh).toContain(":aria-label=\"adminSos.responderSearch ? 'بازخوانی نتایج جست‌وجوی امدادگر' : 'بازخوانی امدادگران نزدیک'\"");
     expect(css).toContain('#dispatch-sidebar .admin-dispatch__toolbar-actions :deep(.v-btn),\n#dispatch-sidebar .admin-dispatch__responders :deep(.admin-dispatch__reload) {\n  border-radius: .7rem; background: var(--bb-color-inset);');
   });
 

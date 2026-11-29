@@ -254,7 +254,7 @@
             <div class="d-flex align-center">
               <v-btn id="dispatch-action-12" class="admin-dispatch__reload"
                 :loading="adminSos.nearestLoading"
-                aria-label="بازخوانی امدادگران نزدیک"
+                :aria-label="adminSos.responderSearch ? 'بازخوانی نتایج جست‌وجوی امدادگر' : 'بازخوانی امدادگران نزدیک'"
                 density="compact"
                 icon="mdi-refresh"
                 size="small"
@@ -270,9 +270,9 @@
               aria-label="جست‌وجوی امدادگر با نام کاربری" />
             <v-btn id="dispatch-action-13" class="admin-dispatch__responder-search-submit" type="submit"
               icon="mdi-magnify" color="primary" variant="flat" rounded="lg"
-              :aria-label="responderSearchInput.trim() ? 'جست‌وجوی امدادگر' : 'نمایش امدادگران نزدیک'"
-              :title="responderSearchInput.trim() ? 'جست‌وجوی امدادگر' : 'نمایش امدادگران نزدیک'"
-              :disabled="responderSearchInput.trim().length === 1" :loading="adminSos.nearestLoading" />
+              :aria-label="responderSearchTerm ? 'جست‌وجوی امدادگر' : 'نمایش امدادگران نزدیک'"
+              :title="responderSearchTerm ? 'جست‌وجوی امدادگر' : 'نمایش امدادگران نزدیک'"
+              :disabled="responderSearchTerm.length === 1" :loading="adminSos.nearestLoading" />
           </form>
           <div v-if="hiddenSelectedResponderIds.length" class="admin-dispatch__hidden-selections" aria-label="انتخاب‌های خارج از فهرست کنونی">
             <span>انتخاب‌های دیگر:</span>
@@ -284,7 +284,9 @@
 
           <v-card-text v-if="adminSos.nearestLoading" class="py-6 text-center text-medium-emphasis" role="status">
             <v-progress-circular class="me-2" color="primary" indeterminate size="22" width="2" />
-            در حال جستجوی نزدیک‌ترین امدادگران فعال و هم‌تخصص…
+            {{ adminSos.responderSearch
+              ? 'در حال جست‌وجوی حساب‌های امدادگر…'
+              : 'در حال جست‌وجوی نزدیک‌ترین امدادگران فعال و هم‌تخصص…' }}
           </v-card-text>
 
           <v-alert id="dispatch-notice-06" v-else-if="adminSos.nearestError" class="ma-4" type="error" variant="tonal" role="alert">
@@ -786,6 +788,7 @@ import {
   buildEligibleResponderGeoJson,
   formatResponderDistance,
   formatResponderRating,
+  normalizeResponderSearch,
   SOS_MAP_MARKER_COLORS,
   SOS_DIMMED_OPACITY,
   sosMapPriority,
@@ -1298,8 +1301,11 @@ async function confirmManualDispatch(): Promise<void> {
   if (!adminSos.canDispatchSelected) return;
   if (await adminSos.dispatchSelectedResponders()) manualDispatchConfirmation.value = false;
 }
+// Cards show @username, while the backend searches bare usernames. Accept a
+// pasted card label without accidentally treating "@a" as a valid 2-letter query.
+const responderSearchTerm = computed(() => normalizeResponderSearch(responderSearchInput.value));
 function searchResponders(): void {
-  const term = responderSearchInput.value.trim();
+  const term = responderSearchTerm.value;
   if (term.length === 1) return;
   adminSos.setResponderSearch(term);
   void adminSos.loadNearestResponders();

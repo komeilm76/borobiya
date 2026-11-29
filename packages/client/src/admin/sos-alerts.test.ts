@@ -7,6 +7,7 @@ import {
   buildEligibleResponderGeoJson,
   formatResponderDistance,
   formatResponderRating,
+  normalizeResponderSearch,
   isDispatchableSosStatus,
   mergeSosAlertSnapshot,
   parseAdminRescuerCancellationPayload,
@@ -199,6 +200,13 @@ describe("admin SOS alert helpers (T3.2.5)", () => {
 
     closeCallback?.();
     expect(closeSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts copied @usernames without bypassing the two-character search minimum", () => {
+    expect(normalizeResponderSearch(" @rescuer_one ")).toBe("rescuer_one");
+    expect(normalizeResponderSearch("rescuer_one")).toBe("rescuer_one");
+    expect(normalizeResponderSearch(" @a ")).toBe("a");
+    expect(normalizeResponderSearch(" @ ")).toBe("");
   });
 
   it("formats responder distances cleanly in metres/kilometres and gates dispatchable SOS statuses (T3.3.4)", () => {

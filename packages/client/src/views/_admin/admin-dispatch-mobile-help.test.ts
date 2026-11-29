@@ -15,8 +15,12 @@ describe("compact dispatch search and on-demand guidance", () => {
     expect(form.indexOf('id="dispatch-field-01"')).toBeLessThan(form.indexOf('id="dispatch-action-13"'));
     expect(form).toContain('icon="mdi-magnify"');
     expect(form).toContain('type="submit"');
-    expect(form).toContain(':aria-label="responderSearchInput.trim()');
-    expect(form).toContain(':disabled="responderSearchInput.trim().length === 1"');
+    expect(form).toContain(':aria-label="responderSearchTerm ?');
+    expect(form).toContain(':disabled="responderSearchTerm.length === 1"');
+    expect(source).toContain('const responderSearchTerm = computed(() => normalizeResponderSearch(responderSearchInput.value));');
+    expect(source).toContain('const term = responderSearchTerm.value;');
+    expect(worklist).toContain("? 'در حال جست‌وجوی حساب‌های امدادگر…'");
+    expect(worklist).toContain(": 'در حال جست‌وجوی نزدیک‌ترین امدادگران فعال و هم‌تخصص…'");
     expect(css).toContain('flex-wrap: nowrap; gap: .35rem;\n  padding-block: .3rem .1rem !important;');
     expect(css).toContain('flex: 1 1 auto; min-width: 0; width: 0;');
     expect(css).toContain('#dispatch-sidebar .admin-dispatch__responder-search-submit { flex: none; }');
