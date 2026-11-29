@@ -68,6 +68,20 @@ describe("dispatch pinned rail and uncluttered map", () => {
     expect(compileStyle({ filename: 'AdminDispatchView.vue', id: 'dispatch-full-bleed-rail', scoped: true, source: css }).errors).toEqual([]);
   });
 
+  it("matches the nearby refresh control to the SOS queue refresh button", () => {
+    const markup = template!.content;
+    const queueRefresh = markup.slice(markup.indexOf('id="dispatch-action-06"'), markup.indexOf('/>', markup.indexOf('id="dispatch-action-06"')));
+    const nearbyRefresh = markup.slice(markup.indexOf('id="dispatch-action-12"'), markup.indexOf('/>', markup.indexOf('id="dispatch-action-12"')));
+    for (const property of ['density="compact"', 'size="small"', 'icon="mdi-refresh"', 'variant="text"']) {
+      expect(queueRefresh).toContain(property);
+      expect(nearbyRefresh).toContain(property);
+    }
+    expect(nearbyRefresh).toContain('class="admin-dispatch__reload"');
+    expect(nearbyRefresh).toContain(':loading="adminSos.nearestLoading"');
+    expect(nearbyRefresh).toContain('aria-label="بازخوانی امدادگران نزدیک"');
+    expect(css).toContain('#dispatch-sidebar .admin-dispatch__toolbar-actions :deep(.v-btn),\n#dispatch-sidebar .admin-dispatch__responders :deep(.admin-dispatch__reload) {\n  border-radius: .7rem; background: var(--bb-color-inset);');
+  });
+
   it("keeps SOS rows compact and legible, with accessible icon-only location and a distinct status badge", () => {
     const markup = template!.content;
     const queue = markup.slice(markup.indexOf('id="dispatch-list-02"'), markup.indexOf('</v-list>', markup.indexOf('id="dispatch-list-02"')));

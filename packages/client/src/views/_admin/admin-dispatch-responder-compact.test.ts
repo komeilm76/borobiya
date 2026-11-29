@@ -80,6 +80,23 @@ describe("compact SOS and nearby responder worklists", () => {
     }
   });
 
+  it("gives the last-known-location action a labelled, keyboard-accessible button treatment", () => {
+    const map = responders.slice(responders.indexOf('class="dispatch-responder-row__map"'),
+      responders.indexOf('</v-btn>', responders.indexOf('class="dispatch-responder-row__map"')));
+    expect(responders.indexOf('</button>')).toBeLessThan(responders.indexOf('class="dispatch-responder-row__map"'));
+    expect(map).toContain('variant="tonal" color="primary" size="small"');
+    expect(map).toContain('aria-label="`نمایش آخرین موقعیت ثبت‌شدهٔ ${responder.username} روی نقشه`"');
+    expect(map).toContain('title="`نمایش آخرین موقعیت ${responder.username} روی نقشه`"');
+    expect(map).toContain('icon="mdi-map-marker-radius-outline" size="19" aria-hidden="true"');
+    expect(map).toContain('<span>نقشه</span>');
+    expect(map).not.toContain('icon="mdi-map-marker-radius-outline" variant="text"');
+    expect(css).toContain('width: 3.25rem; min-width: 3.25rem; height: 3.25rem; min-height: 3.25rem;');
+    expect(css).toContain('font-size: .8rem; line-height: 1.15; font-weight: 700;');
+    expect(css).toContain('border: 1px solid color-mix(in srgb, var(--bb-color-primary) 45%, transparent);');
+    expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__map:focus-visible {\n  outline: 3px solid');
+    expect(css).toContain('border-color: ButtonText; background: ButtonFace; color: ButtonText;');
+  });
+
   it("makes each row a multi-select pressed button and keeps map and hidden selections independent", () => {
     expect(responders).toContain('class="responder-list" role="group"');
     expect(responders).toContain('type="button" class="dispatch-responder-row__select"');

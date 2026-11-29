@@ -252,9 +252,10 @@
             </div>
 
             <div class="d-flex align-center">
-              <v-btn id="dispatch-action-12"
+              <v-btn id="dispatch-action-12" class="admin-dispatch__reload"
                 :loading="adminSos.nearestLoading"
                 aria-label="بازخوانی امدادگران نزدیک"
+                density="compact"
                 icon="mdi-refresh"
                 size="small"
                 variant="text"
@@ -352,9 +353,14 @@
               </button>
               <v-btn v-if="!adminSos.responderSearch && nearbyFeatures.features.some((feature) => feature.id === responder.userId)"
                 :id="`dispatch-action-15-${responder.userId}`" class="dispatch-responder-row__map"
-                icon="mdi-map-marker-radius-outline" variant="text" color="primary"
+                variant="tonal" color="primary" size="small"
                 :aria-label="`نمایش آخرین موقعیت ثبت‌شدهٔ ${responder.username} روی نقشه`"
-                :title="`نمایش ${responder.username} روی نقشه`" @click="focusNearbyResponder(responder.userId)" />
+                :title="`نمایش آخرین موقعیت ${responder.username} روی نقشه`" @click="focusNearbyResponder(responder.userId)">
+                <span class="dispatch-responder-row__map-content">
+                  <v-icon icon="mdi-map-marker-radius-outline" size="19" aria-hidden="true" />
+                  <span>نقشه</span>
+                </span>
+              </v-btn>
             </div>
           </div>
           <v-card-text v-else class="py-6 text-center text-medium-emphasis" role="status">
@@ -3292,7 +3298,9 @@ onBeforeUnmount(() => {
 .admin-dispatch__eyebrow span { padding-inline: .2rem; opacity: .6; }
 .admin-dispatch__toolbar { gap: .45rem; }
 .admin-dispatch__toolbar-actions { gap: .2rem; }
-#dispatch-sidebar .admin-dispatch__toolbar-actions :deep(.v-btn) {
+/* The responder refresh uses the same quiet surface and shape as queue refresh. */
+#dispatch-sidebar .admin-dispatch__toolbar-actions :deep(.v-btn),
+#dispatch-sidebar .admin-dispatch__responders :deep(.admin-dispatch__reload) {
   border-radius: .7rem; background: var(--bb-color-inset);
 }
 #dispatch-sidebar .admin-dispatch__content {
@@ -3410,7 +3418,25 @@ onBeforeUnmount(() => {
 #dispatch-sidebar .dispatch-responder-row__distance { background: rgba(var(--v-theme-primary), .09);
   min-height: 24px; padding-inline: .4rem; }
 #dispatch-sidebar .dispatch-responder-row__meta { gap: .2rem .55rem; line-height: 1.4; }
-#dispatch-sidebar .dispatch-responder-row__map { min-width: 44px; min-height: 44px; }
+/* A labelled map action must read as a separate button, not another row fact.
+   Keep its footprint narrow enough for names and distances on small phones. */
+#dispatch-sidebar .dispatch-responder-row__map {
+  width: 3.25rem; min-width: 3.25rem; height: 3.25rem; min-height: 3.25rem;
+  padding: .15rem; border: 1px solid color-mix(in srgb, var(--bb-color-primary) 45%, transparent);
+  border-radius: .75rem; color: var(--bb-color-primary);
+  background: color-mix(in srgb, var(--bb-color-primary) 12%, var(--bb-color-surface));
+}
+#dispatch-sidebar .dispatch-responder-row__map-content {
+  display: grid; justify-items: center; gap: .1rem;
+  font-size: .8rem; line-height: 1.15; font-weight: 700;
+}
+#dispatch-sidebar .dispatch-responder-row__map:hover {
+  border-color: var(--bb-color-primary);
+  background: color-mix(in srgb, var(--bb-color-primary) 20%, var(--bb-color-surface));
+}
+#dispatch-sidebar .dispatch-responder-row__map:focus-visible {
+  outline: 3px solid var(--bb-color-primary); outline-offset: -3px;
+}
 @media (forced-colors: active) {
   #dispatch-sidebar .dispatch-request-row.v-list-item--active,
   #dispatch-sidebar .dispatch-responder-row--selected { outline: 2px solid Highlight; outline-offset: -2px; }
@@ -3421,6 +3447,10 @@ onBeforeUnmount(() => {
   #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__select:hover .dispatch-responder-row__selection {
     border-color: Highlight; background: Highlight; color: HighlightText; box-shadow: none;
   }
+  #dispatch-sidebar .dispatch-responder-row__map {
+    border-color: ButtonText; background: ButtonFace; color: ButtonText;
+  }
+  #dispatch-sidebar .dispatch-responder-row__map:focus-visible { outline-color: Highlight; }
 }
 @media (max-width: 900px) {
   #dispatch-sidebar.admin-dispatch__sidebar {
