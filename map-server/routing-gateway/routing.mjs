@@ -1,7 +1,7 @@
 import { parseMapConfig } from "./map-config.mjs";
 import { decodePolyline, elevationForRoute } from "./elevation.mjs";
 import { DEFAULT_PHOTON_UPSTREAMS, handleGeocodeRequest } from "./geocoding.mjs";
-import { describeUpstream, formatUpstreamLog, readUpstreamBody } from "./upstream.mjs";
+import { describeUpstream, formatUpstreamLog, readUpstreamBody, upstreamName } from "./upstream.mjs";
 
 const DEFAULT_UPSTREAMS = Object.freeze({
   car: "http://osrm-car:5000/route/v1/car",
@@ -25,6 +25,9 @@ function configuredGeocodingUpstreams(env = process.env) {
 }
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+const SAFE_NETWORK_CODES = new Set([
+  "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH"
+]);
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
@@ -210,15 +213,12 @@ export async function handleRoutingRequest(request, {
       signal: AbortSignal.timeout(timeoutMs)
     });
   } catch (error) {
-    // Fetch errors can contain the full request URL. Keep transport error names and safe
-    // socket codes for trips, but not the exception message (which may contain GPS points).
+    // Even POST adapters can embed the JSON body (private GPS points) in exception
+    // messages. Never log the raw error or a trip URL; keep only whitelisted codes.
     const transportCode = error?.cause?.code;
-    const reason = optimized
-      ? `${error?.name === "TimeoutError" ? "TimeoutError" : "Error"}${
-        typeof transportCode === "string" && /^[A-Z_0-9]+$/.test(transportCode)
-          ? `: ${transportCode}` : ""}`
-      : `${error?.name ?? "Error"}: ${String(error?.message ?? "unknown").slice(0, 200)}`;
-    log(`${input.profile} routing: no HTTP answer from ${upstreamEndpoint} (${reason})`);
+    const reason = `${error?.name === "TimeoutError" ? "TimeoutError" : "Error"}${
+      SAFE_NETWORK_CODES.has(transportCode) ? `: ${transportCode}` : ""}`;
+    log(`${input.profile} routing: no HTTP answer from ${upstreamName(upstreamEndpoint)} (${reason})`);
     return json({ error: "routing_unavailable", profile: input.profile }, 503);
   }
 

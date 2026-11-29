@@ -300,16 +300,22 @@ test("truncates a huge non-JSON upstream body before echoing it", async () => {
   assert.equal(body.upstream_body.length, 401); // 400 characters plus the ellipsis
 });
 
-test("logs the failure but keeps the 503 body fixed when the profile container is unreachable", async () => {
-  const lines = [];
-  const response = await handleRoutingRequest(postRoute(validInput), {
-    fetchImpl: async () => { throw Object.assign(new Error("connect ECONNREFUSED 172.30.0.9:5000"), { name: "TypeError" }); },
-    log: (line) => lines.push(line)
-  });
-  assert.equal(response.status, 503);
-  assert.deepEqual(await response.json(), { error: "routing_unavailable", profile: "car" });
-  assert.match(lines[0], /no HTTP answer from http:\/\/osrm-car:5000\/route\/v1\/car/);
-  assert.match(lines[0], /TypeError: connect ECONNREFUSED/);
+test("logs a safe transport code but never a private route from a failed OSRM request", async () => {
+  for (const optimize of [false, true]) {
+    const lines = [];
+    const response = await handleRoutingRequest(postRoute({ ...validInput, optimize, ...(optimize ? { via: [{ lat: 35.69, lon: 51.39 }] } : {}) }), {
+      fetchImpl: async (url, options) => {
+        throw Object.assign(new Error(`POST failed at ${url} with ${options.body ?? ""}; GPS 35.68,51.38`),
+          { name: "TypeError", cause: { code: "ECONNREFUSED" } });
+      },
+      log: (line) => lines.push(line)
+    });
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: "routing_unavailable", profile: "car" });
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /no HTTP answer from osrm-car:5000\/(?:route|trip)\/v1\/car \(Error: ECONNREFUSED\)/);
+    assert.doesNotMatch(lines[0], /35\.68|51\.38|coordinates|POST failed|GPS|\/trip\/v1\/car\//);
+  }
 });
 
 test("serves public map settings on GET /config", async () => {
