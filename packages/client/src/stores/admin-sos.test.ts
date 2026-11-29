@@ -1135,8 +1135,10 @@ describe("useAdminSosStore (T3.2.5)", () => {
     };
     const getNearestResponders = vi.fn(async () => ({ responders: [nearestA, nearestB] }));
     const dispatchResponders = vi.fn(async (_requestId: string, rescuerIds: string[]) => ({
-      proposals: rescuerIds.map((rescuerId, idx) => ({
-        id: `55555555-5555-4555-8555-55555555555${idx + 1}`,
+      proposals: rescuerIds.map((rescuerId) => ({
+        id: rescuerId === nearestA.userId
+          ? "55555555-5555-4555-8555-555555555551"
+          : "55555555-5555-4555-8555-555555555552",
         sosRequestId: reqRow.id,
         rescuerId,
         status: "pending" as const,
@@ -1183,5 +1185,17 @@ describe("useAdminSosStore (T3.2.5)", () => {
     expect(store.selectedResponderIds).toEqual([]);
     expect(store.selectedRequestProposals).toHaveLength(1);
     expect(store.dispatchFeedback?.type).toBe("success");
+
+    // A second dispatch response contains B only; the list must still show
+    // the earlier proposal on A's card, including after refreshing B again.
+    store.toggleResponderSelection(nearestB.userId);
+    expect(await store.dispatchSelectedResponders()).toBe(true);
+    expect(store.selectedRequestProposals.map((proposal) => proposal.rescuerId))
+      .toEqual([nearestA.userId, nearestB.userId]);
+    expect(store.selectedRequestProposals).toHaveLength(2);
+    store.toggleResponderSelection(nearestB.userId);
+    expect(await store.dispatchSelectedResponders()).toBe(true);
+    expect(store.selectedRequestProposals.map((proposal) => proposal.rescuerId))
+      .toEqual([nearestA.userId, nearestB.userId]);
   });
 });

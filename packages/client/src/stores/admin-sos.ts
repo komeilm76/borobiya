@@ -345,6 +345,18 @@ export const useAdminSosStore = defineStore("admin-sos", () => {
     selectedResponderWarnings.value = {};
   }
 
+  function retainRequestProposals(requestId: string, incoming: readonly MissionProposal[]): void {
+    // Dispatch responses contain only the rescuers in that submission. Replacing
+    // the whole cache would remove earlier "proposal sent" indicators in the list.
+    const byRescuer = new Map((proposalsByRequestId.value[requestId] ?? [])
+      .map((proposal) => [proposal.rescuerId, proposal] as const));
+    for (const proposal of incoming) byRescuer.set(proposal.rescuerId, proposal);
+    proposalsByRequestId.value = {
+      ...proposalsByRequestId.value,
+      [requestId]: [...byRescuer.values()]
+    };
+  }
+
   async function dispatchSelectedResponders(): Promise<boolean> {
     const activeRequest = selectedRequest.value;
     if (!activeRequest || selectedResponderIds.value.length === 0 || dispatchSubmitting.value) {
@@ -366,10 +378,7 @@ export const useAdminSosStore = defineStore("admin-sos", () => {
       // data into a newly initialized admin session from an earlier session's response.
       if (!response || gen !== dispatchGeneration || !isAdminSession.value) return false;
 
-      proposalsByRequestId.value = {
-        ...proposalsByRequestId.value,
-        [activeRequest.id]: response.proposals
-      };
+      retainRequestProposals(activeRequest.id, response.proposals);
 
       const updatedRecord: SosRequestRecord = {
         ...activeRequest,
@@ -470,7 +479,7 @@ export const useAdminSosStore = defineStore("admin-sos", () => {
       const dispatch = activeOverrides.dispatchResponders ?? dispatchSosResponders;
       const sent = await withAdminAuthRetry((token) => dispatch(requestId, candidates, token));
       if (!sent || !current()) return false;
-      proposalsByRequestId.value = { ...proposalsByRequestId.value, [requestId]: sent.proposals };
+      retainRequestProposals(requestId, sent.proposals);
       requests.value = upsertSosAlert(requests.value, { ...record, status: "dispatched" }).items;
       invalidateListAfterConfirmedDispatch();
       resolveReplacement(requestId);
