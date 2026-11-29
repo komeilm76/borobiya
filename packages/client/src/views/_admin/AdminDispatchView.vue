@@ -315,7 +315,7 @@
                 <span class="dispatch-responder-row__title">
                   <span class="dispatch-responder-row__identity">
                     <span class="dispatch-responder-row__selection" aria-hidden="true">
-                      <v-icon :icon="adminSos.selectedResponderIds.includes(responder.userId) ? 'mdi-check' : 'mdi-plus'" size="16" />
+                      <v-icon v-if="adminSos.selectedResponderIds.includes(responder.userId)" icon="mdi-check-bold" size="18" />
                     </span>
                     <bdi class="dispatch-responder-row__name" dir="ltr" :title="responder.username">@{{ responder.username }}</bdi>
                   </span>
@@ -2917,8 +2917,8 @@ onBeforeUnmount(() => {
 :global(:root.dark .dispatch-responder-row) {
   box-shadow: 0 2px 8px rgba(0, 0, 0, .32) !important;
 }
-/* Independent pressed button and map action: no nested controls, checkbox,
-   Vuetify active overlay, or selection stripe. Standard rows stay two lines. */
+/* Independent pressed button and map action: no nested controls or checkbox
+   input, Vuetify active overlay, or selection stripe. Rows stay two lines. */
 #dispatch-sidebar .responder-list { padding: .2rem .2rem .4rem; }
 #dispatch-sidebar .dispatch-responder-row {
   display: flex; align-items: center; min-width: 0; min-height: 0; margin-bottom: .25rem; padding: 0;
@@ -3386,13 +3386,26 @@ onBeforeUnmount(() => {
   gap: .3rem; }
 #dispatch-sidebar .dispatch-responder-row__title { gap: .4rem; font-size: .9rem; line-height: 1.4; }
 #dispatch-sidebar .dispatch-responder-row__identity { gap: .5rem; }
+/* The row is the one accessible pressed button; this is its visual checkbox,
+   not a nested control or a second tab stop. Empty means unselected. */
 #dispatch-sidebar .dispatch-responder-row__selection {
-  display: grid; place-items: center; flex: none; width: 1.65rem; height: 1.65rem;
-  border: 1px solid var(--bb-color-outline); border-radius: .55rem;
-  background: rgb(var(--v-theme-surface)); color: var(--bb-color-muted);
+  display: grid; place-items: center; flex: none; width: 1.8rem; height: 1.8rem;
+  border: 2px solid var(--bb-color-outline); border-radius: .55rem;
+  background: var(--bb-color-surface); color: var(--bb-color-primary);
+  box-shadow: inset 0 1px 2px rgba(14, 42, 45, .08);
+  transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
 }
-#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__selection {
-  border-color: var(--bb-color-primary); background: var(--bb-color-primary); color: white;
+/* The identity's icon colour must not override the selected check's on-primary ink. */
+#dispatch-sidebar .dispatch-responder-row__selection :deep(.v-icon) { color: inherit; }
+#dispatch-sidebar .dispatch-responder-row__select:hover .dispatch-responder-row__selection {
+  border-color: var(--bb-color-primary);
+  background: color-mix(in srgb, var(--bb-color-primary) 8%, var(--bb-color-surface));
+}
+#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__selection,
+#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__select:hover .dispatch-responder-row__selection {
+  border-color: var(--bb-color-primary); background: var(--bb-color-primary);
+  color: var(--bb-color-onPrimary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bb-color-primary) 18%, transparent);
 }
 #dispatch-sidebar .dispatch-responder-row__distance { background: rgba(var(--v-theme-primary), .09);
   min-height: 24px; padding-inline: .4rem; }
@@ -3401,7 +3414,13 @@ onBeforeUnmount(() => {
 @media (forced-colors: active) {
   #dispatch-sidebar .dispatch-request-row.v-list-item--active,
   #dispatch-sidebar .dispatch-responder-row--selected { outline: 2px solid Highlight; outline-offset: -2px; }
-  #dispatch-sidebar .dispatch-responder-row__selection { border-color: CanvasText; }
+  #dispatch-sidebar .dispatch-responder-row__selection {
+    border-color: CanvasText; background: Canvas; box-shadow: none;
+  }
+  #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__selection,
+  #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__select:hover .dispatch-responder-row__selection {
+    border-color: Highlight; background: Highlight; color: HighlightText; box-shadow: none;
+  }
 }
 @media (max-width: 900px) {
   #dispatch-sidebar.admin-dispatch__sidebar {
@@ -3518,7 +3537,8 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
   #dispatch-sidebar.admin-dispatch__sidebar,
   #dispatch-sidebar .dispatch-request-row,
-  #dispatch-sidebar .dispatch-responder-row { transition: none; }
+  #dispatch-sidebar .dispatch-responder-row,
+  #dispatch-sidebar .dispatch-responder-row__selection { transition: none; }
 }
 @media (forced-colors: active) {
   #dispatch-sidebar .admin-dispatch__sheet-handle,

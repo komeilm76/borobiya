@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { compileStyle, compileTemplate, parse } from "vue/compiler-sfc";
+import { palettes } from "@/styles/tokens";
 
 const source = readFileSync(new URL("./AdminDispatchView.vue", import.meta.url), "utf8");
 const { template, styles } = parse(source).descriptor;
@@ -12,7 +13,7 @@ const requests = markup.slice(markup.indexOf('id="dispatch-list-02"'),
   markup.indexOf('</v-list>', markup.indexOf('id="dispatch-list-02"')));
 
 describe("compact SOS and nearby responder worklists", () => {
-  it("keeps the SOS shape and gives responders a compact card with no right stripe or checkbox", () => {
+  it("keeps the SOS shape and gives responders a compact card with no right stripe or nested checkbox control", () => {
     expect(requests).toContain('class="dispatch-request-row" rounded="lg"');
     expect(responders).toContain('class="dispatch-responder-row"');
     expect(responders).not.toContain('v-checkbox-btn');
@@ -47,6 +48,36 @@ describe("compact SOS and nearby responder worklists", () => {
     expect(css).toContain('min-height: 48px; padding: .3rem .5rem;');
     expect(css).toContain('text-overflow: ellipsis; white-space: nowrap; font-weight: 700;');
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__specialty--missing { color: var(--bb-color-error); }');
+  });
+
+  it("shows an empty checkbox until selection, then a high-contrast check without adding a tab stop", () => {
+    const indicator = responders.slice(responders.indexOf('class="dispatch-responder-row__selection"'),
+      responders.indexOf('</span>', responders.indexOf('class="dispatch-responder-row__selection"')));
+    expect(indicator).toContain('aria-hidden="true"');
+    expect(indicator).toContain('v-if="adminSos.selectedResponderIds.includes(responder.userId)"');
+    expect(indicator).toContain('icon="mdi-check-bold"');
+    expect(indicator).not.toContain('mdi-plus');
+    expect(responders).toContain(':aria-pressed="adminSos.selectedResponderIds.includes(responder.userId)"');
+    expect(css).toContain('width: 1.8rem; height: 1.8rem;');
+    expect(css).toContain('border: 2px solid var(--bb-color-outline);');
+    expect(css).toContain('.dispatch-responder-row__selection :deep(.v-icon) { color: inherit; }');
+    expect(css).toContain('background: var(--bb-color-primary);\n  color: var(--bb-color-onPrimary);');
+    expect(css).toContain('.dispatch-responder-row__select:hover .dispatch-responder-row__selection {');
+    expect(css).toContain('.dispatch-responder-row__select:focus-visible {\n  outline: 3px solid');
+    expect(css).toContain('border-color: Highlight; background: Highlight; color: HighlightText; box-shadow: none;');
+    expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__selection { transition: none; }');
+    const luminance = (hex: string) => {
+      const channels = [1, 3, 5].map((index) => {
+        const value = parseInt(hex.slice(index, index + 2), 16) / 255;
+        return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
+      });
+      return channels[0]! * .2126 + channels[1]! * .7152 + channels[2]! * .0722;
+    };
+    for (const palette of [palettes.light, palettes.dark]) {
+      const a = luminance(palette.primary);
+      const b = luminance(palette.onPrimary);
+      expect((Math.max(a, b) + .05) / (Math.min(a, b) + .05)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("makes each row a multi-select pressed button and keeps map and hidden selections independent", () => {
