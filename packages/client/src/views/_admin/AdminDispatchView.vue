@@ -339,10 +339,10 @@
                     </span>
                     <span class="dispatch-responder-row__separator" aria-hidden="true" />
                     <span :id="`dispatch-chip-07-${responder.userId}`" class="dispatch-responder-row__rating"
-                      :title="responder.avgRating !== null ? `میانگین امتیاز ${responder.avgRating.toFixed(1)} از ۵` : 'بدون امتیاز'">
+                      :title="responder.avgRating !== null ? `میانگین امتیاز ${formatResponderRating(responder.avgRating)} از ۵` : 'بدون امتیاز'">
                       <v-icon icon="mdi-star-outline" size="17" aria-hidden="true" />
                       <span v-if="responder.avgRating !== null" class="sr-only">امتیاز از ۵:</span>
-                      {{ responder.avgRating !== null ? responder.avgRating.toFixed(1) : 'بدون امتیاز' }}
+                      {{ responder.avgRating !== null ? formatResponderRating(responder.avgRating) : 'بدون امتیاز' }}
                     </span>
                   </span>
                   <span :id="`dispatch-chip-05-${responder.userId}`" v-if="proposedRescuerIdSet.has(responder.userId)"
@@ -354,8 +354,10 @@
               <v-btn v-if="!adminSos.responderSearch && nearbyFeatures.features.some((feature) => feature.id === responder.userId)"
                 :id="`dispatch-action-15-${responder.userId}`" class="dispatch-responder-row__map"
                 icon="mdi-map-marker-radius-outline" variant="tonal" color="primary"
-                :aria-label="`نمایش آخرین موقعیت ثبت‌شدهٔ ${responder.username} روی نقشه`"
-                :title="`نمایش آخرین موقعیت ${responder.username} روی نقشه`" @click="focusNearbyResponder(responder.userId)" />
+                :disabled="!mapReady" aria-controls="dispatch-map"
+                :aria-label="mapReady ? `نمایش آخرین موقعیت ثبت‌شدهٔ ${responder.username} روی نقشه` : 'نقشه در حال بارگذاری است'"
+                :title="mapReady ? `نمایش آخرین موقعیت ${responder.username} روی نقشه` : 'نقشه در حال بارگذاری است'"
+                @click="focusNearbyResponder(responder.userId)" />
               <span v-else class="dispatch-responder-row__map dispatch-responder-row__map--unavailable" aria-hidden="true">
                 <v-icon :icon="responderIconName(responder.responderIcon)" size="28" />
               </span>
@@ -783,6 +785,7 @@ import {
   buildSosAlertsGeoJson,
   buildEligibleResponderGeoJson,
   formatResponderDistance,
+  formatResponderRating,
   SOS_MAP_MARKER_COLORS,
   SOS_DIMMED_OPACITY,
   sosMapPriority,
@@ -1303,6 +1306,8 @@ function searchResponders(): void {
 }
 
 let mapInstance: MapLibreMap | null = null;
+// The nearby tile must not advertise a working map action before MapCanvas is ready.
+const mapReady = ref(false);
 let mapLabelMarkerClass: typeof import("maplibre-gl").Marker | null = null;
 let selectedSosLabelMarker: MapLibreMarker | null = null;
 const responderLabelMarkers = new Map<string, { marker: MapLibreMarker; coordinates: [number, number]; selected: boolean }>();
@@ -1933,12 +1938,22 @@ function focusSelectedIncidentMap(): void {
 
 function focusNearbyResponder(userId: string): void {
   const position = nearbyFeatures.value.features.find((feature) => feature.id === userId)?.geometry.coordinates;
-  if (!position || !mapInstance) return;
-  mapInstance.flyTo({ center: position, zoom: Math.max(mapInstance.getZoom(), 14) });
+  const map = mapInstance;
+  if (!position || !mapReady.value || !map) return;
+  // The expanded worklist can cover the very point this action is meant to show.
+  // Reveal the map without toggling the responder's selected state.
+  if (compactDispatch.value) {
+    collapseSheetForIncident();
+    incidentExpanded.value = false;
+    photoDialogOpen.value = false;
+    showLivePanel.value = false;
+  }
+  map.flyTo({ center: position, offset: dispatchFocusOffset(), zoom: Math.max(map.getZoom(), 14) });
   document.getElementById("dispatch-map")?.scrollIntoView({
     behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-    block: "center"
+    block: "start"
   });
+  document.getElementById("dispatch-canvas-01")?.focus({ preventScroll: true });
 }
 
 function focusResponders(): void {
@@ -2099,6 +2114,7 @@ function onMapReady(map: MapLibreMap, MarkerClass: typeof import("maplibre-gl").
     clearResponderLabels();
     mapEdgeCues.value = [];
   };
+  mapReady.value = true;
 }
 
 let pendingDeepLinkId: string | null = null;
@@ -2200,6 +2216,7 @@ onBeforeUnmount(() => {
   detachMapEvents?.();
   detachMapEvents = null;
   mapInstance = null;
+  mapReady.value = false;
 });
 </script>
 

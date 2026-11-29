@@ -62,10 +62,18 @@ export function toggleSosQueueSelection(selectedId: string | null, clickedId: st
   return selectedId === clickedId ? null : clickedId;
 }
 
+const persianOneDecimal = new Intl.NumberFormat("fa-IR", {
+  minimumFractionDigits: 1, maximumFractionDigits: 1
+});
+
 export function formatResponderDistance(metres: number): string {
   if (!Number.isFinite(metres) || metres < 0) return "نامشخص";
-  if (metres < 1000) return `${Math.round(metres)} متر`;
-  return `${(metres / 1000).toFixed(1)} کیلومتر`;
+  if (metres < 1000) return `${Math.round(metres).toLocaleString("fa-IR")} متر`;
+  return `${persianOneDecimal.format(metres / 1000)} کیلومتر`;
+}
+
+export function formatResponderRating(rating: number): string {
+  return persianOneDecimal.format(rating);
 }
 
 export interface SosAlertGeoFeature {

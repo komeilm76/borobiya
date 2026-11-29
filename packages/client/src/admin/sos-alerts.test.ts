@@ -6,6 +6,7 @@ import {
   SOS_DIMMED_OPACITY,
   buildEligibleResponderGeoJson,
   formatResponderDistance,
+  formatResponderRating,
   isDispatchableSosStatus,
   mergeSosAlertSnapshot,
   parseAdminRescuerCancellationPayload,
@@ -201,9 +202,11 @@ describe("admin SOS alert helpers (T3.2.5)", () => {
   });
 
   it("formats responder distances cleanly in metres/kilometres and gates dispatchable SOS statuses (T3.3.4)", () => {
-    expect(formatResponderDistance(423.4)).toBe("423 متر");
-    expect(formatResponderDistance(1480)).toBe("1.5 کیلومتر");
+    expect(formatResponderDistance(423.4)).toBe("۴۲۳ متر");
+    expect(formatResponderDistance(1480)).toBe("۱٫۵ کیلومتر");
+    expect(formatResponderDistance(40000)).toBe("۴۰٫۰ کیلومتر");
     expect(formatResponderDistance(-5)).toBe("نامشخص");
+    expect(formatResponderRating(4.9)).toBe("۴٫۹");
 
     expect(isDispatchableSosStatus("pending")).toBe(true);
     expect(isDispatchableSosStatus("dispatched")).toBe(true);

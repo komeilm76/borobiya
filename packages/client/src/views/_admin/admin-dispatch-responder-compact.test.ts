@@ -28,7 +28,7 @@ describe("reference-inspired nearby responder cards", () => {
     expect(responders).toContain('formatQueueTimestamp(responder.lastActiveAt)');
     expect(responders).toContain('formatTimestamp(responder.lastActiveAt)');
     expect(responders).toContain('icon="mdi-star-outline"');
-    expect(responders).toContain("responder.avgRating !== null ? responder.avgRating.toFixed(1) : 'بدون امتیاز'");
+    expect(responders).toContain("responder.avgRating !== null ? formatResponderRating(responder.avgRating) : 'بدون امتیاز'");
     expect(responders).toContain('پیشنهاد ارسال‌شده');
     expect(css).toContain('border-radius: 999px;');
     expect(css).toContain('font-size: 1rem; font-weight: 800;');
@@ -106,6 +106,17 @@ describe("reference-inspired nearby responder cards", () => {
     }
   });
 
+  it("reveals a nearby point on compact screens instead of leaving it behind the expanded sheet", () => {
+    const focus = source.slice(source.indexOf('function focusNearbyResponder(userId: string): void {'),
+      source.indexOf('function focusResponders(): void {'));
+    expect(focus).toContain('if (!position || !mapReady.value || !map) return;');
+    expect(focus).toContain('if (compactDispatch.value) {\n    collapseSheetForIncident();');
+    expect(focus).toContain('incidentExpanded.value = false;');
+    expect(focus).toContain('map.flyTo({ center: position, offset: dispatchFocusOffset(), zoom:');
+    expect(focus).toContain('document.getElementById("dispatch-canvas-01")?.focus({ preventScroll: true });');
+    expect(focus).not.toContain('toggleResponderSelection');
+  });
+
   it("keeps selection and map focus as independent accessible controls; manual results never get a false map action", () => {
     expect(responders).toContain('class="responder-list" role="group"');
     expect(responders).toContain('type="button" class="dispatch-responder-row__select"');
@@ -113,8 +124,12 @@ describe("reference-inspired nearby responder cards", () => {
     expect(responders).toContain('@click="adminSos.toggleResponderSelection(responder.userId)"');
     expect(responders).toContain('!adminSos.responderSearch && nearbyFeatures.features.some((feature) => feature.id === responder.userId)');
     expect(responders).toContain('icon="mdi-map-marker-radius-outline" variant="tonal" color="primary"');
-    expect(responders).toContain(':aria-label="`نمایش آخرین موقعیت ثبت‌شدهٔ ${responder.username} روی نقشه`"');
+    expect(responders).toContain(':disabled="!mapReady" aria-controls="dispatch-map"');
+    expect(responders).toContain("mapReady ? `نمایش آخرین موقعیت ثبت‌شدهٔ ${responder.username} روی نقشه` : 'نقشه در حال بارگذاری است'");
     expect(responders).toContain('@click="focusNearbyResponder(responder.userId)"');
+    expect(source).toContain('const mapReady = ref(false);');
+    expect(source).toContain('mapReady.value = true;');
+    expect(source).toContain('mapReady.value = false;');
     expect(responders).toContain('v-else class="dispatch-responder-row__map dispatch-responder-row__map--unavailable" aria-hidden="true"');
     expect(responders.indexOf('</button>')).toBeLessThan(responders.indexOf('class="dispatch-responder-row__map"'));
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__map:focus-visible {\n  outline: 3px solid');
