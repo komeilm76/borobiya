@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, ilike, inArray, isNotNull, or, sql, type SQL } from "drizzle-orm";
-import type { AdminUserListQuery, Mission, UserCategorySummary, UserRole } from "@borobiya/shared";
+import type { AdminUserListQuery, Mission, ResponderIcon, UserCategorySummary, UserRole } from "@borobiya/shared";
 import type { Database } from "./client";
 import { adminAuditLog, categories, categoryUsers, missions, userSessions, users } from "./schema";
 import { toMission } from "./mission-progress-store";
@@ -11,6 +11,7 @@ export interface AdminActorRecord {
 }
 
 export interface AdminUserRecord {
+  responderIcon?: ResponderIcon;
   id: string;
   username: string;
   role: UserRole;
@@ -53,6 +54,7 @@ export interface AdminUserStore {
   createAdminCreatedUser(input: {
     username: string;
     passwordHash: string;
+    responderIcon?: ResponderIcon;
     isActive?: boolean;
   }): Promise<AdminUserRecord | null>;
   updateUserActiveStatus(input: {
@@ -70,6 +72,7 @@ const adminUserSelection = {
   isActive: users.isActive,
   mustCompleteSecurityQuestions: users.mustCompleteSecurityQuestions,
   avgRating: users.avgRating,
+  responderIcon: users.responderIcon,
   createdAt: users.createdAt
 };
 
@@ -215,6 +218,7 @@ export class DrizzleAdminUserStore implements AdminUserStore {
   async createAdminCreatedUser(input: {
     username: string;
     passwordHash: string;
+    responderIcon?: ResponderIcon;
     isActive?: boolean;
   }): Promise<AdminUserRecord | null> {
     const createdUsers = await this.db
@@ -222,6 +226,7 @@ export class DrizzleAdminUserStore implements AdminUserStore {
       .values({
         username: input.username,
         passwordHash: input.passwordHash,
+        responderIcon: input.responderIcon ?? "general",
         role: "user",
         mustCompleteSecurityQuestions: true,
         ...(input.isActive === undefined ? {} : { isActive: input.isActive })

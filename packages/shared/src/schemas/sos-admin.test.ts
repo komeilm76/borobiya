@@ -54,6 +54,8 @@ describe("SOS and admin schemas", () => {
     expect(missionRatingSchema.safeParse({ rating: 0 }).success).toBe(false);
     expect(createUserSchema.safeParse({ username: "admin_user", password: "admin1234" }).success).toBe(true);
     expect(createUserSchema.safeParse({ username: "admin_user", password: "weak" }).success).toBe(false);
+    expect(createAdminUserSchema.parse({ username: "admin_user", password: "admin1234", responderIcon: "medical" }).responderIcon).toBe("medical");
+    expect(createAdminUserSchema.safeParse({ username: "admin_user", password: "admin1234", responderIcon: "mdi-anything" }).success).toBe(false);
     expect(createAdminUserSchema.safeParse({
       username: "new_user",
       password: "admin1234",

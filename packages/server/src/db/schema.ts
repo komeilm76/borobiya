@@ -8,6 +8,7 @@ import type {
   UserRole
 } from "@borobiya/shared";
 import { sql } from "drizzle-orm";
+import type { ResponderIcon } from "@borobiya/shared";
 import {
   bigserial,
   boolean,
@@ -53,6 +54,7 @@ export const users = pgTable(
     isOnMission: boolean("is_on_mission").notNull().default(false),
     mustCompleteSecurityQuestions: boolean("must_complete_security_questions").notNull().default(false),
     avgRating: numeric("avg_rating", { precision: 2, scale: 1, mode: "number" }),
+    responderIcon: varchar("responder_icon", { length: 16 }).$type<ResponderIcon>().notNull().default("general"),
     lastLocation: geographyPoint("last_location"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
   },
@@ -63,6 +65,7 @@ export const users = pgTable(
       sql`char_length("username") BETWEEN 3 AND 30 AND "username" ~ '^[a-z0-9_]+$'`
     ),
     check("users_role_check", sql`"role" IN ('user', 'admin')`),
+    check("users_responder_icon_check", sql`"responder_icon" IN ('general', 'medical', 'fire', 'mountain', 'water', 'transport', 'animal')`),
     check("users_avg_rating_range_check", sql`"avg_rating" IS NULL OR "avg_rating" BETWEEN 0 AND 5`),
     index("idx_users_last_location_gist").using("gist", table.lastLocation),
     index("idx_users_username_trgm").using("gin", sql`${table.username} gin_trgm_ops`)

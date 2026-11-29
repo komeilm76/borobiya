@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { idSchema, timestampSchema, usernameSchema } from "./common";
 import { userRoleSchema } from "../types/enums";
+import { responderIconSchema } from "./responder-icon";
 
 export const authUserSchema = z.strictObject({
   id: idSchema,
@@ -26,6 +27,7 @@ export type UserCategorySummary = z.infer<typeof userCategorySummarySchema>;
 export const userProfileSchema = authUserSchema.extend({
   isActive: z.boolean(),
   avgRating: z.number().finite().min(0).max(5).nullable(),
+  responderIcon: responderIconSchema.optional(),
   categories: z.array(userCategorySummarySchema).default([]),
   createdAt: timestampSchema
 });

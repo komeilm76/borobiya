@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { idSchema, paginationQuerySchema, usernameSchema, optionalBooleanQuerySchema, timestampSchema } from "./common";
 import { passwordSchema } from "./auth";
+import { responderIconSchema } from "./responder-icon";
 import { cancellationTypeSchema } from "../types/enums";
 
 const uniqueIdsSchema = z.array(idSchema).superRefine((ids, context) => {
@@ -17,7 +18,7 @@ export const createUserSchema = z.strictObject({
   isActive: z.boolean().optional()
 });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
-export const createAdminUserSchema = createUserSchema;
+export const createAdminUserSchema = createUserSchema.extend({ responderIcon: responderIconSchema.optional() });
 export type CreateAdminUserInput = z.infer<typeof createAdminUserSchema>;
 
 export const toggleActiveSchema = z.strictObject({

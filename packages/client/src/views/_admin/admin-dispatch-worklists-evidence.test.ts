@@ -78,11 +78,11 @@ describe("dispatch worklists and incident evidence", () => {
     expect(markup).toContain('<p v-if="photoOpenError" class="admin-dispatch__photo-error" role="alert">');
     expect(css).not.toContain('.admin-dispatch__responder-evidence');
     expect(responders).toContain('class="dispatch-responder-row__selection" aria-hidden="true"');
-    expect(responders).toContain('<v-icon v-if="adminSos.selectedResponderIds.includes(responder.userId)" icon="mdi-check-bold" size="18" />');
+    expect(responders).toContain(`<v-icon :icon="adminSos.selectedResponderIds.includes(responder.userId) ? 'mdi-check-bold' : responderIconName(responder.responderIcon)" size="17" />`);
     expect(responders).not.toContain("'mdi-plus'");
     expect(responders).toContain('@click="adminSos.toggleResponderSelection(responder.userId)"');
     expect(responders).toContain('class="dispatch-responder-row__map"');
-    expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__select { min-height: 68px;');
+    expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__select { min-height: 58px;');
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__selection,');
     expect(markup).toContain('id="dispatch-button-03" v-if="photoSrc" type="button" class="admin-dispatch__photo-open"');
     expect(compileTemplate({ filename: "AdminDispatchView.vue", id: "evidence", source: markup }).errors).toEqual([]);

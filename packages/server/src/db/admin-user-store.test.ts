@@ -276,11 +276,19 @@ describe("DrizzleAdminUserStore", () => {
     expect(mocks.insertedValues).toEqual({
       username: "new_responder",
       passwordHash: "argon2id-password-hash",
+      responderIcon: "general",
       role: "user",
       mustCompleteSecurityQuestions: true
     });
     expect(mocks.insertedValues).not.toHaveProperty("isActive");
     expect(mocks.conflictTarget).toBe(users.username);
+  });
+
+  it("persists the selected responder profile icon with the account", async () => {
+    const mocks = makeStore([{ ...createdUser, responderIcon: "water" }]);
+    await mocks.store.createAdminCreatedUser({ username: "new_responder",
+      passwordHash: "argon2id-password-hash", responderIcon: "water" });
+    expect(mocks.insertedValues).toMatchObject({ responderIcon: "water", role: "user" });
   });
 
   it("persists an explicitly supplied inactive state", async () => {

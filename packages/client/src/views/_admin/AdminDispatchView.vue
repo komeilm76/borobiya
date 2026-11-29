@@ -310,29 +310,30 @@
               :class="{ 'dispatch-responder-row--selected': adminSos.selectedResponderIds.includes(responder.userId) }">
               <button :id="`dispatch-select-${responder.userId}`" type="button" class="dispatch-responder-row__select"
                 :aria-pressed="adminSos.selectedResponderIds.includes(responder.userId)"
-                :aria-describedby="`dispatch-chip-06-${responder.userId} dispatch-meta-${responder.userId}`"
+                :aria-describedby="`dispatch-specialty-${responder.userId} dispatch-meta-${responder.userId}`"
                 :aria-label="`${adminSos.selectedResponderIds.includes(responder.userId) ? 'لغو انتخاب' : 'انتخاب'} امدادگر ${responder.username} برای اعزام`"
                 @click="adminSos.toggleResponderSelection(responder.userId)">
                 <span class="dispatch-responder-row__title">
                   <span class="dispatch-responder-row__identity">
                     <span class="dispatch-responder-row__selection" aria-hidden="true">
-                      <v-icon v-if="adminSos.selectedResponderIds.includes(responder.userId)" icon="mdi-check-bold" size="18" />
+                      <v-icon :icon="adminSos.selectedResponderIds.includes(responder.userId) ? 'mdi-check-bold' : responderIconName(responder.responderIcon)" size="17" />
                     </span>
-                    <bdi class="dispatch-responder-row__name" dir="ltr" :title="responder.username">@{{ responder.username }}</bdi>
+                    <span class="dispatch-responder-row__profile">
+                      <bdi class="dispatch-responder-row__name" dir="ltr" :title="responder.username">@{{ responder.username }}</bdi>
+                      <span :id="`dispatch-specialty-${responder.userId}`" class="dispatch-responder-row__specialty"
+                        :class="{ 'dispatch-responder-row__specialty--missing': !responder.categoryName }"
+                        :title="responder.categoryName ? `تخصص: ${responder.categoryName}` : 'تخصص مرتبط ثبت نشده'">
+                        <span class="sr-only">تخصص:</span>{{ responder.categoryName ?? 'تخصص مرتبط ثبت نشده' }}
+                      </span>
+                    </span>
                   </span>
+                </span>
+                <span :id="`dispatch-meta-${responder.userId}`" class="dispatch-responder-row__meta">
                   <span :id="`dispatch-chip-06-${responder.userId}`" class="dispatch-responder-row__distance"
                     :class="{ 'dispatch-responder-row__distance--unknown': responder.distance === null }"
                     :title="responder.distance === null ? 'فاصله و موقعیت تأیید نشده' : 'فاصله تا آخرین موقعیت ثبت‌شده، نه زمان رسیدن'">
                     <v-icon :icon="responder.distance === null ? 'mdi-map-marker-question-outline' : 'mdi-map-marker-distance'" size="15" aria-hidden="true" />
                     {{ responder.distance === null ? 'فاصله نامشخص' : formatDistance(responder.distance) }}
-                  </span>
-                </span>
-                <span :id="`dispatch-meta-${responder.userId}`" class="dispatch-responder-row__meta">
-                  <span class="dispatch-responder-row__specialty" :class="{ 'dispatch-responder-row__specialty--missing': !responder.categoryName }"
-                    :title="responder.categoryName ? `تخصص: ${responder.categoryName}` : 'تخصص مرتبط ثبت نشده'">
-                    <v-icon icon="mdi-medical-bag" size="15" aria-hidden="true" />
-                    <span class="sr-only">تخصص:</span>
-                    {{ responder.categoryName ?? 'تخصص مرتبط ثبت نشده' }}
                   </span>
                   <span :id="`dispatch-chip-07-${responder.userId}`" class="dispatch-responder-row__rating"
                     :title="responder.avgRating !== null ? `میانگین امتیاز ${responder.avgRating.toFixed(1)} از ۵` : 'بدون امتیاز'">
@@ -353,14 +354,9 @@
               </button>
               <v-btn v-if="!adminSos.responderSearch && nearbyFeatures.features.some((feature) => feature.id === responder.userId)"
                 :id="`dispatch-action-15-${responder.userId}`" class="dispatch-responder-row__map"
-                variant="tonal" color="primary" size="small"
+                icon="mdi-map-marker-radius-outline" variant="tonal" color="primary" size="small"
                 :aria-label="`نمایش آخرین موقعیت ثبت‌شدهٔ ${responder.username} روی نقشه`"
-                :title="`نمایش آخرین موقعیت ${responder.username} روی نقشه`" @click="focusNearbyResponder(responder.userId)">
-                <span class="dispatch-responder-row__map-content">
-                  <v-icon icon="mdi-map-marker-radius-outline" size="19" aria-hidden="true" />
-                  <span>نقشه</span>
-                </span>
-              </v-btn>
+                :title="`نمایش آخرین موقعیت ${responder.username} روی نقشه`" @click="focusNearbyResponder(responder.userId)" />
             </div>
           </div>
           <v-card-text v-else class="py-6 text-center text-medium-emphasis" role="status">
@@ -776,6 +772,7 @@ import type { GeocodeResult, IncidentType, Severity, SosRequestRecord, UserProfi
 import { listSosIncidentTypes } from "@/api/sos";
 import { reversePlace, searchPlaces } from "@/api/geocoding";
 import { getAdminUser, listAdminUsers } from "@/api/admin-users";
+import { responderIconName } from "@/admin/responder-icons";
 import { accountSessionKey } from "@/composables/device-identity";
 import { getSosPhotoSrc } from "@/api/admin-sos";
 import { sosPriorityStyle } from "@/sos/severity-palette";
@@ -2973,7 +2970,8 @@ onBeforeUnmount(() => {
 }
 #dispatch-sidebar .dispatch-responder-row__meta > span { display: inline-flex; align-items: center; gap: .15rem; }
 #dispatch-sidebar .dispatch-responder-row__specialty {
-  flex: 1 1 4rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: .8rem; font-weight: 500; color: var(--bb-color-muted);
 }
 #dispatch-sidebar .dispatch-responder-row__specialty--missing { color: var(--bb-color-error); }
 #dispatch-sidebar .dispatch-responder-row__rating,
@@ -3384,22 +3382,22 @@ onBeforeUnmount(() => {
   background: rgba(var(--v-theme-primary), .09);
 }
 #dispatch-sidebar .dispatch-responder-row {
-  min-height: 68px; margin-bottom: .4rem; border-radius: .85rem;
+  min-height: 0; margin-bottom: .3rem; border-radius: .75rem;
 }
 #dispatch-sidebar .dispatch-responder-row--selected {
   border-color: var(--bb-color-primary);
   background: color-mix(in srgb, var(--bb-color-inset) 84%, var(--bb-color-primary));
 }
-#dispatch-sidebar .dispatch-responder-row__select { min-height: 68px; padding: .55rem .45rem .55rem .6rem;
-  gap: .3rem; }
-#dispatch-sidebar .dispatch-responder-row__title { gap: .4rem; font-size: .9rem; line-height: 1.4; }
-#dispatch-sidebar .dispatch-responder-row__identity { gap: .5rem; }
-/* The row is the one accessible pressed button; this is its visual checkbox,
-   not a nested control or a second tab stop. Empty means unselected. */
+#dispatch-sidebar .dispatch-responder-row__select { min-height: 58px; padding: .32rem .35rem .32rem .5rem;
+  gap: .12rem; }
+#dispatch-sidebar .dispatch-responder-row__title { gap: .25rem; font-size: .9rem; line-height: 1.2; }
+#dispatch-sidebar .dispatch-responder-row__identity { gap: .45rem; width: 100%; }
+#dispatch-sidebar .dispatch-responder-row__profile { display: grid; flex: 1; min-width: 0; line-height: 1.2; }
+/* One profile image doubles as the selection indicator, with no extra tab stop. */
 #dispatch-sidebar .dispatch-responder-row__selection {
-  display: grid; place-items: center; flex: none; width: 1.8rem; height: 1.8rem;
-  border: 2px solid var(--bb-color-outline); border-radius: .55rem;
-  background: var(--bb-color-surface); color: var(--bb-color-primary);
+  display: grid; place-items: center; flex: none; width: 1.65rem; height: 1.65rem;
+  border: 1px solid color-mix(in srgb, var(--bb-color-primary) 32%, transparent); border-radius: .55rem;
+  background: color-mix(in srgb, var(--bb-color-primary) 11%, var(--bb-color-surface)); color: var(--bb-color-primary);
   box-shadow: inset 0 1px 2px rgba(14, 42, 45, .08);
   transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
 }
@@ -3416,19 +3414,14 @@ onBeforeUnmount(() => {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--bb-color-primary) 18%, transparent);
 }
 #dispatch-sidebar .dispatch-responder-row__distance { background: rgba(var(--v-theme-primary), .09);
-  min-height: 24px; padding-inline: .4rem; }
-#dispatch-sidebar .dispatch-responder-row__meta { gap: .2rem .55rem; line-height: 1.4; }
-/* A labelled map action must read as a separate button, not another row fact.
-   Keep its footprint narrow enough for names and distances on small phones. */
+  min-height: 20px; padding-inline: .3rem; }
+#dispatch-sidebar .dispatch-responder-row__meta { gap: .1rem .35rem; line-height: 1.2; }
+/* Standard, icon-only tonal action: visible affordance without crowding the card. */
 #dispatch-sidebar .dispatch-responder-row__map {
-  width: 3.25rem; min-width: 3.25rem; height: 3.25rem; min-height: 3.25rem;
-  padding: .15rem; border: 1px solid color-mix(in srgb, var(--bb-color-primary) 45%, transparent);
-  border-radius: .75rem; color: var(--bb-color-primary);
+  width: 40px; min-width: 40px; height: 40px; min-height: 40px;
+  padding: 0; border: 1px solid color-mix(in srgb, var(--bb-color-primary) 35%, transparent);
+  border-radius: .7rem; color: var(--bb-color-primary);
   background: color-mix(in srgb, var(--bb-color-primary) 12%, var(--bb-color-surface));
-}
-#dispatch-sidebar .dispatch-responder-row__map-content {
-  display: grid; justify-items: center; gap: .1rem;
-  font-size: .8rem; line-height: 1.15; font-weight: 700;
 }
 #dispatch-sidebar .dispatch-responder-row__map:hover {
   border-color: var(--bb-color-primary);

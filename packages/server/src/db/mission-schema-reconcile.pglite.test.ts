@@ -18,12 +18,13 @@ const missionId = "20000000-0000-4000-8000-000000000002";
 describe("forward-only private mission schema reconciliation", () => {
   it("runs after the foreign checkpoint, preserves missions, and becomes a no-op on a complete schema", async () => {
     const checkpoint = 1793612911359; // Seen on a VM whose 0020/0021 were skipped.
-    const entry = journal.entries.at(-2);
-    const tripEntry = journal.entries.at(-1);
-    expect(tripEntry?.tag).toBe("0023_numerous_purple_man");
-    expect(entry?.tag).toBe("0022_reconcile_private_mission_schema");
+    const entry = journal.entries.find((item) => item.tag === "0022_reconcile_private_mission_schema");
+    const tripEntry = journal.entries.find((item) => item.tag === "0023_numerous_purple_man");
+    const latest = journal.entries.at(-1);
     expect(entry?.when).toBeGreaterThan(checkpoint);
-    expect(tripEntry?.when).toBe(REQUIRED_MIGRATION_TIMESTAMP);
+    expect(tripEntry?.when).toBeGreaterThan(entry!.when);
+    expect(latest?.tag).toBe("0024_daffy_vulture");
+    expect(latest?.when).toBe(REQUIRED_MIGRATION_TIMESTAMP);
     const pg = new PGlite();
     const ready = () => checkSchemaReadiness(async (query) => (await pg.query(query)).rows as Record<string, unknown>[]);
     try {
@@ -49,10 +50,10 @@ describe("forward-only private mission schema reconciliation", () => {
       await pg.exec('ALTER TABLE missions DROP COLUMN "rescuer_visible_to_requester";'); // disposable fixture only
 
       // Exercise Drizzle's real max(created_at) filter, SQL execution and
-      // transaction/journal write. It must skip 0020/0021 and run 0022/0023.
+      // transaction/journal write. It must skip 0020/0021 and run later migrations.
       await migrate(drizzle(pg), config);
       expect((await pg.query<{ created_at: number }>("SELECT created_at FROM drizzle.__drizzle_migrations ORDER BY id DESC LIMIT 1")).rows[0]?.created_at)
-        .toBe(tripEntry!.when);
+        .toBe(latest!.when);
       expect(await ready()).toMatchObject({ ready: true, missingColumns: [], missingTables: [] });
       const row = (await pg.query(`SELECT id, rescuer_visible_to_requester, requester_visible_to_rescuer,
         admin_visible_to_requester, admin_visible_to_rescuer FROM missions`)).rows[0];
@@ -68,7 +69,9 @@ describe("forward-only private mission schema reconciliation", () => {
         .toBe(true);
       expect((await pg.query<{ total: number }>("SELECT count(*)::integer AS total FROM mission_track_points")).rows[0]?.total).toBe(1);
       expect((await pg.query<{ total: number }>("SELECT count(*)::integer AS total FROM mission_suggested_routes")).rows[0]?.total).toBe(1);
-      expect((await pg.query<{ total: number }>("SELECT count(*)::integer AS total FROM drizzle.__drizzle_migrations")).rows[0]?.total).toBe(3);
+      expect((await pg.query<{ total: number }>("SELECT count(*)::integer AS total FROM drizzle.__drizzle_migrations")).rows[0]?.total).toBe(4);
+      expect((await pg.query<{ icon: string }>("SELECT responder_icon AS icon FROM users WHERE id = $1", [userId])).rows[0]?.icon)
+        .toBe("general");
     } finally { await pg.close(); }
   });
 });

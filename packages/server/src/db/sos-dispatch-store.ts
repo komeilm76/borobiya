@@ -186,6 +186,7 @@ export class DrizzleSosDispatchStore implements SosDispatchStore {
         lon: manual ? sql<number | null>`NULL::double precision`
           : sql<number | null>`ST_X(${users.lastLocation}::geometry)::double precision`,
         avgRating: users.avgRating,
+        responderIcon: users.responderIcon,
         categoryName: categoryNameExpr,
         lastActiveAt: lastActiveAtExpr
       })
@@ -243,6 +244,7 @@ export class DrizzleSosDispatchStore implements SosDispatchStore {
           ? { lat: Number(row.lat), lon: Number(row.lon) } : null,
         avgRating: row.avgRating === null ? null : Number(row.avgRating),
         categoryName: row.categoryName ?? null,
+        responderIcon: row.responderIcon,
         lastActiveAt: toValidDate(row.lastActiveAt).toISOString()
       }))
     };

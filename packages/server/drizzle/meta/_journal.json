@@ -169,6 +169,13 @@
       "when": 1795520450842,
       "tag": "0023_numerous_purple_man",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795948672446,
+      "tag": "0024_daffy_vulture",
+      "breakpoints": true
     }
   ]
 }

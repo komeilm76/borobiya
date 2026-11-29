@@ -480,6 +480,7 @@ describe("T3.3.1 + T3.3.3 nearest qualified responder SQL & GET /_admin/sos/requ
       ]);
     }
 
+    await pg.query(`UPDATE "users" SET "responder_icon" = 'medical' WHERE "username" = 'medic_elite_dual'`);
     const res = await app.inject({
       method: "GET",
       url: `/_admin/sos/requests/${requestId}/nearest`,
@@ -495,6 +496,7 @@ describe("T3.3.1 + T3.3.3 nearest qualified responder SQL & GET /_admin/sos/requ
 
     // 1. Tie at ~400m broken strictly by avgRating DESC, with dual matching categories deduplicated & joined cleanly:
     expect(responders[0]?.username).toBe("medic_elite_dual");
+    expect(responders[0]?.responderIcon).toBe("medical");
     expect(responders[0]?.avgRating).toBe(4.9);
     expect(responders[0]?.categoryName).toBe("امداد شهری، تیم واکنش سریع");
     expect(responders[0]?.lastActiveAt).toBe("2026-10-23T13:30:00.000Z");

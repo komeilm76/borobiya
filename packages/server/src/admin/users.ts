@@ -34,6 +34,7 @@ function profilePayload(user: AdminUserRecord) {
     mustCompleteSecurityQuestions: user.mustCompleteSecurityQuestions,
     isActive: user.isActive,
     avgRating: user.avgRating === null ? null : Number(user.avgRating),
+    responderIcon: user.responderIcon ?? "general",
     categories: user.categories ?? [],
     createdAt: user.createdAt.toISOString()
   };
@@ -128,6 +129,7 @@ export async function registerAdminUserRoutes(
     const user = await dependencies.store.createAdminCreatedUser({
       username: parsed.data.username,
       passwordHash,
+      ...(parsed.data.responderIcon === undefined ? {} : { responderIcon: parsed.data.responderIcon }),
       ...(parsed.data.isActive === undefined ? {} : { isActive: parsed.data.isActive })
     });
     if (!user) {

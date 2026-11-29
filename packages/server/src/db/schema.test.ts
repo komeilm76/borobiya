@@ -49,6 +49,12 @@ describe("users database schema", () => {
       expect(column?.default).toBe(defaultValue);
     }
 
+    const responderIcon = columns.get("responder_icon");
+    expect(responderIcon?.getSQLType()).toBe("varchar(16)");
+    expect(responderIcon?.notNull).toBe(true);
+    expect(responderIcon?.default).toBe("general");
+    expect(config.checks.some(({ name }) => name === "users_responder_icon_check")).toBe(true);
+
     const avgRating = columns.get("avg_rating");
     expect(avgRating?.getSQLType()).toBe("numeric(2, 1)");
     expect(avgRating?.notNull).toBe(false);

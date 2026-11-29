@@ -29,6 +29,7 @@ const defaultCreatedUser: AdminUserRecord = {
   isActive: true,
   mustCompleteSecurityQuestions: true,
   avgRating: null,
+  responderIcon: "general",
   createdAt
 };
 const defaultUsersPage: AdminUserListResult = {
@@ -143,6 +144,7 @@ describe("GET /_admin/users", () => {
         mustCompleteSecurityQuestions: true,
         isActive: true,
         avgRating: null,
+        responderIcon: "general",
         categories: [],
         createdAt: createdAt.toISOString()
       }],
@@ -253,6 +255,7 @@ describe("GET /_admin/users/:id", () => {
       mustCompleteSecurityQuestions: true,
       isActive: true,
       avgRating: null,
+      responderIcon: "general",
       categories: [],
       createdAt: createdAt.toISOString(),
       devices: [{
@@ -310,6 +313,7 @@ describe("POST /_admin/users", () => {
       mustCompleteSecurityQuestions: true,
       isActive: true,
       avgRating: null,
+      responderIcon: "general",
       categories: [],
       createdAt: createdAt.toISOString()
     });
@@ -319,6 +323,25 @@ describe("POST /_admin/users", () => {
       username: validBody.username,
       passwordHash: `argon2id:${validBody.password}`
     });
+  });
+
+  it("accepts a bounded profile icon and forwards it to storage", async () => {
+    const mocks = makeStore({ createdUser: { ...defaultCreatedUser, responderIcon: "medical" } });
+    const { app } = await makeApp(mocks.store);
+    const response = await app.inject({ method: "POST", url: "/_admin/users",
+      headers: { authorization: `Bearer ${await adminToken()}` },
+      payload: { ...validBody, responderIcon: "medical" } });
+    expect(response.statusCode).toBe(201);
+    expect(response.json().responderIcon).toBe("medical");
+    expect(mocks.createAdminCreatedUser).toHaveBeenCalledWith({
+      username: validBody.username, passwordHash: `argon2id:${validBody.password}`, responderIcon: "medical"
+    });
+
+    const invalid = await app.inject({ method: "POST", url: "/_admin/users",
+      headers: { authorization: `Bearer ${await adminToken()}` },
+      payload: { ...validBody, responderIcon: "mdi-arbitrary-external" } });
+    expect(invalid.statusCode).toBe(400);
+    expect(mocks.createAdminCreatedUser).toHaveBeenCalledOnce();
   });
 
   it("honors an explicitly inactive initial state", async () => {
@@ -480,6 +503,7 @@ describe("PATCH /_admin/users/:id/status", () => {
       mustCompleteSecurityQuestions: true,
       isActive: false,
       avgRating: null,
+      responderIcon: "general",
       categories: [],
       createdAt: createdAt.toISOString()
     });

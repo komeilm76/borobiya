@@ -50,16 +50,20 @@ describe("compact SOS and nearby responder worklists", () => {
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__specialty--missing { color: var(--bb-color-error); }');
   });
 
-  it("shows an empty checkbox until selection, then a high-contrast check without adding a tab stop", () => {
+  it("shows a chosen profile icon until selection replaces it with a high-contrast check", () => {
     const indicator = responders.slice(responders.indexOf('class="dispatch-responder-row__selection"'),
       responders.indexOf('</span>', responders.indexOf('class="dispatch-responder-row__selection"')));
     expect(indicator).toContain('aria-hidden="true"');
-    expect(indicator).toContain('v-if="adminSos.selectedResponderIds.includes(responder.userId)"');
-    expect(indicator).toContain('icon="mdi-check-bold"');
+    expect(indicator).toContain("? 'mdi-check-bold' : responderIconName(responder.responderIcon)");
+    expect(indicator).toContain('size="17"');
+    expect(responders).toContain('class="dispatch-responder-row__profile"');
+    expect(responders).toContain('`dispatch-specialty-${responder.userId}`');
     expect(indicator).not.toContain('mdi-plus');
     expect(responders).toContain(':aria-pressed="adminSos.selectedResponderIds.includes(responder.userId)"');
-    expect(css).toContain('width: 1.8rem; height: 1.8rem;');
-    expect(css).toContain('border: 2px solid var(--bb-color-outline);');
+    expect(css).toContain('width: 1.65rem; height: 1.65rem;');
+    expect(css).toContain('min-height: 58px; padding: .32rem');
+    expect(css).toContain('min-height: 20px; padding-inline: .3rem;');
+    expect(css).toContain('border: 1px solid color-mix(in srgb, var(--bb-color-primary) 32%, transparent);');
     expect(css).toContain('.dispatch-responder-row__selection :deep(.v-icon) { color: inherit; }');
     expect(css).toContain('background: var(--bb-color-primary);\n  color: var(--bb-color-onPrimary);');
     expect(css).toContain('.dispatch-responder-row__select:hover .dispatch-responder-row__selection {');
@@ -82,17 +86,15 @@ describe("compact SOS and nearby responder worklists", () => {
 
   it("gives the last-known-location action a labelled, keyboard-accessible button treatment", () => {
     const map = responders.slice(responders.indexOf('class="dispatch-responder-row__map"'),
-      responders.indexOf('</v-btn>', responders.indexOf('class="dispatch-responder-row__map"')));
+      responders.indexOf('/>', responders.indexOf('class="dispatch-responder-row__map"')));
     expect(responders.indexOf('</button>')).toBeLessThan(responders.indexOf('class="dispatch-responder-row__map"'));
     expect(map).toContain('variant="tonal" color="primary" size="small"');
     expect(map).toContain('aria-label="`نمایش آخرین موقعیت ثبت‌شدهٔ ${responder.username} روی نقشه`"');
     expect(map).toContain('title="`نمایش آخرین موقعیت ${responder.username} روی نقشه`"');
-    expect(map).toContain('icon="mdi-map-marker-radius-outline" size="19" aria-hidden="true"');
-    expect(map).toContain('<span>نقشه</span>');
-    expect(map).not.toContain('icon="mdi-map-marker-radius-outline" variant="text"');
-    expect(css).toContain('width: 3.25rem; min-width: 3.25rem; height: 3.25rem; min-height: 3.25rem;');
-    expect(css).toContain('font-size: .8rem; line-height: 1.15; font-weight: 700;');
-    expect(css).toContain('border: 1px solid color-mix(in srgb, var(--bb-color-primary) 45%, transparent);');
+    expect(map).toContain('icon="mdi-map-marker-radius-outline" variant="tonal"');
+    expect(map).not.toContain('<span>نقشه</span>');
+    expect(css).toContain('width: 40px; min-width: 40px; height: 40px; min-height: 40px;');
+    expect(css).toContain('border: 1px solid color-mix(in srgb, var(--bb-color-primary) 35%, transparent);');
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__map:focus-visible {\n  outline: 3px solid');
     expect(css).toContain('border-color: ButtonText; background: ButtonFace; color: ButtonText;');
   });
@@ -101,7 +103,7 @@ describe("compact SOS and nearby responder worklists", () => {
     expect(responders).toContain('class="responder-list" role="group"');
     expect(responders).toContain('type="button" class="dispatch-responder-row__select"');
     expect(responders).toContain(':aria-pressed="adminSos.selectedResponderIds.includes(responder.userId)"');
-    expect(responders).toContain(':aria-describedby="`dispatch-chip-06-${responder.userId} dispatch-meta-${responder.userId}`"');
+    expect(responders).toContain(':aria-describedby="`dispatch-specialty-${responder.userId} dispatch-meta-${responder.userId}`"');
     expect(responders).toContain("'لغو انتخاب' : 'انتخاب'");
     expect(responders).toContain('@click="adminSos.toggleResponderSelection(responder.userId)"');
     expect(responders).toContain('class="dispatch-responder-row__map"');

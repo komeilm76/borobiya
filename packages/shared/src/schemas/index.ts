@@ -4,5 +4,6 @@ export * from "./common";
 export * from "./location";
 export * from "./map";
 export * from "./search";
+export * from "./responder-icon";
 export * from "./sos";
 export * from "./user";

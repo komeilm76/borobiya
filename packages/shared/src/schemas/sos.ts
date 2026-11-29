@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { responderIconSchema } from "./responder-icon";
 import {
   coordinatesSchema,
   idParamsSchema,
@@ -234,6 +235,7 @@ export type SosRequestDetail = z.infer<typeof sosRequestDetailSchema>;
 
 
 export const nearestResponderSchema = z.strictObject({
+  responderIcon: responderIconSchema.optional(),
   userId: idSchema,
   username: usernameSchema,
   // Null only for a manually searched account with no recorded position; never treat it as 0m.
