@@ -343,7 +343,6 @@
                     </span>
                     <span class="dispatch-responder-row__separator" aria-hidden="true" />
                     <span :id="`dispatch-chip-07-${responder.userId}`" class="dispatch-responder-row__rating"
-                      :class="{ 'dispatch-responder-row__rating--unrated': responder.avgRating === null }"
                       :title="responder.avgRating !== null ? `میانگین امتیاز ${responder.avgRating.toFixed(1)} از ۵` : 'بدون امتیاز'">
                       <v-icon icon="mdi-star-outline" size="17" aria-hidden="true" />
                       <span v-if="responder.avgRating !== null" class="sr-only">امتیاز از ۵:</span>
@@ -3418,27 +3417,32 @@ onBeforeUnmount(() => {
   padding: .25rem; border-radius: .4rem; color: var(--bb-color-primary);
   background: rgba(var(--v-theme-primary), .09);
 }
-/* The rail can be 19rem even on desktop. Give the date and rating one
-   deliberate line, instead of a wrap that makes a single card unusually tall. */
-@container dispatch-responders (max-width: 21rem) {
+/* In the actual rail (19–25rem), the name alone fits between the pills and
+   map tile, but two metadata values cannot. Let the facts use the full width
+   of the selection button instead of trying to force them into that column. */
+@container dispatch-responders (max-width: 28rem) {
   #dispatch-sidebar .dispatch-responder-row { gap: .35rem; padding: .3rem .4rem; border-radius: 1rem; }
-  #dispatch-sidebar .dispatch-responder-row__select { gap: .35rem; min-height: 52px; padding: 0; }
-  #dispatch-sidebar .dispatch-responder-row__badges { flex-basis: 6.5rem; gap: .2rem; }
-  #dispatch-sidebar .dispatch-responder-row__badge { min-height: 26px; padding: .15rem .3rem; gap: .15rem; font-size: .8rem; }
+  #dispatch-sidebar .dispatch-responder-row__select {
+    display: grid; grid-template-columns: 6.5rem minmax(0, 1fr);
+    grid-template-rows: auto auto; align-content: center; gap: .15rem .35rem;
+    min-height: 52px; padding: 0;
+  }
+  #dispatch-sidebar .dispatch-responder-row__badges { grid-column: 1; grid-row: 1; gap: .2rem; }
+  #dispatch-sidebar .dispatch-responder-row__badge { min-height: 24px; padding: .1rem .3rem; gap: .15rem; font-size: .8rem; }
   #dispatch-sidebar .dispatch-responder-row__badge :deep(.v-icon) { font-size: 1rem !important; }
   #dispatch-sidebar .dispatch-responder-row__map { width: 44px; min-width: 44px; min-height: 44px; }
   #dispatch-sidebar .dispatch-responder-row__map :deep(.v-icon) { font-size: 1.55rem; }
-  #dispatch-sidebar .dispatch-responder-row__profile { gap: .1rem; }
+  /* The neutral span has no semantics; its children become grid items. */
+  #dispatch-sidebar .dispatch-responder-row__profile { display: contents; }
+  #dispatch-sidebar .dispatch-responder-row__heading { grid-column: 2; grid-row: 1; align-self: center; }
   #dispatch-sidebar .dispatch-responder-row__name { font-size: .875rem; font-weight: 750; }
-  #dispatch-sidebar .dispatch-responder-row__meta { flex-wrap: nowrap; gap: .15rem; font-size: .8rem; white-space: nowrap; }
+  #dispatch-sidebar .dispatch-responder-row__meta {
+    grid-column: 1 / -1; grid-row: 2; justify-content: flex-end;
+    flex-wrap: nowrap; gap: .2rem; width: 100%; white-space: nowrap; font-size: .8rem;
+  }
   #dispatch-sidebar .dispatch-responder-row__meta :deep(.v-icon) { font-size: .9rem !important; }
-  #dispatch-sidebar .dispatch-responder-row__rating--unrated :deep(.v-icon) { display: none; }
   #dispatch-sidebar .dispatch-responder-row__separator { height: .9rem; margin-inline: .05rem; }
-}
-/* Below the width needed for both complete values, wrapping is safer than clipping. */
-@container dispatch-responders (max-width: 18.5rem) {
-  #dispatch-sidebar .dispatch-responder-row__meta { flex-wrap: wrap; }
-  #dispatch-sidebar .dispatch-responder-row__separator { display: none; }
+  #dispatch-sidebar .dispatch-responder-row__proposed { grid-column: 1 / -1; grid-row: 3; }
 }
 @media (forced-colors: active) {
   #dispatch-sidebar .dispatch-responder-row { border-color: CanvasText; }

@@ -52,16 +52,27 @@ describe("reference-inspired nearby responder cards", () => {
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__select:focus-visible {\n  outline: 3px solid');
     expect(css).toContain('.dispatch-responder-row__separator {');
     expect(css).toContain('container: dispatch-responders / inline-size;');
-    expect(css).toContain('@container dispatch-responders (max-width: 21rem) {');
-    expect(css).toContain('min-height: 26px; padding: .15rem .3rem;');
+    expect(css).toContain('@container dispatch-responders (max-width: 28rem) {');
+    expect(css).toContain('min-height: 24px; padding: .1rem .3rem;');
     expect(css).toContain('.dispatch-responder-row__name { font-size: .875rem; font-weight: 750; }');
     expect(css).toContain('.dispatch-responder-row__map { width: 44px; min-width: 44px; min-height: 44px; }');
     expect(css).toContain('min-height: 52px; padding: 0;');
-    expect(css).toContain('.dispatch-responder-row__meta { flex-wrap: nowrap;');
-    expect(css).toContain('.dispatch-responder-row__profile { gap: .1rem; }');
-    expect(css).toContain('.dispatch-responder-row__rating--unrated :deep(.v-icon) { display: none; }');
-    expect(responders).toContain(":class=\"{ 'dispatch-responder-row__rating--unrated': responder.avgRating === null }\"");
+    expect(css).toContain('.dispatch-responder-row__profile { display: contents; }');
     expect(css).toContain('@media (forced-colors: active) {\n  #dispatch-sidebar .dispatch-responder-row { border-color: CanvasText; }');
+  });
+
+  it("gives date and rating one shared row across the narrow rail, with neither value hidden", () => {
+    const narrow = css.slice(css.indexOf('@container dispatch-responders (max-width: 28rem) {'),
+      css.indexOf('@media (forced-colors: active) {', css.indexOf('@container dispatch-responders (max-width: 28rem) {')));
+    expect(narrow).toContain('display: grid; grid-template-columns: 6.5rem minmax(0, 1fr);');
+    expect(narrow).toContain('.dispatch-responder-row__profile { display: contents; }');
+    expect(narrow).toContain('.dispatch-responder-row__heading { grid-column: 2; grid-row: 1; align-self: center; }');
+    expect(narrow).toContain('grid-column: 1 / -1; grid-row: 2; justify-content: flex-end;');
+    expect(narrow).toContain('flex-wrap: nowrap; gap: .2rem; width: 100%; white-space: nowrap;');
+    expect(narrow).toContain('.dispatch-responder-row__proposed { grid-column: 1 / -1; grid-row: 3; }');
+    expect(narrow).not.toContain('flex-wrap: wrap;');
+    expect(responders).toContain('icon="mdi-calendar-month-outline"');
+    expect(responders).toContain('icon="mdi-star-outline"');
   });
 
   it("keeps the filled selection check legible in both themes", () => {
