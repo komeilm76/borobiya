@@ -68,12 +68,22 @@ describe("reference-inspired nearby responder cards", () => {
     expect(css).toContain('@media (forced-colors: active) {\n  #dispatch-sidebar .dispatch-responder-row { border-color: CanvasText; }');
   });
 
+  it("aligns the username and date by the map instead of wedging the name against the pills", () => {
+    expect(css).toContain('display: flex; align-items: center; justify-content: flex-end;\n  gap: .3rem; min-width: 0;');
+    expect(css).toContain('display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .2rem .4rem;');
+    expect(css).toContain('display: inline-flex; align-items: center; flex-direction: row-reverse;');
+    expect(responders.indexOf('class="dispatch-responder-row__rating"')).toBeLessThan(
+      responders.indexOf('class="dispatch-responder-row__activity"'));
+    expect(css).toContain('min-width: 0; overflow: hidden; text-overflow: ellipsis;');
+    expect(responders).toContain('dir="ltr" :title="responder.username">@{{ responder.username }}');
+  });
+
   it("gives date and rating one shared row across the narrow rail, with neither value hidden", () => {
     const narrow = css.slice(css.indexOf('@container dispatch-responders (max-width: 28rem) {'),
       css.indexOf('@media (forced-colors: active) {', css.indexOf('@container dispatch-responders (max-width: 28rem) {')));
     expect(narrow).toContain('display: grid; grid-template-columns: 6.5rem minmax(0, 1fr);');
     expect(narrow).toContain('.dispatch-responder-row__profile { display: contents; }');
-    expect(narrow).toContain('.dispatch-responder-row__heading { grid-column: 2; grid-row: 1; align-self: center; }');
+    expect(narrow).toContain('grid-column: 2; grid-row: 1; align-self: start; margin-block-start: .16rem;');
     expect(narrow).toContain('grid-column: 1 / -1; grid-row: 2; justify-content: flex-end;');
     expect(narrow).toContain('flex-wrap: nowrap; gap: .2rem; width: 100%; white-space: nowrap;');
     expect(narrow).toContain('.dispatch-responder-row__proposed { grid-column: 1 / -1; grid-row: 3; }');

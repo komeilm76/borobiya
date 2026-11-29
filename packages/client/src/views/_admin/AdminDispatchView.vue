@@ -334,17 +334,17 @@
                     <bdi class="dispatch-responder-row__name" dir="ltr" :title="responder.username">@{{ responder.username }}</bdi>
                   </span>
                   <span :id="`dispatch-meta-${responder.userId}`" class="dispatch-responder-row__meta">
-                    <span class="dispatch-responder-row__activity" :title="`آخرین فعالیت: ${formatTimestamp(responder.lastActiveAt)}`">
-                      <v-icon icon="mdi-calendar-month-outline" size="17" aria-hidden="true" />
-                      <span class="sr-only">آخرین فعالیت:</span>
-                      <time :datetime="responder.lastActiveAt">{{ formatQueueTimestamp(responder.lastActiveAt) }}</time>
-                    </span>
-                    <span class="dispatch-responder-row__separator" aria-hidden="true" />
                     <span :id="`dispatch-chip-07-${responder.userId}`" class="dispatch-responder-row__rating"
                       :title="responder.avgRating !== null ? `میانگین امتیاز ${formatResponderRating(responder.avgRating)} از ۵` : 'بدون امتیاز'">
                       <v-icon icon="mdi-star-outline" size="17" aria-hidden="true" />
                       <span v-if="responder.avgRating !== null" class="sr-only">امتیاز از ۵:</span>
                       {{ responder.avgRating !== null ? formatResponderRating(responder.avgRating) : 'بدون امتیاز' }}
+                    </span>
+                    <span class="dispatch-responder-row__separator" aria-hidden="true" />
+                    <span class="dispatch-responder-row__activity" :title="`آخرین فعالیت: ${formatTimestamp(responder.lastActiveAt)}`">
+                      <v-icon icon="mdi-calendar-month-outline" size="17" aria-hidden="true" />
+                      <span class="sr-only">آخرین فعالیت:</span>
+                      <time :datetime="responder.lastActiveAt">{{ formatQueueTimestamp(responder.lastActiveAt) }}</time>
                     </span>
                   </span>
                   <span :id="`dispatch-chip-05-${responder.userId}`" v-if="proposedRescuerIdSet.has(responder.userId)"
@@ -3012,18 +3012,20 @@ onBeforeUnmount(() => {
   display: grid; gap: .4rem; flex: 1 1 auto; min-width: 0; align-content: center;
 }
 #dispatch-sidebar .dispatch-responder-row__heading {
-  display: flex; align-items: center; gap: .3rem; min-width: 0;
+  display: flex; align-items: center; justify-content: flex-end;
+  gap: .3rem; min-width: 0;
 }
 #dispatch-sidebar .dispatch-responder-row__name {
   display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; font-size: 1rem; font-weight: 800; line-height: 1.3;
 }
 #dispatch-sidebar .dispatch-responder-row__meta {
-  display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .4rem;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .2rem .4rem;
   min-width: 0; color: var(--bb-color-muted); font-size: .8rem; line-height: 1.3;
 }
 #dispatch-sidebar .dispatch-responder-row__meta > span:not(.dispatch-responder-row__separator) {
-  display: inline-flex; align-items: center; gap: .2rem; white-space: nowrap;
+  display: inline-flex; align-items: center; flex-direction: row-reverse;
+  gap: .2rem; white-space: nowrap;
 }
 #dispatch-sidebar .dispatch-responder-row__separator {
   display: block; flex: none; width: 1px; height: 1.15rem; margin-inline: .1rem;
@@ -3471,7 +3473,11 @@ onBeforeUnmount(() => {
   #dispatch-sidebar .dispatch-responder-row__map :deep(.v-icon) { font-size: 1.55rem; }
   /* The neutral span has no semantics; its children become grid items. */
   #dispatch-sidebar .dispatch-responder-row__profile { display: contents; }
-  #dispatch-sidebar .dispatch-responder-row__heading { grid-column: 2; grid-row: 1; align-self: center; }
+  /* In RTL, the inline end is the map-side edge. Align the username there
+     and level it with the upper pill, not the midpoint of both pills. */
+  #dispatch-sidebar .dispatch-responder-row__heading {
+    grid-column: 2; grid-row: 1; align-self: start; margin-block-start: .16rem;
+  }
   #dispatch-sidebar .dispatch-responder-row__name { font-size: .875rem; font-weight: 750; }
   #dispatch-sidebar .dispatch-responder-row__meta {
     grid-column: 1 / -1; grid-row: 2; justify-content: flex-end;
