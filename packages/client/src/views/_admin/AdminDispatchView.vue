@@ -337,6 +337,7 @@
                     </span>
                     <span class="dispatch-responder-row__separator" aria-hidden="true" />
                     <span :id="`dispatch-chip-07-${responder.userId}`" class="dispatch-responder-row__rating"
+                      :class="{ 'dispatch-responder-row__rating--unrated': responder.avgRating === null }"
                       :title="responder.avgRating !== null ? `میانگین امتیاز ${responder.avgRating.toFixed(1)} از ۵` : 'بدون امتیاز'">
                       <v-icon icon="mdi-star-outline" size="17" aria-hidden="true" />
                       <span v-if="responder.avgRating !== null" class="sr-only">امتیاز از ۵:</span>
@@ -2926,15 +2927,15 @@ onBeforeUnmount(() => {
 #dispatch-sidebar .dispatch-responder-row {
   display: flex; align-items: center; gap: .55rem; min-width: 0;
   min-height: 0; margin-bottom: .4rem; padding: .5rem;
-  border: 1px solid var(--bb-color-outline);
+  border: 2px solid color-mix(in srgb, var(--bb-color-outline) 62%, transparent);
   border-radius: 1.25rem; background: var(--bb-color-surface);
   box-shadow: 0 3px 12px rgba(14, 42, 45, .06);
   transition: background-color .16s, border-color .16s, box-shadow .16s;
 }
 #dispatch-sidebar .dispatch-responder-row:last-child { margin-bottom: 0; }
-#dispatch-sidebar .dispatch-responder-row:hover { border-color: var(--bb-color-primary); }
+#dispatch-sidebar .dispatch-responder-row:not(.dispatch-responder-row--selected):hover { border-color: var(--bb-color-outline); }
 #dispatch-sidebar .dispatch-responder-row--selected {
-  border: 2px solid var(--bb-color-primary);
+  border-color: var(--bb-color-primary);
   background: color-mix(in srgb, var(--bb-color-primary) 5%, var(--bb-color-surface));
 }
 #dispatch-sidebar .dispatch-responder-row__select {
@@ -3402,14 +3403,26 @@ onBeforeUnmount(() => {
   padding: .25rem; border-radius: .4rem; color: var(--bb-color-primary);
   background: rgba(var(--v-theme-primary), .09);
 }
-/* A desktop rail can be as narrow as 19rem; size to the card, not the viewport. */
+/* The rail can be 19rem even on desktop. Give the date and rating one
+   deliberate line, instead of a wrap that makes a single card unusually tall. */
 @container dispatch-responders (max-width: 21rem) {
-  #dispatch-sidebar .dispatch-responder-row { gap: .35rem; padding: .4rem; border-radius: 1rem; }
-  #dispatch-sidebar .dispatch-responder-row__select { gap: .4rem; padding-inline: .1rem; }
-  #dispatch-sidebar .dispatch-responder-row__badges { flex-basis: 5.9rem; }
-  #dispatch-sidebar .dispatch-responder-row__badge { padding-inline: .35rem; gap: .2rem; }
+  #dispatch-sidebar .dispatch-responder-row { gap: .35rem; padding: .3rem .4rem; border-radius: 1rem; }
+  #dispatch-sidebar .dispatch-responder-row__select { gap: .35rem; min-height: 52px; padding: 0; }
+  #dispatch-sidebar .dispatch-responder-row__badges { flex-basis: 6.5rem; gap: .2rem; }
+  #dispatch-sidebar .dispatch-responder-row__badge { min-height: 26px; padding: .15rem .3rem; gap: .15rem; font-size: .8rem; }
   #dispatch-sidebar .dispatch-responder-row__badge :deep(.v-icon) { font-size: 1rem !important; }
-  #dispatch-sidebar .dispatch-responder-row__name { font-size: .9rem; }
+  #dispatch-sidebar .dispatch-responder-row__map { width: 44px; min-width: 44px; min-height: 44px; }
+  #dispatch-sidebar .dispatch-responder-row__map :deep(.v-icon) { font-size: 1.55rem; }
+  #dispatch-sidebar .dispatch-responder-row__profile { gap: .1rem; }
+  #dispatch-sidebar .dispatch-responder-row__name { font-size: .875rem; font-weight: 750; }
+  #dispatch-sidebar .dispatch-responder-row__meta { flex-wrap: nowrap; gap: .15rem; font-size: .8rem; white-space: nowrap; }
+  #dispatch-sidebar .dispatch-responder-row__meta :deep(.v-icon) { font-size: .9rem !important; }
+  #dispatch-sidebar .dispatch-responder-row__rating--unrated :deep(.v-icon) { display: none; }
+  #dispatch-sidebar .dispatch-responder-row__separator { height: .9rem; margin-inline: .05rem; }
+}
+/* Below the width needed for both complete values, wrapping is safer than clipping. */
+@container dispatch-responders (max-width: 18.5rem) {
+  #dispatch-sidebar .dispatch-responder-row__meta { flex-wrap: wrap; }
   #dispatch-sidebar .dispatch-responder-row__separator { display: none; }
 }
 @media (forced-colors: active) {

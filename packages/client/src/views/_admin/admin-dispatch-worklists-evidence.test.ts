@@ -83,7 +83,7 @@ describe("dispatch worklists and incident evidence", () => {
     expect(responders).toContain('@click="adminSos.toggleResponderSelection(responder.userId)"');
     expect(responders).toContain('class="dispatch-responder-row__map"');
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__select {\n  display: flex;');
-    expect(css).toContain('#dispatch-sidebar .dispatch-responder-row--selected {\n  border: 2px solid var(--bb-color-primary);');
+    expect(css).toContain('#dispatch-sidebar .dispatch-responder-row--selected {\n  border-color: var(--bb-color-primary);');
     expect(markup).toContain('id="dispatch-button-03" v-if="photoSrc" type="button" class="admin-dispatch__photo-open"');
     expect(compileTemplate({ filename: "AdminDispatchView.vue", id: "evidence", source: markup }).errors).toEqual([]);
     expect(compileStyle({ filename: "AdminDispatchView.vue", id: "evidence", scoped: true, source: css }).errors).toEqual([]);

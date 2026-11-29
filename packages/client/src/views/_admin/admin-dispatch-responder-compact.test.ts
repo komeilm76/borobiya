@@ -39,12 +39,22 @@ describe("reference-inspired nearby responder cards", () => {
     expect(responders).toContain(":class=\"{ 'dispatch-responder-row--selected': adminSos.selectedResponderIds.includes(responder.userId) }\"");
     expect(responders).toContain(':aria-pressed="adminSos.selectedResponderIds.includes(responder.userId)"');
     expect(responders).not.toContain('dispatch-responder-row__selection');
-    expect(css).toContain('#dispatch-sidebar .dispatch-responder-row--selected {\n  border: 2px solid var(--bb-color-primary);');
+    expect(css).toContain('border: 2px solid color-mix(in srgb, var(--bb-color-outline) 62%, transparent);');
+    expect(css).toContain('#dispatch-sidebar .dispatch-responder-row--selected {\n  border-color: var(--bb-color-primary);');
+    expect(css).not.toContain('border: 2px solid var(--bb-color-primary);');
     expect(css).toContain('background: color-mix(in srgb, var(--bb-color-primary) 5%, var(--bb-color-surface));');
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__select:focus-visible {\n  outline: 3px solid');
     expect(css).toContain('.dispatch-responder-row__separator {');
     expect(css).toContain('container: dispatch-responders / inline-size;');
     expect(css).toContain('@container dispatch-responders (max-width: 21rem) {');
+    expect(css).toContain('min-height: 26px; padding: .15rem .3rem;');
+    expect(css).toContain('.dispatch-responder-row__name { font-size: .875rem; font-weight: 750; }');
+    expect(css).toContain('.dispatch-responder-row__map { width: 44px; min-width: 44px; min-height: 44px; }');
+    expect(css).toContain('min-height: 52px; padding: 0;');
+    expect(css).toContain('.dispatch-responder-row__meta { flex-wrap: nowrap;');
+    expect(css).toContain('.dispatch-responder-row__profile { gap: .1rem; }');
+    expect(css).toContain('.dispatch-responder-row__rating--unrated :deep(.v-icon) { display: none; }');
+    expect(responders).toContain(":class=\"{ 'dispatch-responder-row__rating--unrated': responder.avgRating === null }\"");
     expect(css).toContain('@media (forced-colors: active) {\n  #dispatch-sidebar .dispatch-responder-row { border-color: CanvasText; }');
   });
 
