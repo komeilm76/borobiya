@@ -2698,7 +2698,10 @@ onBeforeUnmount(() => {
   color: rgb(var(--v-theme-success));
 }
 #dispatch-sidebar .dispatch-replacement {
-  flex: none; display: grid; gap: .25rem; margin: .25rem .2rem .55rem; padding: .45rem .55rem;
+  flex: none; display: grid; gap: .25rem;
+  margin-block: .25rem .55rem;
+  margin-inline: calc(var(--dispatch-rail-start) + .2rem) calc(var(--dispatch-rail-end) + .2rem);
+  padding: .45rem .55rem;
   border: 1px solid var(--bb-color-outline); border-radius: var(--bb-radius-nested, 16px);
   background: var(--bb-color-inset); color: var(--bb-color-text); font-size: .8rem; line-height: 1.4;
   box-shadow: 0 2px 7px rgba(14, 42, 45, .12);
@@ -2818,7 +2821,9 @@ onBeforeUnmount(() => {
 /* Replacement feedback stays visible above the scrolling worklists. Vuetify's
    default v-alert flex: 1 1 would otherwise make a short message fill the rail. */
 #dispatch-sidebar > :deep(.dispatch-quick-feedback) {
-  min-width: 0; margin: .2rem .3rem .45rem; padding: .5rem .65rem;
+  min-width: 0; margin-block: .2rem .45rem;
+  margin-inline: calc(var(--dispatch-rail-start) + .3rem) calc(var(--dispatch-rail-end) + .3rem);
+  padding: .5rem .65rem;
   grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
   font-size: .84rem; line-height: 1.5;
 }
@@ -2991,10 +2996,14 @@ onBeforeUnmount(() => {
 #dispatch-sidebar .dispatch-responder-row__map { flex: none; margin-inline-end: .2rem; }
 #dispatch-sidebar .admin-dispatch__hidden-selections {
   display: flex; flex-wrap: wrap; align-items: center; gap: .3rem;
-  padding: .25rem .4rem; color: var(--bb-color-muted); font-size: .8rem;
+  padding-block: .25rem;
+  padding-inline: calc(var(--dispatch-rail-start) + .4rem) calc(var(--dispatch-rail-end) + .4rem);
+  color: var(--bb-color-muted); font-size: .8rem;
 }
 #dispatch-sidebar .admin-dispatch__responder-search {
-  flex-wrap: nowrap; padding: .3rem .3rem .1rem !important; gap: .35rem;
+  flex-wrap: nowrap; gap: .35rem;
+  padding-block: .3rem .1rem !important;
+  padding-inline: calc(var(--dispatch-rail-start) + .3rem) calc(var(--dispatch-rail-end) + .3rem) !important;
 }
 #dispatch-sidebar .admin-dispatch__responder-search :deep(.v-input) {
   flex: 1 1 auto; min-width: 0; width: 0;
@@ -3007,7 +3016,8 @@ onBeforeUnmount(() => {
 #dispatch-sidebar .admin-dispatch__submit :deep(.v-btn) { min-height: 38px; padding-inline: .45rem; }
 #dispatch-sidebar .admin-dispatch__responder-search :deep(.v-btn) { min-height: 40px; height: 40px; }
 #dispatch-sidebar .admin-dispatch__surface :deep(.v-card-text[role="status"]) {
-  padding: .55rem .3rem !important;
+  padding-block: .55rem !important;
+  padding-inline: calc(var(--dispatch-rail-start) + .3rem) calc(var(--dispatch-rail-end) + .3rem) !important;
 }
 /* A compact desktop rail still retains 44px tap targets on touch widths. */
 #dispatch-sidebar :deep(.v-btn) { min-width: 38px; min-height: 38px; height: auto; font-size: .8rem; padding-inline: .5rem; }
@@ -3271,11 +3281,17 @@ onBeforeUnmount(() => {
 /* Dispatch rail: one calm surface with a clear hierarchy. Only actionable
    incident/responder rows are inset; the worklists themselves are not cards. */
 #dispatch-sidebar.admin-dispatch__sidebar {
+  --dispatch-rail-start: .8rem;
+  --dispatch-rail-end: .8rem;
   overflow: hidden;
-  padding-inline: .8rem;
+  padding-inline: 0; /* Section rules span the entire rail; only content is inset. */
   box-shadow: -12px 0 32px rgba(15, 40, 46, .08);
 }
-.admin-dispatch__header { padding: .8rem .35rem .7rem; margin-bottom: 0 !important; }
+.admin-dispatch__header {
+  padding-block: .8rem .7rem;
+  padding-inline: calc(var(--dispatch-rail-start) + .35rem) calc(var(--dispatch-rail-end) + .35rem);
+  margin-bottom: 0 !important;
+}
 .admin-dispatch__intro { margin-bottom: .8rem; }
 .admin-dispatch__heading { display: flex; align-items: center; gap: .7rem; min-width: 0; }
 .admin-dispatch__brand-icon {
@@ -3299,11 +3315,25 @@ onBeforeUnmount(() => {
   display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0;
   overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
 }
+#dispatch-sidebar .admin-dispatch__content > :deep(.v-alert) {
+  margin-inline: var(--dispatch-rail-start) var(--dispatch-rail-end);
+}
+/* Vuetify's ma-3/ma-4 utilities on in-card warnings otherwise leave them
+   closer to a notched phone's edge than the actionable rows. */
+#dispatch-sidebar .admin-dispatch__surface :deep(.v-alert) {
+  margin-inline: var(--dispatch-rail-start) var(--dispatch-rail-end) !important;
+}
+#dispatch-sidebar .admin-dispatch__nearby-empty {
+  margin-inline: var(--dispatch-rail-start) var(--dispatch-rail-end);
+}
 #dispatch-sidebar .admin-dispatch__queue,
 #dispatch-sidebar .admin-dispatch__nearby { min-height: 0; }
 #dispatch-sidebar .admin-dispatch__queue { border-top: 1px solid var(--bb-color-outline); padding-top: .55rem; }
 #dispatch-sidebar .admin-dispatch__nearby { border-top: 1px solid var(--bb-color-outline); padding-top: .55rem; }
-#dispatch-sidebar .admin-dispatch__surface :deep(.v-card-title) { padding: .4rem .35rem .45rem; }
+#dispatch-sidebar .admin-dispatch__surface :deep(.v-card-title) {
+  padding-block: .4rem .45rem;
+  padding-inline: calc(var(--dispatch-rail-start) + .35rem) calc(var(--dispatch-rail-end) + .35rem);
+}
 .admin-dispatch__section-number {
   display: inline-grid; place-items: center; width: 1.65rem; height: 1.65rem;
   flex: none; border-radius: .55rem; color: var(--bb-color-primary);
@@ -3322,7 +3352,9 @@ onBeforeUnmount(() => {
 #dispatch-sidebar .dispatch-request-row :deep(.v-list-item__content) { gap: .25rem; }
 #dispatch-sidebar .dispatch-request-row__name { font-weight: 750; }
 #dispatch-sidebar .admin-dispatch__submit {
-  margin-top: auto; padding: .65rem .35rem .5rem !important;
+  margin-top: auto;
+  padding-block: .65rem .5rem !important;
+  padding-inline: calc(var(--dispatch-rail-start) + .35rem) calc(var(--dispatch-rail-end) + .35rem) !important;
   border-top: 1px solid var(--bb-color-outline);
   background: rgb(var(--v-theme-surface));
 }
@@ -3335,7 +3367,10 @@ onBeforeUnmount(() => {
 /* Both worklists share the form language: spacious touch rows, quiet
    surfaces, explicit selection and no stacked-card shadows. */
 #dispatch-sidebar .dispatch-request-list,
-#dispatch-sidebar .responder-list { padding: .25rem .15rem .65rem; }
+#dispatch-sidebar .responder-list {
+  padding-block: .25rem .65rem;
+  padding-inline: calc(var(--dispatch-rail-start) + .15rem) calc(var(--dispatch-rail-end) + .15rem);
+}
 #dispatch-sidebar .dispatch-request-row {
   min-height: 68px; margin-bottom: .4rem; padding: .55rem .6rem;
   background: var(--bb-color-inset);
@@ -3386,9 +3421,10 @@ onBeforeUnmount(() => {
 }
 @media (max-width: 900px) {
   #dispatch-sidebar.admin-dispatch__sidebar {
+    --dispatch-rail-start: max(.85rem, env(safe-area-inset-right, 0px));
+    --dispatch-rail-end: max(.85rem, env(safe-area-inset-left, 0px));
     display: flex; flex-direction: column;
-    padding: .35rem max(.85rem, env(safe-area-inset-right, 0px))
-      max(.45rem, env(safe-area-inset-bottom, 0px)) max(.85rem, env(safe-area-inset-left, 0px));
+    padding: .35rem 0 max(.45rem, env(safe-area-inset-bottom, 0px));
     border-radius: 1.15rem 1.15rem 0 0; box-shadow: 0 -12px 35px rgba(12, 34, 42, .18);
     transition: height .24s ease;
   }
@@ -3409,9 +3445,14 @@ onBeforeUnmount(() => {
     background: var(--bb-color-primary);
   }
   #dispatch-sidebar.admin-dispatch__sidebar--dragging .admin-dispatch__sheet-handle { cursor: grabbing; }
-  #dispatch-sidebar .admin-dispatch__header { flex: none; padding: 0 0 .3rem; }
+  #dispatch-sidebar .admin-dispatch__header {
+    flex: none; padding-block: 0 .3rem;
+    padding-inline: var(--dispatch-rail-start) var(--dispatch-rail-end);
+  }
   #dispatch-sidebar > :deep(.dispatch-quick-feedback) {
-    margin: .1rem .2rem .35rem; padding: .45rem .55rem;
+    margin-block: .1rem .35rem;
+    margin-inline: calc(var(--dispatch-rail-start) + .2rem) calc(var(--dispatch-rail-end) + .2rem);
+    padding: .45rem .55rem;
   }
   /* Keep the full page title on desktop without spending a mobile row on it. */
   #dispatch-sidebar .admin-dispatch__intro { display: none; }
@@ -3445,14 +3486,25 @@ onBeforeUnmount(() => {
   #dispatch-sidebar .admin-dispatch__queue :deep(.v-card-title) { display: none; }
   #dispatch-sidebar .admin-dispatch__queue { padding-top: .2rem; }
   #dispatch-sidebar .admin-dispatch__nearby { padding-top: .3rem; }
-  #dispatch-sidebar .admin-dispatch__responders :deep(.v-card-title) { padding: .2rem .25rem .1rem; }
-  #dispatch-sidebar .admin-dispatch__responder-search { padding: .1rem .2rem .15rem !important; }
-  #dispatch-sidebar .admin-dispatch__responders .responder-list { padding: .15rem .1rem .2rem; }
+  #dispatch-sidebar .admin-dispatch__responders :deep(.v-card-title) {
+    padding-block: .2rem .1rem;
+    padding-inline: calc(var(--dispatch-rail-start) + .25rem) calc(var(--dispatch-rail-end) + .25rem);
+  }
+  #dispatch-sidebar .admin-dispatch__responder-search {
+    padding-block: .1rem .15rem !important;
+    padding-inline: calc(var(--dispatch-rail-start) + .2rem) calc(var(--dispatch-rail-end) + .2rem) !important;
+  }
+  #dispatch-sidebar .admin-dispatch__responders .responder-list {
+    padding-block: .15rem .2rem;
+    padding-inline: calc(var(--dispatch-rail-start) + .1rem) calc(var(--dispatch-rail-end) + .1rem);
+  }
   #dispatch-sidebar .dispatch-responder-row { margin-bottom: .25rem; }
   /* Separate the back action from the proposal button without adding a divider. */
   #dispatch-sidebar .admin-dispatch__submit {
     flex-wrap: nowrap !important; gap: .75rem !important;
-    padding: .35rem .2rem .15rem !important; border-top: 0;
+    padding-block: .35rem .15rem !important;
+    padding-inline: calc(var(--dispatch-rail-start) + .2rem) calc(var(--dispatch-rail-end) + .2rem) !important;
+    border-top: 0;
   }
   #dispatch-sidebar .admin-dispatch__submit :deep(.admin-dispatch__back-to-queue) {
     flex: 0 0 44px; width: 44px; min-width: 44px; padding: 0;

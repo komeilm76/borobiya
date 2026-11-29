@@ -17,7 +17,7 @@ describe("compact dispatch search and on-demand guidance", () => {
     expect(form).toContain('type="submit"');
     expect(form).toContain(':aria-label="responderSearchInput.trim()');
     expect(form).toContain(':disabled="responderSearchInput.trim().length === 1"');
-    expect(css).toContain('flex-wrap: nowrap; padding: .3rem .3rem .1rem !important;');
+    expect(css).toContain('flex-wrap: nowrap; gap: .35rem;\n  padding-block: .3rem .1rem !important;');
     expect(css).toContain('flex: 1 1 auto; min-width: 0; width: 0;');
     expect(css).toContain('#dispatch-sidebar .admin-dispatch__responder-search-submit { flex: none; }');
     expect(css).toContain('#dispatch-sidebar .admin-dispatch__responder-search :deep(.v-btn) { height: 44px; }');
@@ -60,9 +60,11 @@ describe("compact dispatch search and on-demand guidance", () => {
 
   it("keeps the help readable and the responder actions reachable with compact mobile spacing", () => {
     expect(css).toContain('#dispatch-sidebar .admin-dispatch__nearby { padding-top: .3rem; }');
-    expect(css).toContain('#dispatch-sidebar .admin-dispatch__responder-search { padding: .1rem .2rem .15rem !important; }');
-    expect(css).toContain('#dispatch-sidebar .admin-dispatch__responders .responder-list { padding: .15rem .1rem .2rem; }');
-    expect(css).toContain('padding: .35rem .2rem .15rem !important; border-top: 0;');
+    expect(css).toContain('padding-block: .1rem .15rem !important;');
+    expect(css).toContain('padding-inline: calc(var(--dispatch-rail-start) + .2rem) calc(var(--dispatch-rail-end) + .2rem) !important;');
+    expect(css).toContain('padding-block: .15rem .2rem;');
+    expect(css).toContain('padding-inline: calc(var(--dispatch-rail-start) + .1rem) calc(var(--dispatch-rail-end) + .1rem);');
+    expect(css).toContain('padding-block: .35rem .15rem !important;');
     expect(css).toContain('.admin-dispatch__help-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }');
     expect(css).toContain('max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));');
     expect(compileTemplate({ filename: "AdminDispatchView.vue", id: "dispatch-help", source: markup }).errors).toEqual([]);

@@ -46,6 +46,28 @@ describe("dispatch pinned rail and uncluttered map", () => {
     expect(css).toContain('width: min(16rem, calc(100vw - 1rem));');
   });
 
+  it("lets section dividers reach the rail edges while insetting worklists and controls at both widths", () => {
+    const rail = css.slice(css.indexOf('#dispatch-sidebar.admin-dispatch__sidebar {'),
+      css.indexOf('}', css.indexOf('#dispatch-sidebar.admin-dispatch__sidebar {')));
+    expect(rail).toContain('--dispatch-rail-start: .8rem;');
+    expect(rail).toContain('--dispatch-rail-end: .8rem;');
+    expect(rail).toContain('padding-inline: 0;');
+    expect(css).toContain('#dispatch-sidebar .admin-dispatch__queue { border-top: 1px solid var(--bb-color-outline);');
+    expect(css).toContain('#dispatch-sidebar .admin-dispatch__nearby { border-top: 1px solid var(--bb-color-outline);');
+    expect(css).toContain('padding-inline: calc(var(--dispatch-rail-start) + .15rem) calc(var(--dispatch-rail-end) + .15rem);');
+    expect(css).toContain('padding-inline: calc(var(--dispatch-rail-start) + .35rem) calc(var(--dispatch-rail-end) + .35rem) !important;');
+    expect(css).toContain('margin-inline: var(--dispatch-rail-start) var(--dispatch-rail-end);');
+    expect(css).toContain('#dispatch-sidebar .admin-dispatch__surface :deep(.v-alert) {\n  margin-inline: var(--dispatch-rail-start) var(--dispatch-rail-end) !important;');
+    const mobile = css.slice(css.indexOf('@media (max-width: 900px) {', css.indexOf('@media (forced-colors: active)')));
+    expect(mobile).toContain('--dispatch-rail-start: max(.85rem, env(safe-area-inset-right, 0px));');
+    expect(mobile).toContain('--dispatch-rail-end: max(.85rem, env(safe-area-inset-left, 0px));');
+    expect(mobile).toContain('padding: .35rem 0 max(.45rem, env(safe-area-inset-bottom, 0px));');
+    expect(mobile).toContain('padding-inline: calc(var(--dispatch-rail-start) + .1rem) calc(var(--dispatch-rail-end) + .1rem);');
+    expect(mobile).toContain('#dispatch-sidebar .admin-dispatch__queue { flex: none; border-top: 0; }');
+    expect(mobile).toContain('border-top: 0;\n  }');
+    expect(compileStyle({ filename: 'AdminDispatchView.vue', id: 'dispatch-full-bleed-rail', scoped: true, source: css }).errors).toEqual([]);
+  });
+
   it("keeps SOS rows compact and legible, with accessible icon-only location and a distinct status badge", () => {
     const markup = template!.content;
     const queue = markup.slice(markup.indexOf('id="dispatch-list-02"'), markup.indexOf('</v-list>', markup.indexOf('id="dispatch-list-02"')));

@@ -76,10 +76,12 @@ describe("compact, consistent admin SOS notifications", () => {
     expect(alert).toContain('class="dispatch-quick-feedback"');
     expect(alert).toContain('adminSos.quickDispatchFeedback.message');
     expect(css).toContain('#dispatch-sidebar .admin-dispatch__content > :deep(.v-alert) { flex: 0 0 auto; }');
-    expect(css).toContain('#dispatch-sidebar > :deep(.dispatch-quick-feedback) {\n  min-width: 0; margin: .2rem .3rem .45rem; padding: .5rem .65rem;');
+    expect(css).toContain('#dispatch-sidebar > :deep(.dispatch-quick-feedback) {\n  min-width: 0; margin-block: .2rem .45rem;');
+    expect(css).toContain('margin-inline: calc(var(--dispatch-rail-start) + .3rem) calc(var(--dispatch-rail-end) + .3rem);');
     expect(css).toContain('grid-template-columns: max-content minmax(0, 1fr) max-content max-content;');
     expect(css).toContain('min-width: 0; white-space: normal; overflow-wrap: anywhere;');
-    expect(css).toContain('margin: .1rem .2rem .35rem; padding: .45rem .55rem;');
+    expect(css).toContain('margin-block: .1rem .35rem;');
+    expect(css).toContain('margin-inline: calc(var(--dispatch-rail-start) + .2rem) calc(var(--dispatch-rail-end) + .2rem);');
   });
 
   it("keeps a concise fallback in the selected SOS panel after the toast is dismissed", () => {

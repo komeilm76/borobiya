@@ -98,12 +98,13 @@ describe("dispatch sidebar across desktop, tablet and phone", () => {
   });
 
   it("leaves mobile space for the worklist rather than a fixed tab bar", () => {
-    const start = css.indexOf('  #dispatch-sidebar.admin-dispatch__sidebar {\n    display: flex; flex-direction: column;');
+    const start = css.indexOf('  #dispatch-sidebar.admin-dispatch__sidebar {\n    --dispatch-rail-start: max(.85rem, env(safe-area-inset-right, 0px));');
     const mobile = css.slice(start, css.indexOf('@media (prefers-reduced-motion: reduce)', start));
     expect(start).toBeGreaterThan(0);
     expect(mobile).not.toContain('admin-dispatch__sheet-nav');
     expect(mobile).toContain('flex: 1 1 auto; overflow-y: auto; padding-bottom: .5rem;');
-    expect(mobile).toContain('flex-wrap: nowrap !important; gap: .75rem !important;\n    padding: .35rem .2rem .15rem !important; border-top: 0;');
+    expect(mobile).toContain('flex-wrap: nowrap !important; gap: .75rem !important;\n    padding-block: .35rem .15rem !important;');
+    expect(mobile).toContain('padding-inline: calc(var(--dispatch-rail-start) + .2rem) calc(var(--dispatch-rail-end) + .2rem) !important;');
   });
 
   it("reveals responder controls from an SOS choice or detail action, without bypassing dispatch validation", () => {
