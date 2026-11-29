@@ -310,41 +310,38 @@
               :class="{ 'dispatch-responder-row--selected': adminSos.selectedResponderIds.includes(responder.userId) }">
               <button :id="`dispatch-select-${responder.userId}`" type="button" class="dispatch-responder-row__select"
                 :aria-pressed="adminSos.selectedResponderIds.includes(responder.userId)"
-                :aria-describedby="`dispatch-specialty-${responder.userId} dispatch-meta-${responder.userId}`"
+                :aria-describedby="`dispatch-specialty-${responder.userId} dispatch-chip-06-${responder.userId} dispatch-meta-${responder.userId}`"
                 :aria-label="`${adminSos.selectedResponderIds.includes(responder.userId) ? 'لغو انتخاب' : 'انتخاب'} امدادگر ${responder.username} برای اعزام`"
                 @click="adminSos.toggleResponderSelection(responder.userId)">
-                <span class="dispatch-responder-row__title">
-                  <span class="dispatch-responder-row__identity">
-                    <span class="dispatch-responder-row__selection" aria-hidden="true">
-                      <v-icon :icon="adminSos.selectedResponderIds.includes(responder.userId) ? 'mdi-check-bold' : responderIconName(responder.responderIcon)" size="17" />
-                    </span>
-                    <span class="dispatch-responder-row__profile">
-                      <bdi class="dispatch-responder-row__name" dir="ltr" :title="responder.username">@{{ responder.username }}</bdi>
-                      <span :id="`dispatch-specialty-${responder.userId}`" class="dispatch-responder-row__specialty"
-                        :class="{ 'dispatch-responder-row__specialty--missing': !responder.categoryName }"
-                        :title="responder.categoryName ? `تخصص: ${responder.categoryName}` : 'تخصص مرتبط ثبت نشده'">
-                        <span class="sr-only">تخصص:</span>{{ responder.categoryName ?? 'تخصص مرتبط ثبت نشده' }}
-                      </span>
-                    </span>
+                <span class="dispatch-responder-row__badges">
+                  <span :id="`dispatch-specialty-${responder.userId}`" class="dispatch-responder-row__badge dispatch-responder-row__specialty"
+                    :class="{ 'dispatch-responder-row__specialty--missing': !responder.categoryName }"
+                    :title="responder.categoryName ? `تخصص: ${responder.categoryName}` : 'تخصص مرتبط ثبت نشده'">
+                    <v-icon :icon="responderIconName(responder.responderIcon)" size="20" aria-hidden="true" />
+                    <span>{{ responder.categoryName ?? 'تخصص مرتبط ثبت نشده' }}</span>
                   </span>
-                </span>
-                <span :id="`dispatch-meta-${responder.userId}`" class="dispatch-responder-row__meta">
-                  <span :id="`dispatch-chip-06-${responder.userId}`" class="dispatch-responder-row__distance"
+                  <span :id="`dispatch-chip-06-${responder.userId}`" class="dispatch-responder-row__badge dispatch-responder-row__distance"
                     :class="{ 'dispatch-responder-row__distance--unknown': responder.distance === null }"
                     :title="responder.distance === null ? 'فاصله و موقعیت تأیید نشده' : 'فاصله تا آخرین موقعیت ثبت‌شده، نه زمان رسیدن'">
-                    <v-icon :icon="responder.distance === null ? 'mdi-map-marker-question-outline' : 'mdi-map-marker-distance'" size="15" aria-hidden="true" />
-                    {{ responder.distance === null ? 'فاصله نامشخص' : formatDistance(responder.distance) }}
+                    <v-icon :icon="responder.distance === null ? 'mdi-map-marker-question-outline' : 'mdi-map-marker-outline'" size="20" aria-hidden="true" />
+                    <span>{{ responder.distance === null ? 'فاصله نامشخص' : formatDistance(responder.distance) }}</span>
                   </span>
-                  <span :id="`dispatch-chip-07-${responder.userId}`" class="dispatch-responder-row__rating"
-                    :title="responder.avgRating !== null ? `میانگین امتیاز ${responder.avgRating.toFixed(1)} از ۵` : 'بدون امتیاز'">
-                    <v-icon icon="mdi-star-outline" size="15" aria-hidden="true" />
-                    <span v-if="responder.avgRating !== null" class="sr-only">امتیاز از ۵:</span>
-                    {{ responder.avgRating !== null ? responder.avgRating.toFixed(1) : 'بدون امتیاز' }}
-                  </span>
-                  <span class="dispatch-responder-row__activity" :title="`آخرین فعالیت: ${formatTimestamp(responder.lastActiveAt)}`">
-                    <v-icon icon="mdi-clock-outline" size="15" aria-hidden="true" />
-                    <span class="sr-only">آخرین فعالیت:</span>
-                    <time :datetime="responder.lastActiveAt">{{ formatQueueTimestamp(responder.lastActiveAt) }}</time>
+                </span>
+                <span class="dispatch-responder-row__profile">
+                  <bdi class="dispatch-responder-row__name" dir="ltr" :title="responder.username">@{{ responder.username }}</bdi>
+                  <span :id="`dispatch-meta-${responder.userId}`" class="dispatch-responder-row__meta">
+                    <span class="dispatch-responder-row__activity" :title="`آخرین فعالیت: ${formatTimestamp(responder.lastActiveAt)}`">
+                      <v-icon icon="mdi-calendar-month-outline" size="17" aria-hidden="true" />
+                      <span class="sr-only">آخرین فعالیت:</span>
+                      <time :datetime="responder.lastActiveAt">{{ formatQueueTimestamp(responder.lastActiveAt) }}</time>
+                    </span>
+                    <span class="dispatch-responder-row__separator" aria-hidden="true" />
+                    <span :id="`dispatch-chip-07-${responder.userId}`" class="dispatch-responder-row__rating"
+                      :title="responder.avgRating !== null ? `میانگین امتیاز ${responder.avgRating.toFixed(1)} از ۵` : 'بدون امتیاز'">
+                      <v-icon icon="mdi-star-outline" size="17" aria-hidden="true" />
+                      <span v-if="responder.avgRating !== null" class="sr-only">امتیاز از ۵:</span>
+                      {{ responder.avgRating !== null ? responder.avgRating.toFixed(1) : 'بدون امتیاز' }}
+                    </span>
                   </span>
                   <span :id="`dispatch-chip-05-${responder.userId}`" v-if="proposedRescuerIdSet.has(responder.userId)"
                     class="dispatch-responder-row__proposed">
@@ -354,9 +351,12 @@
               </button>
               <v-btn v-if="!adminSos.responderSearch && nearbyFeatures.features.some((feature) => feature.id === responder.userId)"
                 :id="`dispatch-action-15-${responder.userId}`" class="dispatch-responder-row__map"
-                icon="mdi-map-marker-radius-outline" variant="tonal" color="primary" size="small"
+                icon="mdi-map-marker-radius-outline" variant="tonal" color="primary"
                 :aria-label="`نمایش آخرین موقعیت ثبت‌شدهٔ ${responder.username} روی نقشه`"
                 :title="`نمایش آخرین موقعیت ${responder.username} روی نقشه`" @click="focusNearbyResponder(responder.userId)" />
+              <span v-else class="dispatch-responder-row__map dispatch-responder-row__map--unavailable" aria-hidden="true">
+                <v-icon :icon="responderIconName(responder.responderIcon)" size="28" />
+              </span>
             </div>
           </div>
           <v-card-text v-else class="py-6 text-center text-medium-emphasis" role="status">
@@ -2920,68 +2920,90 @@ onBeforeUnmount(() => {
 :global(:root.dark .dispatch-responder-row) {
   box-shadow: 0 2px 8px rgba(0, 0, 0, .32) !important;
 }
-/* Independent pressed button and map action: no nested controls or checkbox
-   input, Vuetify active overlay, or selection stripe. Rows stay two lines. */
-#dispatch-sidebar .responder-list { padding: .2rem .2rem .4rem; }
+/* The reference card has three clear zones: information pills at the start,
+   identity in the middle, and a separate location tile at the end. */
+#dispatch-sidebar .responder-list { padding: .25rem .2rem .5rem; container: dispatch-responders / inline-size; }
 #dispatch-sidebar .dispatch-responder-row {
-  display: flex; align-items: center; min-width: 0; min-height: 0; margin-bottom: .25rem; padding: 0;
-  border: 1px solid color-mix(in srgb, var(--bb-color-outline) 50%, transparent);
-  border-radius: .75rem; background: var(--bb-color-inset);
-  box-shadow: 0 2px 7px rgba(14, 42, 45, .12);
-  transition: background-color .15s, border-color .15s;
+  display: flex; align-items: center; gap: .55rem; min-width: 0;
+  min-height: 0; margin-bottom: .4rem; padding: .5rem;
+  border: 1px solid var(--bb-color-outline);
+  border-radius: 1.25rem; background: var(--bb-color-surface);
+  box-shadow: 0 3px 12px rgba(14, 42, 45, .06);
+  transition: background-color .16s, border-color .16s, box-shadow .16s;
 }
 #dispatch-sidebar .dispatch-responder-row:last-child { margin-bottom: 0; }
-#dispatch-sidebar .dispatch-responder-row:hover {
-  border-color: var(--bb-color-outline);
-  background: color-mix(in srgb, var(--bb-color-inset) 90%, var(--bb-color-primary));
-}
+#dispatch-sidebar .dispatch-responder-row:hover { border-color: var(--bb-color-primary); }
 #dispatch-sidebar .dispatch-responder-row--selected {
-  border-color: var(--bb-color-primary);
-  background: color-mix(in srgb, var(--bb-color-inset) 88%, var(--bb-color-primary));
+  border: 2px solid var(--bb-color-primary);
+  background: color-mix(in srgb, var(--bb-color-primary) 5%, var(--bb-color-surface));
 }
 #dispatch-sidebar .dispatch-responder-row__select {
-  display: grid; align-content: center; gap: .12rem; flex: 1 1 auto;
-  min-width: 0; min-height: 48px; padding: .3rem .5rem;
-  border: 0; border-radius: .7rem; background: transparent; color: var(--bb-color-text);
+  display: flex; align-items: center; gap: .75rem; flex: 1 1 auto;
+  min-width: 0; min-height: 60px; padding: .15rem .3rem;
+  border: 0; border-radius: .85rem; background: transparent; color: var(--bb-color-text);
   font: inherit; text-align: start; cursor: pointer;
 }
 #dispatch-sidebar .dispatch-responder-row__select:focus-visible {
+  outline: 3px solid var(--bb-color-primary); outline-offset: -2px;
+}
+#dispatch-sidebar .dispatch-responder-row__badges {
+  display: grid; align-content: center; gap: .3rem;
+  flex: 0 1 clamp(6.6rem, 25%, 10.5rem); min-width: 0;
+}
+#dispatch-sidebar .dispatch-responder-row__badge {
+  display: flex; align-items: center; gap: .35rem; min-width: 0; min-height: 30px;
+  padding: .25rem .45rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--bb-color-primary) 12%, var(--bb-color-surface));
+  color: var(--bb-color-primary); font-size: .8rem; font-weight: 700; line-height: 1.25;
+}
+#dispatch-sidebar .dispatch-responder-row__badge :deep(.v-icon) { flex: none; }
+#dispatch-sidebar .dispatch-responder-row__badge > span {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#dispatch-sidebar .dispatch-responder-row__specialty { color: var(--bb-color-text); }
+#dispatch-sidebar .dispatch-responder-row__specialty :deep(.v-icon) { color: var(--bb-color-primary); }
+#dispatch-sidebar .dispatch-responder-row__specialty--missing,
+#dispatch-sidebar .dispatch-responder-row__distance--unknown { color: var(--bb-color-error); }
+#dispatch-sidebar .dispatch-responder-row__profile {
+  display: grid; gap: .4rem; flex: 1 1 auto; min-width: 0; align-content: center;
+}
+#dispatch-sidebar .dispatch-responder-row__name {
+  display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-size: 1rem; font-weight: 800; line-height: 1.3;
+}
+#dispatch-sidebar .dispatch-responder-row__meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .4rem;
+  min-width: 0; color: var(--bb-color-muted); font-size: .8rem; line-height: 1.3;
+}
+#dispatch-sidebar .dispatch-responder-row__meta > span:not(.dispatch-responder-row__separator) {
+  display: inline-flex; align-items: center; gap: .2rem; white-space: nowrap;
+}
+#dispatch-sidebar .dispatch-responder-row__separator {
+  display: block; flex: none; width: 1px; height: 1.15rem; margin-inline: .1rem;
+  background: var(--bb-color-outline);
+}
+#dispatch-sidebar .dispatch-responder-row__proposed {
+  width: fit-content; padding: .1rem .4rem; border-radius: 999px;
+  color: var(--bb-color-primary);
+  background: color-mix(in srgb, var(--bb-color-primary) 12%, var(--bb-color-surface));
+  font-size: .8rem;
+}
+#dispatch-sidebar .dispatch-responder-row__map {
+  display: inline-grid; place-items: center; flex: none; margin: 0;
+  width: clamp(3.25rem, 18%, 8.5rem); min-width: 3.25rem;
+  height: auto; min-height: 3.25rem; aspect-ratio: 1;
+  padding: 0; border: 0; border-radius: 1rem;
+  color: var(--bb-color-primary);
+  background: color-mix(in srgb, var(--bb-color-primary) 10%, var(--bb-color-surface));
+}
+#dispatch-sidebar .dispatch-responder-row__map :deep(.v-icon) { font-size: 1.85rem; }
+#dispatch-sidebar .dispatch-responder-row__map--unavailable { color: var(--bb-color-muted); }
+#dispatch-sidebar .dispatch-responder-row__map:not(.dispatch-responder-row__map--unavailable):hover {
+  background: color-mix(in srgb, var(--bb-color-primary) 20%, var(--bb-color-surface));
+}
+#dispatch-sidebar .dispatch-responder-row__map:focus-visible {
   outline: 3px solid var(--bb-color-primary); outline-offset: -3px;
 }
-#dispatch-sidebar .dispatch-responder-row__title {
-  display: flex; align-items: center; justify-content: space-between; gap: .3rem;
-  min-width: 0; font-size: .84rem; line-height: 1.25;
-}
-#dispatch-sidebar .dispatch-responder-row__identity { display: flex; align-items: center; gap: .25rem; min-width: 0; }
-#dispatch-sidebar .dispatch-responder-row__identity .v-icon { flex: none; color: var(--bb-color-primary); }
-#dispatch-sidebar .dispatch-responder-row__name {
-  display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700;
-}
-#dispatch-sidebar .dispatch-responder-row__distance {
-  display: inline-flex; align-items: center; flex: none; gap: .15rem;
-  margin-inline-start: auto; padding: 0 .3rem; min-height: 18px;
-  border-radius: .4rem; background: var(--bb-color-surface);
-  color: var(--bb-color-primary); font-size: .8rem; font-weight: 600; white-space: nowrap;
-}
-#dispatch-sidebar .dispatch-responder-row__distance--unknown { color: var(--bb-color-text); }
-#dispatch-sidebar .dispatch-responder-row__meta {
-  display: flex; flex-wrap: wrap; align-items: center; gap: .05rem .4rem;
-  min-width: 0; color: var(--bb-color-muted); font-size: .8rem; line-height: 1.2;
-}
-#dispatch-sidebar .dispatch-responder-row__meta > span { display: inline-flex; align-items: center; gap: .15rem; }
-#dispatch-sidebar .dispatch-responder-row__specialty {
-  display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: .8rem; font-weight: 500; color: var(--bb-color-muted);
-}
-#dispatch-sidebar .dispatch-responder-row__specialty--missing { color: var(--bb-color-error); }
-#dispatch-sidebar .dispatch-responder-row__rating,
-#dispatch-sidebar .dispatch-responder-row__activity { flex: none; white-space: nowrap; }
-#dispatch-sidebar .dispatch-responder-row__proposed {
-  flex: 0 1 auto; padding: 0 .3rem; border-radius: .4rem;
-  color: var(--bb-color-primary);
-  background: color-mix(in srgb, var(--bb-color-primary) 12%, var(--bb-color-inset));
-}
-#dispatch-sidebar .dispatch-responder-row__map { flex: none; margin-inline-end: .2rem; }
 #dispatch-sidebar .admin-dispatch__hidden-selections {
   display: flex; flex-wrap: wrap; align-items: center; gap: .3rem;
   padding-block: .25rem;
@@ -3331,8 +3353,7 @@ onBeforeUnmount(() => {
 }
 #dispatch-sidebar .dispatch-request-list,
 #dispatch-sidebar .responder-list { scrollbar-width: thin; }
-#dispatch-sidebar .dispatch-request-row,
-#dispatch-sidebar .dispatch-responder-row {
+#dispatch-sidebar .dispatch-request-row {
   box-shadow: none; transition: border-color .16s, background-color .16s, box-shadow .16s;
 }
 #dispatch-sidebar .dispatch-request-row:hover,
@@ -3381,68 +3402,21 @@ onBeforeUnmount(() => {
   padding: .25rem; border-radius: .4rem; color: var(--bb-color-primary);
   background: rgba(var(--v-theme-primary), .09);
 }
-#dispatch-sidebar .dispatch-responder-row {
-  min-height: 0; margin-bottom: .3rem; border-radius: .75rem;
-}
-#dispatch-sidebar .dispatch-responder-row--selected {
-  border-color: var(--bb-color-primary);
-  background: color-mix(in srgb, var(--bb-color-inset) 84%, var(--bb-color-primary));
-}
-#dispatch-sidebar .dispatch-responder-row__select { min-height: 58px; padding: .32rem .35rem .32rem .5rem;
-  gap: .12rem; }
-#dispatch-sidebar .dispatch-responder-row__title { gap: .25rem; font-size: .9rem; line-height: 1.2; }
-#dispatch-sidebar .dispatch-responder-row__identity { gap: .45rem; width: 100%; }
-#dispatch-sidebar .dispatch-responder-row__profile { display: grid; flex: 1; min-width: 0; line-height: 1.2; }
-/* One profile image doubles as the selection indicator, with no extra tab stop. */
-#dispatch-sidebar .dispatch-responder-row__selection {
-  display: grid; place-items: center; flex: none; width: 1.65rem; height: 1.65rem;
-  border: 1px solid color-mix(in srgb, var(--bb-color-primary) 32%, transparent); border-radius: .55rem;
-  background: color-mix(in srgb, var(--bb-color-primary) 11%, var(--bb-color-surface)); color: var(--bb-color-primary);
-  box-shadow: inset 0 1px 2px rgba(14, 42, 45, .08);
-  transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
-}
-/* The identity's icon colour must not override the selected check's on-primary ink. */
-#dispatch-sidebar .dispatch-responder-row__selection :deep(.v-icon) { color: inherit; }
-#dispatch-sidebar .dispatch-responder-row__select:hover .dispatch-responder-row__selection {
-  border-color: var(--bb-color-primary);
-  background: color-mix(in srgb, var(--bb-color-primary) 8%, var(--bb-color-surface));
-}
-#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__selection,
-#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__select:hover .dispatch-responder-row__selection {
-  border-color: var(--bb-color-primary); background: var(--bb-color-primary);
-  color: var(--bb-color-onPrimary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bb-color-primary) 18%, transparent);
-}
-#dispatch-sidebar .dispatch-responder-row__distance { background: rgba(var(--v-theme-primary), .09);
-  min-height: 20px; padding-inline: .3rem; }
-#dispatch-sidebar .dispatch-responder-row__meta { gap: .1rem .35rem; line-height: 1.2; }
-/* Standard, icon-only tonal action: visible affordance without crowding the card. */
-#dispatch-sidebar .dispatch-responder-row__map {
-  width: 40px; min-width: 40px; height: 40px; min-height: 40px;
-  padding: 0; border: 1px solid color-mix(in srgb, var(--bb-color-primary) 35%, transparent);
-  border-radius: .7rem; color: var(--bb-color-primary);
-  background: color-mix(in srgb, var(--bb-color-primary) 12%, var(--bb-color-surface));
-}
-#dispatch-sidebar .dispatch-responder-row__map:hover {
-  border-color: var(--bb-color-primary);
-  background: color-mix(in srgb, var(--bb-color-primary) 20%, var(--bb-color-surface));
-}
-#dispatch-sidebar .dispatch-responder-row__map:focus-visible {
-  outline: 3px solid var(--bb-color-primary); outline-offset: -3px;
+/* A desktop rail can be as narrow as 19rem; size to the card, not the viewport. */
+@container dispatch-responders (max-width: 21rem) {
+  #dispatch-sidebar .dispatch-responder-row { gap: .35rem; padding: .4rem; border-radius: 1rem; }
+  #dispatch-sidebar .dispatch-responder-row__select { gap: .4rem; padding-inline: .1rem; }
+  #dispatch-sidebar .dispatch-responder-row__badges { flex-basis: 5.9rem; }
+  #dispatch-sidebar .dispatch-responder-row__badge { padding-inline: .35rem; gap: .2rem; }
+  #dispatch-sidebar .dispatch-responder-row__badge :deep(.v-icon) { font-size: 1rem !important; }
+  #dispatch-sidebar .dispatch-responder-row__name { font-size: .9rem; }
+  #dispatch-sidebar .dispatch-responder-row__separator { display: none; }
 }
 @media (forced-colors: active) {
-  #dispatch-sidebar .dispatch-request-row.v-list-item--active,
-  #dispatch-sidebar .dispatch-responder-row--selected { outline: 2px solid Highlight; outline-offset: -2px; }
-  #dispatch-sidebar .dispatch-responder-row__selection {
-    border-color: CanvasText; background: Canvas; box-shadow: none;
-  }
-  #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__selection,
-  #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__select:hover .dispatch-responder-row__selection {
-    border-color: Highlight; background: Highlight; color: HighlightText; box-shadow: none;
-  }
-  #dispatch-sidebar .dispatch-responder-row__map {
-    border-color: ButtonText; background: ButtonFace; color: ButtonText;
-  }
+  #dispatch-sidebar .dispatch-responder-row { border-color: CanvasText; }
+  #dispatch-sidebar .dispatch-responder-row--selected { border-color: Highlight; outline: 2px solid Highlight; outline-offset: -2px; }
+  #dispatch-sidebar .dispatch-responder-row__badge,
+  #dispatch-sidebar .dispatch-responder-row__map { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; }
   #dispatch-sidebar .dispatch-responder-row__map:focus-visible { outline-color: Highlight; }
 }
 @media (max-width: 900px) {
@@ -3560,8 +3534,7 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
   #dispatch-sidebar.admin-dispatch__sidebar,
   #dispatch-sidebar .dispatch-request-row,
-  #dispatch-sidebar .dispatch-responder-row,
-  #dispatch-sidebar .dispatch-responder-row__selection { transition: none; }
+  #dispatch-sidebar .dispatch-responder-row { transition: none; }
 }
 @media (forced-colors: active) {
   #dispatch-sidebar .admin-dispatch__sheet-handle,
