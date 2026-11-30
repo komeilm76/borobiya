@@ -36,8 +36,11 @@ describe("admin SOS triage flow", () => {
     expect(detail).toContain('adminSos.selectedRequest.location.isManual');
     expect(detail).toContain('adminSos.selectedRequest.location.accuracy !== undefined');
     expect(detail).toContain('adminSos.selectedRequest.photoUrl');
-    expect(detail).toContain('<div v-if="compactDispatch" class="admin-dispatch__next">');
+    expect(detail).toContain('class="admin-dispatch__photo-frame"');
+    expect(detail).toContain('v-if="compactDispatch" id="dispatch-action-22" class="admin-dispatch__photo-dispatch"');
+    expect(detail).toContain('<div v-else-if="compactDispatch" class="admin-dispatch__photo-fallback">');
     expect(detail).toContain('aria-controls="dispatch-responders" @click="focusResponders"');
+    expect(detail).not.toContain('admin-dispatch__next');
     expect(detail).not.toContain('id="dispatch-action-21"');
     expect(detail).not.toContain('@click="requestDispatch"');
     const header = template.slice(template.indexOf('class="admin-dispatch__incident-header"'), template.indexOf('id="dispatch-incident-content"'));
@@ -169,7 +172,9 @@ describe("admin SOS triage flow", () => {
     expect(css).toContain('.admin-dispatch__detail-body { display: grid; gap: .75rem;');
     expect(css).toContain('.admin-dispatch__responders { scroll-margin-top: calc(5rem + env(safe-area-inset-top, 0px)); }');
     expect(css).toContain('.admin-dispatch__responders:focus-visible');
-    expect(css).toContain('.admin-dispatch__next :deep(.v-btn), .admin-dispatch__submit :deep(.v-btn) { width: 100%; }');
+    expect(css).toContain('.admin-dispatch__submit :deep(.v-btn) { width: 100%; }');
+    expect(css).toContain('.admin-dispatch__photo-caption--with-action { padding-inline-end: 8.2rem; }');
+    expect(css).toContain('position: absolute; z-index: 1; inset-inline-end: .45rem; bottom: .25rem;');
     expect(css).toContain('.admin-dispatch__photo-image { display: block; width: 100%; height: 100%; object-fit: cover; }');
     expect(css).toContain('.admin-dispatch__photo-open { position: relative; display: block; width: 100%; min-height: 44px;');
     expect(css).toContain('width: auto; height: auto; object-fit: contain;');

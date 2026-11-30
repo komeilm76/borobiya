@@ -20,6 +20,14 @@ describe("dispatch worklists and incident evidence", () => {
     expect(photo).toContain("photoOpenLoading ? 'در حال باز کردن تصویر…' : 'نمایش کامل تصویر حادثه'");
     expect(photo).toContain('aria-label="نمایش کامل تصویر حادثه"');
     expect(photo).toContain('@click="openPhoto"');
+    expect(photo).not.toContain('mdi-arrow-top-left');
+    const imageButton = photo.slice(photo.indexOf('<button id="dispatch-button-03"'), photo.indexOf('</button>') + '</button>'.length);
+    expect(imageButton).not.toContain('انتخاب و اعزام'); // No nested interactive controls.
+    expect(photo.indexOf('id="dispatch-action-22"')).toBeGreaterThan(photo.indexOf('</button>'));
+    expect(photo).toContain('v-if="compactDispatch" id="dispatch-action-22" class="admin-dispatch__photo-dispatch"');
+    expect(photo).toContain('aria-controls="dispatch-responders" @click="focusResponders"');
+    expect(markup).toMatch(/<\/section>\s*<div v-else-if="compactDispatch" class="admin-dispatch__photo-fallback">\s*<v-btn id="dispatch-action-31"/);
+    expect(markup).not.toContain('admin-dispatch__next');
     expect(photo).toContain('photoLoading ? "در حال دریافت تصویر حادثه…"');
     expect(photo).toContain('@click="photoRetryNonce++"');
     expect(css).toContain('.admin-dispatch__photo-image { display: block; width: 100%; height: 100%; object-fit: cover; }');
@@ -37,6 +45,11 @@ describe("dispatch worklists and incident evidence", () => {
     expect(css).toContain('display: flex; align-items: center; justify-content: space-between;');
     expect(css).toContain('min-height: 44px; padding: .4rem .7rem; color: var(--bb-color-primary);');
     expect(css).toContain('background: rgba(var(--v-theme-surface), .68); font-size: .8rem;');
+    expect(css).toContain('.admin-dispatch__photo-caption--with-action { padding-inline-end: 8.2rem; }');
+    expect(css).toContain('.admin-dispatch__photo-frame--preview > .admin-dispatch__photo-dispatch {');
+    expect(css).toContain('inset-inline-end: .45rem; bottom: .25rem;');
+    expect(css).toContain('.admin-dispatch__photo-fallback { display: flex;');
+    expect(css).toContain('flex: none; min-height: 40px; height: 40px; padding-inline: .55rem;');
     expect(css).not.toContain('.admin-dispatch__photo-heading {');
     expect(css).not.toContain('linear-gradient(transparent, rgba(0, 0, 0, .75))');
     expect(markup).toContain('class="admin-dispatch__photo-dialog-heading"');

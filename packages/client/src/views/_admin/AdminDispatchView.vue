@@ -560,23 +560,32 @@
           <div v-show="incidentExpanded" id="dispatch-incident-content">
         <v-card v-if="adminSos.selectedRequest" id="dispatch-incident" class="admin-dispatch__surface bb-map-navigation-card bb-surface-card" elevation="0" rounded="xl">
           <section v-if="adminSos.selectedRequest.photoUrl" class="admin-dispatch__photo" aria-label="تصویر پیوست حادثه">
-            <button id="dispatch-button-03" v-if="photoSrc" type="button" class="admin-dispatch__photo-open"
-              :disabled="photoOpenLoading" aria-label="نمایش کامل تصویر حادثه" @click="openPhoto">
-              <span class="admin-dispatch__photo-preview">
-                <img :src="photoSrc" alt="تصویر پیوست درخواست امداد"
-                  class="admin-dispatch__photo-image" referrerpolicy="no-referrer" @error="photoSrc = null">
-              </span>
-              <span class="admin-dispatch__photo-caption"><span><v-icon icon="mdi-arrow-expand-all" size="18" aria-hidden="true" /> {{ photoOpenLoading ? 'در حال باز کردن تصویر…' : 'نمایش کامل تصویر حادثه' }}</span>
-                <v-icon icon="mdi-arrow-top-left" size="18" aria-hidden="true" /></span>
-            </button>
-            <div v-else class="admin-dispatch__photo-state" role="status">
-              <v-icon :icon="photoLoading ? 'mdi-image-search-outline' : 'mdi-image-off-outline'" size="22" aria-hidden="true" />
-              <span>{{ photoLoading ? "در حال دریافت تصویر حادثه…" : "تصویر حادثه در دسترس نیست." }}</span>
-              <v-btn id="dispatch-action-20" v-if="!photoLoading && auth.accessToken" size="small" variant="tonal"
-                color="primary" @click="photoRetryNonce++">تلاش دوباره</v-btn>
+            <div class="admin-dispatch__photo-frame" :class="{ 'admin-dispatch__photo-frame--preview': photoSrc }">
+              <button id="dispatch-button-03" v-if="photoSrc" type="button" class="admin-dispatch__photo-open"
+                :disabled="photoOpenLoading" aria-label="نمایش کامل تصویر حادثه" @click="openPhoto">
+                <span class="admin-dispatch__photo-preview">
+                  <img :src="photoSrc" alt="تصویر پیوست درخواست امداد"
+                    class="admin-dispatch__photo-image" referrerpolicy="no-referrer" @error="photoSrc = null">
+                </span>
+                <span class="admin-dispatch__photo-caption" :class="{ 'admin-dispatch__photo-caption--with-action': compactDispatch }"><span><v-icon icon="mdi-arrow-expand-all" size="18" aria-hidden="true" /> {{ photoOpenLoading ? 'در حال باز کردن تصویر…' : 'نمایش کامل تصویر حادثه' }}</span></span>
+              </button>
+              <div v-else class="admin-dispatch__photo-state" role="status">
+                <v-icon :icon="photoLoading ? 'mdi-image-search-outline' : 'mdi-image-off-outline'" size="22" aria-hidden="true" />
+                <span>{{ photoLoading ? "در حال دریافت تصویر حادثه…" : "تصویر حادثه در دسترس نیست." }}</span>
+                <v-btn id="dispatch-action-20" v-if="!photoLoading && auth.accessToken" size="small" variant="tonal"
+                  color="primary" @click="photoRetryNonce++">تلاش دوباره</v-btn>
+              </div>
+              <v-btn v-if="compactDispatch" id="dispatch-action-22" class="admin-dispatch__photo-dispatch"
+                color="primary" variant="flat" rounded="lg" size="small"
+                aria-label="انتخاب امدادگر و اعزام" aria-controls="dispatch-responders" @click="focusResponders">انتخاب و اعزام</v-btn>
             </div>
             <p v-if="photoOpenError" class="admin-dispatch__photo-error" role="alert">{{ photoOpenError }}</p>
           </section>
+          <div v-else-if="compactDispatch" class="admin-dispatch__photo-fallback">
+            <v-btn id="dispatch-action-31" class="admin-dispatch__photo-dispatch"
+              color="primary" variant="flat" rounded="lg" size="small"
+              aria-label="انتخاب امدادگر و اعزام" aria-controls="dispatch-responders" @click="focusResponders">انتخاب و اعزام</v-btn>
+          </div>
           <div class="admin-dispatch__sender-group" role="group" aria-label="ارسال‌کنندهٔ درخواست">
             <button id="dispatch-action-19" type="button" class="admin-dispatch__sender"
               aria-label="مشاهدهٔ پروفایل ارسال‌کننده" aria-haspopup="dialog" title="مشاهدهٔ پروفایل ارسال‌کننده"
@@ -643,10 +652,6 @@
             <p v-if="adminSos.selectedRequestProposals.length > 0" class="admin-dispatch__proposal-note">
               {{ adminSos.selectedRequestProposals.length.toLocaleString('fa-IR') }} پیشنهاد در این نشست ارسال شد؛ وضعیت پذیرش آن‌ها در این بخش تأیید نمی‌شود.
             </p>
-            <div v-if="compactDispatch" class="admin-dispatch__next">
-              <v-btn id="dispatch-action-22" color="primary" variant="flat" rounded="lg" prepend-icon="mdi-account-search-outline"
-                aria-label="انتخاب امدادگر و اعزام" aria-controls="dispatch-responders" @click="focusResponders">انتخاب و اعزام</v-btn>
-            </div>
           </v-card-text>
           <v-dialog id="dispatch-dialog-01" v-model="photoDialogOpen" max-width="min(94vw, 60rem)" aria-label="تصویر کامل پیوست حادثه">
             <v-card id="dispatch-card-01" rounded="xl" class="admin-dispatch__photo-dialog">
@@ -2338,6 +2343,13 @@ onBeforeUnmount(() => {
 /* Fill the selected-SOS preview; the full-image dialog below uses contain
    so evidence is never cropped when opened. The action label overlays the frame. */
 .admin-dispatch__photo { min-width: 0; margin: .35rem .7rem; }
+.admin-dispatch__photo-frame { position: relative; min-width: 0; }
+.admin-dispatch__photo-frame:not(.admin-dispatch__photo-frame--preview) {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .4rem;
+}
+.admin-dispatch__photo-frame:not(.admin-dispatch__photo-frame--preview) .admin-dispatch__photo-state {
+  flex: 1 1 12rem; min-width: 0;
+}
 .admin-dispatch__photo-open { position: relative; display: block; width: 100%; min-height: 44px;
   padding: 0; overflow: hidden; border: 0;
   background: var(--bb-color-inset); border-radius: .85rem; cursor: zoom-in;
@@ -2352,6 +2364,27 @@ onBeforeUnmount(() => {
   min-height: 44px; padding: .4rem .7rem; color: var(--bb-color-primary);
   background: rgba(var(--v-theme-surface), .68); font-size: .8rem; font-weight: 800; }
 .admin-dispatch__photo-caption > span { display: inline-flex; align-items: center; gap: .35rem; }
+/* The responder jump is a sibling, never a button nested in the image opener.
+   Reserve its space in the caption so the two actions cannot overlap in RTL. */
+.admin-dispatch__photo-caption--with-action { padding-inline-end: 8.2rem; }
+.admin-dispatch__photo-dispatch :deep(.v-btn__content) { white-space: nowrap; }
+.admin-dispatch__photo-frame--preview > .admin-dispatch__photo-dispatch {
+  position: absolute; z-index: 1; inset-inline-end: .45rem; bottom: .25rem;
+}
+.admin-dispatch__photo-fallback { display: flex; margin: .65rem .7rem .15rem; }
+.admin-dispatch__photo-frame > .admin-dispatch__photo-dispatch,
+.admin-dispatch__photo-fallback > .admin-dispatch__photo-dispatch {
+  flex: none; min-height: 40px; height: 40px; padding-inline: .55rem;
+  font-size: .8rem; font-weight: 700;
+}
+.admin-dispatch__photo-frame > .admin-dispatch__photo-dispatch:focus-visible,
+.admin-dispatch__photo-fallback > .admin-dispatch__photo-dispatch:focus-visible {
+  outline: 3px solid var(--bb-color-primary); outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .admin-dispatch__photo-frame > .admin-dispatch__photo-dispatch,
+  .admin-dispatch__photo-fallback > .admin-dispatch__photo-dispatch { min-height: 44px; height: 44px; }
+}
 .admin-dispatch__photo-state { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem;
   min-height: 58px; padding: .6rem .75rem; border-radius: .75rem;
   background: var(--bb-color-inset); color: var(--bb-color-muted); font-size: .8rem; }
@@ -2380,11 +2413,6 @@ onBeforeUnmount(() => {
 .admin-dispatch__photo-dialog img { display: block; max-width: 100%; max-height: calc(100dvh - 7rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   width: auto; height: auto; object-fit: contain; }
 .admin-dispatch__proposal-note { color: var(--bb-color-muted); }
-.admin-dispatch__next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem;
-  padding: .65rem .1rem 0; border-top: 1px solid rgba(var(--v-theme-on-surface), .12); }
-.admin-dispatch__next span { font-weight: 700; }
-.admin-dispatch__next :deep(.v-btn) { min-height: 46px; max-width: 100%; height: auto; white-space: normal; font-weight: 800; }
-.admin-dispatch__next :deep(.v-btn__content) { white-space: normal; text-align: center; }
 .admin-dispatch__selection-hint { display: flex; align-items: center; gap: .5rem; margin: 0 0 .75rem;
   padding: .7rem .9rem; border: 1px solid var(--bb-color-outline); border-radius: var(--bb-radius-nested, 16px);
   color: rgb(var(--v-theme-on-surface)); background: rgb(var(--v-theme-surface)); }
@@ -2686,7 +2714,7 @@ onBeforeUnmount(() => {
   .admin-dispatch__filter-select { flex: 1 1 12rem; min-width: 0; max-width: 100%; }
   .admin-dispatch__toolbar { width: 100%; }
   .admin-dispatch__facts { grid-template-columns: minmax(0, 1fr); }
-  .admin-dispatch__next :deep(.v-btn), .admin-dispatch__submit :deep(.v-btn) { width: 100%; }
+  .admin-dispatch__submit :deep(.v-btn) { width: 100%; }
   .admin-dispatch__submit :deep(.v-btn) { min-height: 44px; height: auto; white-space: normal; }
   .admin-dispatch__submit :deep(.v-btn__content) { white-space: normal; text-align: center; }
 }
@@ -3140,8 +3168,7 @@ onBeforeUnmount(() => {
   border: 0; border-radius: 0; box-shadow: none; background: transparent;
 }
 .admin-dispatch__incident-panel .admin-dispatch__description,
-.admin-dispatch__incident-panel .admin-dispatch__location-details,
-.admin-dispatch__incident-panel .admin-dispatch__next { border: 0; }
+.admin-dispatch__incident-panel .admin-dispatch__location-details { border: 0; }
 /* Keep the information and actions on the RTL start edge. */
 .admin-dispatch__incident-panel .admin-dispatch__sender-group { margin: .4rem var(--dispatch-incident-inset) .2rem; }
 .admin-dispatch__incident-panel .admin-dispatch__sender {
@@ -3159,13 +3186,6 @@ onBeforeUnmount(() => {
 .admin-dispatch__incident-panel .admin-dispatch__description p { line-height: 1.6; }
 .admin-dispatch__incident-panel .admin-dispatch__facts { gap: .45rem; }
 .admin-dispatch__incident-panel .admin-dispatch__facts > div { padding: .2rem 0; }
-.admin-dispatch__incident-panel .admin-dispatch__next {
-  display: flex; flex-wrap: wrap; justify-content: flex-start; gap: .35rem;
-  padding: .55rem 0 0; border-top: 1px solid var(--bb-color-outline);
-}
-.admin-dispatch__incident-panel .admin-dispatch__next :deep(.v-btn) {
-  min-height: 44px; height: 44px; padding-inline: .5rem; font-size: .8rem;
-}
 .admin-dispatch__incident-panel .admin-dispatch__mission-header { margin-bottom: .2rem; }
 .admin-dispatch__incident-panel .admin-dispatch__mission-header :deep(.v-btn) { width: 44px; height: 44px; padding: 0; }
 .admin-dispatch__incident-panel .admin-dispatch__mission-header + p { margin-bottom: .25rem !important; }

@@ -41,7 +41,8 @@ describe("fullscreen dispatch workspace (source-pinned; no Vue mount)", () => {
     expect(template).toContain('class="admin-dispatch__incident-header"');
     expect(template).toContain('aria-controls="dispatch-map"');
     expect(template).toContain('@click.stop="focusSelectedIncidentMap"');
-    expect(template).toContain('<div v-if="compactDispatch" class="admin-dispatch__next">');
+    expect(template).toContain('v-if="compactDispatch" id="dispatch-action-22" class="admin-dispatch__photo-dispatch"');
+    expect(template).toContain('v-else-if="compactDispatch" class="admin-dispatch__photo-fallback"');
     expect(source).toContain('frameSelectedIncident();');
     expect(template).toContain('id="dispatch-map-legend"');
     expect(template).toContain('id="dispatch-map-choices"');
