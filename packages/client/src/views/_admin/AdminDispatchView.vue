@@ -2709,7 +2709,7 @@ onBeforeUnmount(() => {
   padding: .45rem .55rem;
   border: 1px solid var(--bb-color-outline); border-radius: var(--bb-radius-nested, 16px);
   background: var(--bb-color-inset); color: var(--bb-color-text); font-size: .8rem; line-height: 1.4;
-  box-shadow: 0 2px 7px rgba(14, 42, 45, .12);
+  box-shadow: var(--bb-shadow-inset);
 }
 #dispatch-sidebar .dispatch-replacement__heading { display: flex; align-items: center; gap: .35rem; }
 #dispatch-sidebar .dispatch-replacement__heading > .v-icon { color: rgb(var(--v-theme-error)); }
@@ -2878,7 +2878,7 @@ onBeforeUnmount(() => {
   min-height: 52px; border: 1px solid color-mix(in srgb, var(--bb-color-outline) 42%, transparent);
   /* Vuetify's rounded-lg utility is !important; retain the 16px nested-card radius. */
   border-radius: var(--bb-radius-nested, 16px) !important; background: var(--bb-color-inset);
-  box-shadow: 0 2px 7px rgba(14, 42, 45, .12); overflow: hidden;
+  box-shadow: var(--bb-shadow-item); overflow: hidden;
 }
 #dispatch-sidebar .dispatch-request-row:last-child { margin-bottom: 0; }
 #dispatch-sidebar .dispatch-request-row:hover {
@@ -3331,7 +3331,7 @@ onBeforeUnmount(() => {
   --dispatch-rail-end: .8rem;
   overflow: hidden;
   padding-inline: 0; /* Section rules span the entire rail; only content is inset. */
-  box-shadow: -12px 0 32px rgba(15, 40, 46, .08);
+  box-shadow: var(--bb-shadow-rail);
 }
 .admin-dispatch__header {
   padding-block: .8rem .7rem;
@@ -3389,10 +3389,11 @@ onBeforeUnmount(() => {
 }
 #dispatch-sidebar .dispatch-request-list,
 #dispatch-sidebar .responder-list { scrollbar-width: thin; }
+/* The later rail overrides must not silently flatten the SOS rows above. */
 #dispatch-sidebar .dispatch-request-row {
-  box-shadow: none; transition: border-color .16s, background-color .16s, box-shadow .16s;
+  box-shadow: var(--bb-shadow-item); transition: border-color .16s, background-color .16s, box-shadow .16s;
 }
-#dispatch-sidebar .dispatch-request-row:hover,
+#dispatch-sidebar .dispatch-request-row:not(.v-list-item--active):hover,
 #dispatch-sidebar .dispatch-responder-row:not(.dispatch-responder-row--selected):hover { box-shadow: var(--bb-shadow-item-hover); }
 #dispatch-sidebar .dispatch-request-row :deep(.v-list-item__content) { gap: .25rem; }
 #dispatch-sidebar .dispatch-request-row__name { font-weight: 750; }
@@ -3497,7 +3498,7 @@ onBeforeUnmount(() => {
     --dispatch-rail-end: max(.85rem, env(safe-area-inset-left, 0px));
     display: flex; flex-direction: column;
     padding: .35rem 0 max(.45rem, env(safe-area-inset-bottom, 0px));
-    border-radius: 1.15rem 1.15rem 0 0; box-shadow: 0 -12px 35px rgba(12, 34, 42, .18);
+    border-radius: 1.15rem 1.15rem 0 0; box-shadow: var(--bb-shadow-sheet);
     transition: height .24s ease;
   }
   #dispatch-sidebar.admin-dispatch__sidebar--dragging { transition: none; }

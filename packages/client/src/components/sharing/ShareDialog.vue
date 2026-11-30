@@ -924,6 +924,7 @@ onBeforeUnmount(() => { invalidateSubmission(); cancelPending(); });
   display: inline-flex; flex: none; align-items: stretch; gap: var(--bb-rhythm-r030);
   height: auto; padding: var(--bb-rhythm-r030);
   border: 0; border-radius: var(--bb-radius-nested); background: var(--bb-color-inset);
+  box-shadow: var(--bb-shadow-inset);
 }
 .share-dialog__filter-switch :deep(.v-btn.share-dialog__filter-choice) {
   min-width: 0; min-height: 44px; height: auto;
@@ -932,9 +933,8 @@ onBeforeUnmount(() => { invalidateSubmission(); cancelPending(); });
   font-weight: var(--bb-weight-bold); letter-spacing: normal;
 }
 .share-dialog__filter-switch :deep(.v-btn__content) { display: flex; align-items: center; gap: var(--bb-rhythm-r035); white-space: nowrap; }
-.share-dialog__filter-switch :deep(.v-btn--active) {
-  background: rgb(var(--v-theme-surface)); box-shadow: 0 2px 9px rgba(var(--v-theme-primary), .12);
-}
+.share-dialog__filter-switch :deep(.v-btn--active) { background: rgb(var(--v-theme-surface)); }
+.share-dialog__filter-switch :deep(.v-btn--active:not(:disabled)) { box-shadow: var(--bb-shadow-item); }
 .share-dialog__filter-switch :deep(.v-btn--active .v-btn__overlay) { opacity: 0; }
 .share-dialog__filter-switch :deep(.v-btn:focus-visible) { outline: 2px solid var(--bb-color-text); outline-offset: -2px; }
 .share-dialog__filter-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--bb-audience-shareDotOnline); }
@@ -950,6 +950,7 @@ onBeforeUnmount(() => { invalidateSubmission(); cancelPending(); });
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   width: 100%; height: auto; padding: var(--bb-rhythm-r040); gap: var(--bb-rhythm-r040);
   border-radius: var(--bb-radius-nested); background: var(--bb-color-inset);
+  box-shadow: var(--bb-shadow-inset);
 }
 .share-dialog__kind-switch :deep(.v-btn.share-dialog__kind-option) {
   min-width: 0; height: auto; min-height: 68px; padding: var(--bb-rhythm-r050) var(--bb-rhythm-r065);
@@ -962,7 +963,8 @@ onBeforeUnmount(() => { invalidateSubmission(); cancelPending(); });
 .share-dialog__kind-option strong, .share-dialog__kind-option small { display: block; line-height: 1.5; }
 .share-dialog__kind-option strong { color: var(--bb-color-text); font-size: var(--bb-form-dialog-buttonFont); }
 .share-dialog__kind-option small { color: var(--bb-color-muted); font-size: var(--bb-sharing-font-caption); }
-.share-dialog__kind-switch :deep(.v-btn--active) { background: rgb(var(--v-theme-surface)); box-shadow: 0 2px 9px rgba(var(--v-theme-primary), .12); }
+.share-dialog__kind-switch :deep(.v-btn--active) { background: rgb(var(--v-theme-surface)); }
+.share-dialog__kind-switch :deep(.v-btn--active:not(:disabled)) { box-shadow: var(--bb-shadow-item); }
 .share-dialog__kind-switch :deep(.v-btn--active .v-btn__overlay) { opacity: 0; }
 .share-dialog__empty-selection, .share-dialog__privacy {
   display: flex; align-items: flex-start; gap: var(--bb-rhythm-r050);
@@ -1104,14 +1106,14 @@ onBeforeUnmount(() => { invalidateSubmission(); cancelPending(); });
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bb-rhythm-r030);
   margin-top: var(--bb-rhythm-r075); padding: var(--bb-rhythm-r030);
   border-radius: 12px; background: var(--bb-color-inset);
+  box-shadow: var(--bb-shadow-inset);
 }
 .share-dialog__scales button {
   min-height: 44px; border: 0; border-radius: 10px; background: transparent;
   color: var(--bb-color-text); cursor: pointer; font: inherit; font-weight: var(--bb-weight-bold);
 }
-.share-dialog__scales button.share-dialog__scale--on {
-  background: rgb(var(--v-theme-surface)); box-shadow: 0 2px 9px rgba(var(--v-theme-primary), .12);
-}
+.share-dialog__scales button.share-dialog__scale--on { background: rgb(var(--v-theme-surface)); }
+.share-dialog__scales button.share-dialog__scale--on:not(:disabled) { box-shadow: var(--bb-shadow-item); }
 .share-dialog__custom :deep(.v-slider) { margin-top: var(--bb-rhythm-r060); }
 .share-dialog__presets {
   display: flex;
@@ -1148,9 +1150,15 @@ onBeforeUnmount(() => { invalidateSubmission(); cancelPending(); });
   border-color: var(--bb-audience-shareChipOn);
   color: var(--bb-audience-shareChipInk);
 }
+/* Only the pressed preset floats; unselected and disabled chips stay flat. */
+.share-dialog__chip--on:not(:disabled) { box-shadow: var(--bb-shadow-item); }
 @media (forced-colors: active) {
   .share-dialog__chip--on, .share-dialog__ongoing--on,
   .share-dialog__scales button.share-dialog__scale--on { outline: 2px solid Highlight; }
+  .share-dialog__chip--on, .share-dialog__scales button.share-dialog__scale--on,
+  .share-dialog__filter-switch, .share-dialog__kind-switch, .share-dialog__scales {
+    box-shadow: none;
+  }
 }
 
 .share-dialog__actions {
@@ -1163,7 +1171,9 @@ onBeforeUnmount(() => { invalidateSubmission(); cancelPending(); });
 @media (forced-colors: active) {
   .share-dialog__header, .share-dialog__kind-switch, .share-dialog__filter-switch, .share-dialog__privacy { background: Canvas; color: CanvasText; }
   .share-dialog__section + .share-dialog__section { border-color: CanvasText; }
-  .share-dialog__kind-switch :deep(.v-btn--active), .share-dialog__filter-switch :deep(.v-btn--active) { outline: 2px solid Highlight; outline-offset: -2px; }
+  .share-dialog__kind-switch :deep(.v-btn--active), .share-dialog__filter-switch :deep(.v-btn--active) {
+    outline: 2px solid Highlight; outline-offset: -2px; box-shadow: none !important;
+  }
   .share-dialog__filter-dot { background: Highlight; }
 }
 

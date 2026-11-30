@@ -61,7 +61,10 @@ export const shadows = {
     feature: "0 3px 9px -3px rgba(20, 55, 53, 0.06), 0 18px 40px -16px rgba(20, 55, 53, 0.12)",
     item: "0 1px 3px rgba(20, 55, 53, 0.04), 0 5px 12px -7px rgba(20, 55, 53, 0.12)",
     itemHover: "0 2px 6px rgba(20, 55, 53, 0.08), 0 10px 22px -10px rgba(20, 55, 53, 0.20)",
-    inset: "inset 0 1px 3px rgba(20, 55, 53, 0.08)"
+    inset: "inset 0 1px 3px rgba(20, 55, 53, 0.08)",
+    // Directional shadows belong to edge-attached panels, not floating cards.
+    rail: "-6px 0 18px -8px rgba(20, 55, 53, 0.08), -18px 0 36px -20px rgba(20, 55, 53, 0.16)",
+    sheet: "0 -6px 18px -8px rgba(20, 55, 53, 0.10), 0 -20px 38px -18px rgba(20, 55, 53, 0.20)"
   },
   dark: {
     surface: "0 2px 8px rgba(0, 0, 0, 0.12), 0 16px 34px -12px rgba(0, 0, 0, 0.35)",
@@ -70,7 +73,9 @@ export const shadows = {
     feature: "0 4px 10px -4px rgba(0, 0, 0, 0.15), 0 20px 42px -18px rgba(0, 0, 0, 0.42)",
     item: "0 1px 4px rgba(0, 0, 0, 0.13), 0 6px 14px -8px rgba(0, 0, 0, 0.38)",
     itemHover: "0 2px 7px rgba(0, 0, 0, 0.20), 0 12px 24px -10px rgba(0, 0, 0, 0.52)",
-    inset: "inset 0 1px 3px rgba(0, 0, 0, 0.28)"
+    inset: "inset 0 1px 3px rgba(0, 0, 0, 0.28)",
+    rail: "-6px 0 18px -8px rgba(0, 0, 0, 0.20), -18px 0 36px -20px rgba(0, 0, 0, 0.40)",
+    sheet: "0 -6px 18px -8px rgba(0, 0, 0, 0.26), 0 -20px 38px -18px rgba(0, 0, 0, 0.48)"
   }
 } as const;
 
@@ -834,7 +839,9 @@ export function designTokenStylesheet(): string {
     `--bb-shadow-feature: ${shadows[theme].feature}`,
     `--bb-shadow-item: ${shadows[theme].item}`,
     `--bb-shadow-item-hover: ${shadows[theme].itemHover}`,
-    `--bb-shadow-inset: ${shadows[theme].inset}`
+    `--bb-shadow-inset: ${shadows[theme].inset}`,
+    `--bb-shadow-rail: ${shadows[theme].rail}`,
+    `--bb-shadow-sheet: ${shadows[theme].sheet}`
   ];
   return `:root { ${[...shared, ...colors("light")].join("; ")} }\n:root.dark { ${colors("dark").join("; ")} }`;
 }
