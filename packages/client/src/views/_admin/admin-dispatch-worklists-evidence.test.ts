@@ -11,9 +11,14 @@ describe("dispatch worklists and incident evidence", () => {
   it("keeps the entire incident image visible, with a separate, usable full-size action", () => {
     const photo = markup.slice(markup.indexOf('<section v-if="adminSos.selectedRequest.photoUrl" class="admin-dispatch__photo"'),
       markup.indexOf('</section>', markup.indexOf('<section v-if="adminSos.selectedRequest.photoUrl" class="admin-dispatch__photo"')));
-    expect(photo).toContain('<h3>تصویر پیوست حادثه</h3>');
+    expect(photo).toContain('class="admin-dispatch__photo" aria-label="تصویر پیوست حادثه"');
+    expect(photo).not.toContain('admin-dispatch__photo-heading');
+    expect(photo).not.toContain('برای بررسی جزئیات، تصویر را در اندازهٔ کامل ببینید.');
+    expect(photo).not.toContain('mdi-image-multiple-outline');
     expect(photo).toContain('class="admin-dispatch__photo-preview"');
     expect(photo).toContain('class="admin-dispatch__photo-caption"');
+    expect(photo).toContain("photoOpenLoading ? 'در حال باز کردن تصویر…' : 'نمایش کامل تصویر حادثه'");
+    expect(photo).toContain('aria-label="نمایش کامل تصویر حادثه"');
     expect(photo).toContain('@click="openPhoto"');
     expect(photo).toContain('photoLoading ? "در حال دریافت تصویر حادثه…"');
     expect(photo).toContain('@click="photoRetryNonce++"');
@@ -21,6 +26,8 @@ describe("dispatch worklists and incident evidence", () => {
     expect(css).not.toContain('object-fit: cover; }\n.admin-dispatch__photo-dialog');
     expect(css).toContain('.admin-dispatch__photo-preview { display: grid; place-items: center;');
     expect(css).toContain('.admin-dispatch__photo-caption { display: flex; align-items: center; justify-content: space-between;');
+    expect(css).toContain('background: rgba(var(--v-theme-surface), .82); font-size: .8rem;');
+    expect(css).not.toContain('.admin-dispatch__photo-heading {');
     expect(css).not.toContain('linear-gradient(transparent, rgba(0, 0, 0, .75))');
     expect(markup).toContain('class="admin-dispatch__photo-dialog-heading"');
     expect(source).toContain('Photo access URLs expire after 60 seconds. Issue a fresh URL for the full image.');

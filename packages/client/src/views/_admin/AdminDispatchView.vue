@@ -559,17 +559,13 @@
           <div v-show="incidentExpanded" id="dispatch-incident-content">
         <v-card v-if="adminSos.selectedRequest" id="dispatch-incident" class="admin-dispatch__surface bb-map-navigation-card bb-surface-card" elevation="0" rounded="xl">
           <section v-if="adminSos.selectedRequest.photoUrl" class="admin-dispatch__photo" aria-label="تصویر پیوست حادثه">
-            <div class="admin-dispatch__photo-heading">
-              <span class="admin-dispatch__photo-heading-icon" aria-hidden="true"><v-icon icon="mdi-image-multiple-outline" size="19" /></span>
-              <div><h3>تصویر پیوست حادثه</h3><p>برای بررسی جزئیات، تصویر را در اندازهٔ کامل ببینید.</p></div>
-            </div>
             <button id="dispatch-button-03" v-if="photoSrc" type="button" class="admin-dispatch__photo-open"
-              :disabled="photoOpenLoading" aria-label="نمایش تصویر پیوست حادثه در اندازهٔ بزرگ" @click="openPhoto">
+              :disabled="photoOpenLoading" aria-label="نمایش کامل تصویر حادثه" @click="openPhoto">
               <span class="admin-dispatch__photo-preview">
                 <img :src="photoSrc" alt="تصویر پیوست درخواست امداد"
                   class="admin-dispatch__photo-image" referrerpolicy="no-referrer" @error="photoSrc = null">
               </span>
-              <span class="admin-dispatch__photo-caption"><span><v-icon icon="mdi-arrow-expand-all" size="18" aria-hidden="true" /> {{ photoOpenLoading ? 'در حال باز کردن تصویر…' : 'نمایش تصویر کامل' }}</span>
+              <span class="admin-dispatch__photo-caption"><span><v-icon icon="mdi-arrow-expand-all" size="18" aria-hidden="true" /> {{ photoOpenLoading ? 'در حال باز کردن تصویر…' : 'نمایش کامل تصویر حادثه' }}</span>
                 <v-icon icon="mdi-arrow-top-left" size="18" aria-hidden="true" /></span>
             </button>
             <div v-else class="admin-dispatch__photo-state" role="status">
@@ -2345,14 +2341,7 @@ onBeforeUnmount(() => {
 .admin-dispatch__location-details .admin-dispatch__facts { padding-bottom: .35rem; }
 /* Evidence is never cropped or covered by a gradient: an image may contain
    information right at its edges. One quiet media frame, a separate action. */
-.admin-dispatch__photo { min-width: 0; margin: .65rem .7rem .35rem; }
-.admin-dispatch__photo-heading { display: flex; align-items: center; gap: .55rem; margin-bottom: .5rem; }
-.admin-dispatch__photo-heading-icon { flex: none; display: grid; place-items: center;
-  width: 2.15rem; height: 2.15rem; border-radius: .7rem;
-  color: var(--bb-color-primary); background: rgba(var(--v-theme-primary), .1); }
-.admin-dispatch__photo-heading h3 { margin: 0; font-size: .85rem; line-height: 1.4; font-weight: 800; }
-.admin-dispatch__photo-heading p { margin: .1rem 0 0; color: var(--bb-color-muted);
-  font-size: .8rem; line-height: 1.45; }
+.admin-dispatch__photo { min-width: 0; margin: .35rem .7rem; }
 .admin-dispatch__photo-open { display: flex; flex-direction: column; width: 100%; min-height: 44px;
   padding: 0; overflow: hidden; border: 1px solid var(--bb-color-outline);
   background: var(--bb-color-inset); border-radius: .85rem; cursor: zoom-in;
@@ -2365,7 +2354,7 @@ onBeforeUnmount(() => {
 .admin-dispatch__photo-image { display: block; width: 100%; height: 100%; object-fit: contain; }
 .admin-dispatch__photo-caption { display: flex; align-items: center; justify-content: space-between;
   width: 100%; min-height: 44px; padding: .4rem .7rem; color: var(--bb-color-primary);
-  background: rgb(var(--v-theme-surface)); font-size: .8rem; font-weight: 800; }
+  background: rgba(var(--v-theme-surface), .82); font-size: .8rem; font-weight: 800; }
 .admin-dispatch__photo-caption > span { display: inline-flex; align-items: center; gap: .35rem; }
 .admin-dispatch__photo-state { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem;
   min-height: 58px; padding: .6rem .75rem; border-radius: .75rem;
