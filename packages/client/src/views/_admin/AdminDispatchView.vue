@@ -2968,13 +2968,6 @@ onBeforeUnmount(() => {
   background: color-mix(in srgb, var(--bb-color-primary) 20%, var(--bb-color-surface));
   box-shadow: 0 4px 14px color-mix(in srgb, var(--bb-color-primary) 16%, transparent);
 }
-/* A short inset rail makes selection visible even when the card shadow is
-   suppressed in dark mode. It never changes the card's border or hit targets. */
-#dispatch-sidebar .dispatch-responder-row--selected::before {
-  content: ""; position: absolute; inset-inline-start: .12rem;
-  top: .6rem; bottom: .6rem; width: 4px; border-radius: 999px;
-  background: var(--bb-color-primary); pointer-events: none;
-}
 #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name { color: var(--bb-color-primary); }
 #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__meta { color: var(--bb-color-text); }
 #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__badge { background: var(--bb-color-surface); }
@@ -3499,7 +3492,6 @@ onBeforeUnmount(() => {
 @media (forced-colors: active) {
   #dispatch-sidebar .dispatch-responder-row { border-color: CanvasText; }
   #dispatch-sidebar .dispatch-responder-row--selected { border-color: Highlight; outline: 2px solid Highlight; outline-offset: -2px; }
-  #dispatch-sidebar .dispatch-responder-row--selected::before { background: Highlight; }
   #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name,
   :global(:root.dark #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name) { color: Highlight; }
   #dispatch-sidebar .dispatch-responder-row__badge,

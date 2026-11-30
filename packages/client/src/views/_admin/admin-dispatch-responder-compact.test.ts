@@ -60,13 +60,12 @@ describe("reference-inspired nearby responder cards", () => {
     expect(responders).not.toContain('dispatch-responder-row__chosen');
     expect(responders).not.toContain('mdi-check-bold');
     expect(css).toContain('background: color-mix(in srgb, var(--bb-color-primary) 20%, var(--bb-color-surface));');
-    expect(css).toContain('#dispatch-sidebar .dispatch-responder-row--selected::before {');
-    expect(css).toContain('inset-inline-start: .12rem;');
-    expect(css).toContain('top: .6rem; bottom: .6rem; width: 4px;');
-    expect(css).toContain('background: var(--bb-color-primary); pointer-events: none;');
+    // The contrasting surface, colored name, and uniform outline communicate
+    // selection without a second vertical bar beside the right-hand border.
+    expect(css).not.toContain('.dispatch-responder-row--selected::before');
+    expect(css).toContain('.dispatch-responder-row--selected .dispatch-responder-row__name { color: var(--bb-color-primary); }');
     expect(css).toContain('.dispatch-responder-row--selected .dispatch-responder-row__badge { background: var(--bb-color-surface); }');
     expect(css).toContain('.dispatch-responder-row:not(.dispatch-responder-row--selected):hover { box-shadow:');
-    expect(css).toContain('.dispatch-responder-row--selected::before { background: Highlight; }');
     expect(css).toContain(':global(:root.dark #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name) { color: Highlight; }');
     expect(css).toContain('.dispatch-responder-row--selected .dispatch-responder-row__badge { background: ButtonFace; }');
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__select:focus-visible {\n  outline: 3px solid');
