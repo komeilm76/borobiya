@@ -3482,11 +3482,19 @@ onBeforeUnmount(() => {
   #dispatch-sidebar .dispatch-responder-row__name { font-size: .875rem; font-weight: 750; }
   #dispatch-sidebar .dispatch-responder-row__meta {
     grid-column: 1 / -1; grid-row: 2; justify-content: flex-end;
+    /* The values fit to the map-side of the pills. Pull them beneath the name
+       rather than leaving a whole two-pill stack between name and details. */
+    margin-block-start: -1rem;
     flex-wrap: nowrap; gap: .2rem; width: 100%; white-space: nowrap; font-size: .8rem;
   }
   #dispatch-sidebar .dispatch-responder-row__meta :deep(.v-icon) { font-size: .9rem !important; }
   #dispatch-sidebar .dispatch-responder-row__separator { height: .9rem; margin-inline: .05rem; }
   #dispatch-sidebar .dispatch-responder-row__proposed { grid-column: 1 / -1; grid-row: 3; }
+}
+/* On the narrowest rails, a long date may need the full second row so it
+   cannot overlap the specialty/distance pills. */
+@container dispatch-responders (max-width: 19rem) {
+  #dispatch-sidebar .dispatch-responder-row__meta { margin-block-start: 0; }
 }
 @media (forced-colors: active) {
   #dispatch-sidebar .dispatch-responder-row { border-color: CanvasText; }

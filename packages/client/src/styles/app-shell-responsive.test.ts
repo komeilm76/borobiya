@@ -29,6 +29,13 @@ describe("global shell at narrow widths", () => {
     expect(shell).toContain('.app-shell--map .app-main {\n  min-height: 100dvh;\n  padding-top: 0 !important;\n  padding-bottom: 0 !important;');
   });
 
+  it("does not leave a 100vh body strip beneath the dispatch workspace's 100dvh sheet", () => {
+    expect(shell).toContain('body {\n  min-height: 100vh;');
+    const phoneShell = shell.slice(shell.indexOf('@media (max-width: 599px) {'));
+    expect(phoneShell).toContain('body:has(.app-shell--map .admin-dispatch) {\n    min-height: 100dvh; height: 100dvh; overflow: hidden;');
+    expect(phoneShell).toContain('.app-shell--map { height: 100dvh; overflow: hidden; }');
+  });
+
   it("keeps the logout action reachable on short, narrow screens without changing the confirmation lock", () => {
     expect(app).toMatch(/<v-dialog[\s\S]*?:model-value="logoutConfirmation\.open\.value"[\s\S]*?scrollable[\s\S]*?:persistent="logoutConfirmation\.submitting\.value"/);
     expect(app).toContain('<v-card-actions class="logout-confirm-actions">');

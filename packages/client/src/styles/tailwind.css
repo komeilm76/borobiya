@@ -563,6 +563,12 @@ a {
   }
   .app-shell--map { height: 100dvh; overflow: hidden; }
   .app-shell--map .app-main { min-height: 0; }
+  /* The global body uses min-height:100vh. Mobile Chrome's 100vh can exceed
+     100dvh by the browser toolbar height, leaving a scrollable gray band below
+     the dispatch sheet even though the map workspace owns the viewport. */
+  body:has(.app-shell--map .admin-dispatch) {
+    min-height: 100dvh; height: 100dvh; overflow: hidden;
+  }
   /* Keep the 48px SOS one row above the shared Search action. */
   .app-shell--map .sos-fab.sos-fab {
     inset-block-end: calc(4.25rem + env(safe-area-inset-bottom, 0px));

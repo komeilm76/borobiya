@@ -98,7 +98,9 @@ describe("reference-inspired nearby responder cards", () => {
     expect(narrow).toContain('.dispatch-responder-row__profile { display: contents; }');
     expect(narrow).toContain('grid-column: 2; grid-row: 1; align-self: start; margin-block-start: .16rem;');
     expect(narrow).toContain('grid-column: 1 / -1; grid-row: 2; justify-content: flex-end;');
+    expect(narrow).toContain('margin-block-start: -1rem;');
     expect(narrow).toContain('flex-wrap: nowrap; gap: .2rem; width: 100%; white-space: nowrap;');
+    expect(css).toContain('@container dispatch-responders (max-width: 19rem) {\n  #dispatch-sidebar .dispatch-responder-row__meta { margin-block-start: 0; }');
     expect(narrow).toContain('.dispatch-responder-row__proposed { grid-column: 1 / -1; grid-row: 3; }');
     expect(narrow).not.toContain('flex-wrap: wrap;');
     expect(responders).toContain('icon="mdi-calendar-month-outline"');
