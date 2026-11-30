@@ -2934,10 +2934,6 @@ onBeforeUnmount(() => {
 }
 #dispatch-sidebar .dispatch-request-row__meta time { white-space: nowrap; }
 #dispatch-sidebar .dispatch-request-row__meta span { display: inline-flex; align-items: center; }
-:global(:root.dark .dispatch-request-row),
-:global(:root.dark .dispatch-responder-row) {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, .32) !important;
-}
 /* The reference card has three clear zones: information pills at the start,
    identity in the middle, and a separate location tile at the end. */
 #dispatch-sidebar .responder-list { padding: .25rem .2rem .5rem; container: dispatch-responders / inline-size; }
@@ -2947,7 +2943,7 @@ onBeforeUnmount(() => {
   min-height: 0; margin-bottom: .4rem; padding: .5rem;
   border: 2px solid color-mix(in srgb, var(--bb-color-outline) 36%, transparent);
   border-radius: 1.25rem; background: var(--bb-color-surface);
-  box-shadow: 0 3px 12px rgba(14, 42, 45, .06);
+  box-shadow: var(--bb-shadow-item);
   transition: background-color .16s, border-color .16s, box-shadow .16s;
 }
 #dispatch-sidebar .dispatch-responder-row:last-child { margin-bottom: 0; }
@@ -2957,7 +2953,8 @@ onBeforeUnmount(() => {
 #dispatch-sidebar .dispatch-responder-row--selected {
   border-color: var(--bb-color-primary);
   background: color-mix(in srgb, var(--bb-color-primary) 20%, var(--bb-color-surface));
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--bb-color-primary) 16%, transparent);
+  /* Selection is communicated by the border and tint, not a second glowing edge. */
+  box-shadow: var(--bb-shadow-item);
 }
 /* Use the same neutral text hierarchy in either selection state. The border,
    surface and white pills carry selection; teal remains an icon accent. */
@@ -3396,9 +3393,7 @@ onBeforeUnmount(() => {
   box-shadow: none; transition: border-color .16s, background-color .16s, box-shadow .16s;
 }
 #dispatch-sidebar .dispatch-request-row:hover,
-#dispatch-sidebar .dispatch-responder-row:not(.dispatch-responder-row--selected):hover { box-shadow: 0 3px 12px rgba(14, 42, 45, .07); }
-:global(:root.dark #dispatch-sidebar .dispatch-request-row),
-:global(:root.dark #dispatch-sidebar .dispatch-responder-row) { box-shadow: none !important; }
+#dispatch-sidebar .dispatch-responder-row:not(.dispatch-responder-row--selected):hover { box-shadow: var(--bb-shadow-item-hover); }
 #dispatch-sidebar .dispatch-request-row :deep(.v-list-item__content) { gap: .25rem; }
 #dispatch-sidebar .dispatch-request-row__name { font-weight: 750; }
 #dispatch-sidebar .admin-dispatch__submit {

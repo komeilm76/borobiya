@@ -50,23 +50,27 @@ export const palettes = {
   }
 } as const;
 
-// Separate depth tiers: content panels, selectable rows and their active/hover state.
+// Paired contact + ambient shadows keep the edge grounded without making the
+// entire surface gray. The small inset tier is for recessed *inner* details,
+// never for every chip or button; focus/selection rings remain independent.
 export const shadows = {
   light: {
-    surface: "0 12px 32px rgba(25, 53, 54, 0.10), 0 2px 8px rgba(25, 53, 54, 0.04)",
-    overlay: "0 14px 34px rgba(16, 43, 44, 0.24), 0 3px 10px rgba(16, 43, 44, 0.10)",
-    hero: "0 20px 50px rgba(14, 70, 66, 0.16)",
-    feature: "0 24px 70px rgba(31, 67, 66, 0.09)",
-    item: "0 4px 14px rgba(25, 53, 54, 0.09)",
-    itemHover: "0 10px 24px rgba(25, 53, 54, 0.17)"
+    surface: "0 2px 6px rgba(20, 55, 53, 0.05), 0 12px 28px -10px rgba(20, 55, 53, 0.12)",
+    overlay: "0 5px 14px -4px rgba(17, 50, 48, 0.14), 0 20px 40px -18px rgba(17, 50, 48, 0.22)",
+    hero: "0 8px 20px -10px rgba(20, 55, 53, 0.12), 0 28px 52px -24px rgba(20, 55, 53, 0.20)",
+    feature: "0 3px 9px -3px rgba(20, 55, 53, 0.06), 0 18px 40px -16px rgba(20, 55, 53, 0.12)",
+    item: "0 1px 3px rgba(20, 55, 53, 0.04), 0 5px 12px -7px rgba(20, 55, 53, 0.12)",
+    itemHover: "0 2px 6px rgba(20, 55, 53, 0.08), 0 10px 22px -10px rgba(20, 55, 53, 0.20)",
+    inset: "inset 0 1px 3px rgba(20, 55, 53, 0.08)"
   },
   dark: {
-    surface: "0 16px 38px rgba(0, 0, 0, 0.30), 0 3px 10px rgba(0, 0, 0, 0.16)",
-    overlay: "0 16px 40px rgba(0, 0, 0, 0.46), 0 3px 12px rgba(0, 0, 0, 0.22)",
-    hero: "0 20px 50px rgba(0, 0, 0, 0.34)",
-    feature: "0 24px 70px rgba(0, 0, 0, 0.25)",
-    item: "0 4px 14px rgba(0, 0, 0, 0.26)",
-    itemHover: "0 10px 24px rgba(0, 0, 0, 0.40)"
+    surface: "0 2px 8px rgba(0, 0, 0, 0.12), 0 16px 34px -12px rgba(0, 0, 0, 0.35)",
+    overlay: "0 6px 16px -4px rgba(0, 0, 0, 0.25), 0 24px 48px -18px rgba(0, 0, 0, 0.55)",
+    hero: "0 12px 26px -12px rgba(0, 0, 0, 0.25), 0 30px 54px -24px rgba(0, 0, 0, 0.48)",
+    feature: "0 4px 10px -4px rgba(0, 0, 0, 0.15), 0 20px 42px -18px rgba(0, 0, 0, 0.42)",
+    item: "0 1px 4px rgba(0, 0, 0, 0.13), 0 6px 14px -8px rgba(0, 0, 0, 0.38)",
+    itemHover: "0 2px 7px rgba(0, 0, 0, 0.20), 0 12px 24px -10px rgba(0, 0, 0, 0.52)",
+    inset: "inset 0 1px 3px rgba(0, 0, 0, 0.28)"
   }
 } as const;
 
@@ -829,7 +833,8 @@ export function designTokenStylesheet(): string {
     `--bb-shadow-hero: ${shadows[theme].hero}`,
     `--bb-shadow-feature: ${shadows[theme].feature}`,
     `--bb-shadow-item: ${shadows[theme].item}`,
-    `--bb-shadow-item-hover: ${shadows[theme].itemHover}`
+    `--bb-shadow-item-hover: ${shadows[theme].itemHover}`,
+    `--bb-shadow-inset: ${shadows[theme].inset}`
   ];
   return `:root { ${[...shared, ...colors("light")].join("; ")} }\n:root.dark { ${colors("dark").join("; ")} }`;
 }

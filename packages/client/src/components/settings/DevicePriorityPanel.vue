@@ -113,7 +113,7 @@ function ageText(minutes: number): string {
 .device-priority__list { display: grid; gap: 0.5rem; list-style: none; padding: 0.5rem 1.2rem; margin: 0; }
 .device-priority__session { display: flex; align-items: center; gap: 0.85rem; padding: 0.8rem;
   border: 1px solid color-mix(in srgb, var(--bb-color-row-outline) 32%, transparent); border-radius: var(--bb-radius-nested, 16px);
-  background: var(--bb-color-inset); }
+  background: var(--bb-color-inset); box-shadow: var(--bb-shadow-inset); }
 .device-priority__icon { flex: none; color: var(--bb-color-supporting-text); }
 .device-priority__details { min-width: 0; flex: 1 1 0; }
 .device-priority__name-line { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
