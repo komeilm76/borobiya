@@ -3474,17 +3474,17 @@ onBeforeUnmount(() => {
   #dispatch-sidebar .dispatch-responder-row__map :deep(.v-icon) { font-size: 1.55rem; }
   /* The neutral span has no semantics; its children become grid items. */
   #dispatch-sidebar .dispatch-responder-row__profile { display: contents; }
-  /* In RTL, the inline end is the map-side edge. Align the username there
-     and level it with the upper pill, not the midpoint of both pills. */
+  /* In RTL, the inline end is the map-side edge. Keep the username just below
+     the upper pill's top edge, rather than at the midpoint of both pills. */
   #dispatch-sidebar .dispatch-responder-row__heading {
-    grid-column: 2; grid-row: 1; align-self: start; margin-block-start: .16rem;
+    grid-column: 2; grid-row: 1; align-self: start; margin-block-start: .4rem;
   }
   #dispatch-sidebar .dispatch-responder-row__name { font-size: .875rem; font-weight: 750; }
   #dispatch-sidebar .dispatch-responder-row__meta {
     grid-column: 1 / -1; grid-row: 2; justify-content: flex-end;
     /* The values fit to the map-side of the pills. Pull them beneath the name
        rather than leaving a whole two-pill stack between name and details. */
-    margin-block-start: -1rem;
+    margin-block-start: -1.25rem;
     flex-wrap: nowrap; gap: .2rem; width: 100%; white-space: nowrap; font-size: .8rem;
   }
   #dispatch-sidebar .dispatch-responder-row__meta :deep(.v-icon) { font-size: .9rem !important; }
