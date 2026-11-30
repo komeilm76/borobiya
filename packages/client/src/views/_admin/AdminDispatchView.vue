@@ -576,14 +576,14 @@
                   color="primary" @click="photoRetryNonce++">تلاش دوباره</v-btn>
               </div>
               <v-btn v-if="compactDispatch" id="dispatch-action-22" class="admin-dispatch__photo-dispatch"
-                color="primary" variant="flat" rounded="lg" size="small"
+                color="primary" variant="flat" rounded="lg" size="small" density="compact"
                 aria-label="انتخاب امدادگر و اعزام" aria-controls="dispatch-responders" @click="focusResponders">انتخاب و اعزام</v-btn>
             </div>
             <p v-if="photoOpenError" class="admin-dispatch__photo-error" role="alert">{{ photoOpenError }}</p>
           </section>
           <div v-else-if="compactDispatch" class="admin-dispatch__photo-fallback">
             <v-btn id="dispatch-action-31" class="admin-dispatch__photo-dispatch"
-              color="primary" variant="flat" rounded="lg" size="small"
+              color="primary" variant="flat" rounded="lg" size="small" density="compact"
               aria-label="انتخاب امدادگر و اعزام" aria-controls="dispatch-responders" @click="focusResponders">انتخاب و اعزام</v-btn>
           </div>
           <div class="admin-dispatch__sender-group" role="group" aria-label="ارسال‌کنندهٔ درخواست">
@@ -2366,23 +2366,30 @@ onBeforeUnmount(() => {
 .admin-dispatch__photo-caption > span { display: inline-flex; align-items: center; gap: .35rem; }
 /* The responder jump is a sibling, never a button nested in the image opener.
    Reserve its space in the caption so the two actions cannot overlap in RTL. */
-.admin-dispatch__photo-caption--with-action { padding-inline-end: 8.2rem; }
+.admin-dispatch__photo-caption--with-action { padding-inline-end: 7rem; }
 .admin-dispatch__photo-dispatch :deep(.v-btn__content) { white-space: nowrap; }
 .admin-dispatch__photo-frame--preview > .admin-dispatch__photo-dispatch {
-  position: absolute; z-index: 1; inset-inline-end: .45rem; bottom: .25rem;
+  position: absolute; z-index: 1; inset-inline-end: .35rem; bottom: .35rem;
+}
+/* Keep the visible control dense but extend its pointer target to at least 44px.
+   The hit area stays in the caption's reserved space, away from the photo opener. */
+.admin-dispatch__photo-frame--preview > .admin-dispatch__photo-dispatch::after {
+  content: ""; position: absolute; width: auto; height: auto;
+  inset-block: -.35rem; inset-inline: -.2rem;
+  pointer-events: auto; border: 0; opacity: 0;
 }
 .admin-dispatch__photo-fallback { display: flex; margin: .65rem .7rem .15rem; }
 .admin-dispatch__photo-frame > .admin-dispatch__photo-dispatch,
 .admin-dispatch__photo-fallback > .admin-dispatch__photo-dispatch {
-  flex: none; min-height: 40px; height: 40px; padding-inline: .55rem;
-  font-size: .8rem; font-weight: 700;
+  flex: none; min-width: 0; min-height: 34px; height: 34px; padding-inline: .35rem;
+  font-size: .8rem; font-weight: 700; letter-spacing: normal; text-indent: 0;
 }
 .admin-dispatch__photo-frame > .admin-dispatch__photo-dispatch:focus-visible,
 .admin-dispatch__photo-fallback > .admin-dispatch__photo-dispatch:focus-visible {
   outline: 3px solid var(--bb-color-primary); outline-offset: 2px;
 }
 @media (pointer: coarse) {
-  .admin-dispatch__photo-frame > .admin-dispatch__photo-dispatch,
+  .admin-dispatch__photo-frame:not(.admin-dispatch__photo-frame--preview) > .admin-dispatch__photo-dispatch,
   .admin-dispatch__photo-fallback > .admin-dispatch__photo-dispatch { min-height: 44px; height: 44px; }
 }
 .admin-dispatch__photo-state { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem;

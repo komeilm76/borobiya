@@ -173,8 +173,8 @@ describe("admin SOS triage flow", () => {
     expect(css).toContain('.admin-dispatch__responders { scroll-margin-top: calc(5rem + env(safe-area-inset-top, 0px)); }');
     expect(css).toContain('.admin-dispatch__responders:focus-visible');
     expect(css).toContain('.admin-dispatch__submit :deep(.v-btn) { width: 100%; }');
-    expect(css).toContain('.admin-dispatch__photo-caption--with-action { padding-inline-end: 8.2rem; }');
-    expect(css).toContain('position: absolute; z-index: 1; inset-inline-end: .45rem; bottom: .25rem;');
+    expect(css).toContain('.admin-dispatch__photo-caption--with-action { padding-inline-end: 7rem; }');
+    expect(css).toContain('position: absolute; z-index: 1; inset-inline-end: .35rem; bottom: .35rem;');
     expect(css).toContain('.admin-dispatch__photo-image { display: block; width: 100%; height: 100%; object-fit: cover; }');
     expect(css).toContain('.admin-dispatch__photo-open { position: relative; display: block; width: 100%; min-height: 44px;');
     expect(css).toContain('width: auto; height: auto; object-fit: contain;');

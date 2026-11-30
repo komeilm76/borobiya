@@ -197,9 +197,9 @@ describe("dispatch pinned rail and uncluttered map", () => {
     expect(panel).toContain('gap: .5rem; padding: .45rem var(--dispatch-incident-inset) .65rem;');
     expect(panel).toContain('border-radius: .75rem; background: var(--bb-color-inset);');
     expect(css).toContain('.admin-dispatch__photo-frame--preview > .admin-dispatch__photo-dispatch {');
-    expect(css).toContain('.admin-dispatch__photo-caption--with-action { padding-inline-end: 8.2rem; }');
+    expect(css).toContain('.admin-dispatch__photo-caption--with-action { padding-inline-end: 7rem; }');
     expect(css).toContain('.admin-dispatch__photo-fallback { display: flex;');
-    expect(css).toContain('.admin-dispatch__photo-fallback > .admin-dispatch__photo-dispatch { min-height: 44px; height: 44px; }');
+    expect(css).toContain('.admin-dispatch__photo-frame:not(.admin-dispatch__photo-frame--preview) > .admin-dispatch__photo-dispatch,\n  .admin-dispatch__photo-fallback > .admin-dispatch__photo-dispatch { min-height: 44px; height: 44px; }');
     expect(markup).toContain('aria-label="مشاهدهٔ پروفایل ارسال‌کننده"');
     expect(markup).toContain('id="dispatch-action-21" class="admin-dispatch__incident-map"');
     expect(markup).toContain('aria-controls="dispatch-map"');
