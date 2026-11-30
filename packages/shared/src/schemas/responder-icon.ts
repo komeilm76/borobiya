@@ -1,7 +1,8 @@
 import { z } from "zod";
 
-/** A small, stable set of profile illustrations, not arbitrary icon names from a request. */
+/** Vetted category symbols (also accepted by the legacy account-icon contract); never accept raw MDI names. */
 export const responderIconSchema = z.enum([
-  "general", "medical", "fire", "mountain", "water", "transport", "animal"
+  "general", "medical", "fire", "mountain", "water", "transport", "animal",
+  "technical", "heating", "mechanic", "machinery", "ride"
 ]);
 export type ResponderIcon = z.infer<typeof responderIconSchema>;

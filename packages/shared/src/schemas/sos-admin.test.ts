@@ -80,6 +80,10 @@ describe("SOS and admin schemas", () => {
     expect(categoryCreateSchema.parse(input).responderIcon).toBe("medical");
     expect(categoryCreateSchema.safeParse({ ...input, responderIcon: "mdi-arbitrary" }).success).toBe(false);
     expect(categoryUpdateSchema.parse({ responderIcon: "fire" })).toEqual({ responderIcon: "fire" });
+    for (const icon of ["technical", "heating", "mechanic", "machinery", "ride"]) {
+      expect(categoryCreateSchema.safeParse({ ...input, responderIcon: icon }).success).toBe(true);
+      expect(categoryUpdateSchema.safeParse({ responderIcon: icon }).success).toBe(true);
+    }
     expect(categoryUpdateSchema.safeParse({ responderIcon: "mdi-arbitrary" }).success).toBe(false);
     const category = { ...input, id: id1, description: null, members: [], createdAt: "2026-10-23T12:00:00.000Z" };
     expect(categorySchema.safeParse(category).success).toBe(true);

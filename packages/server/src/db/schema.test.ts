@@ -357,6 +357,13 @@ describe("categories and incident catalog (T3.1.1)", () => {
     const migration = readFileSync(new URL("../../drizzle/0025_amazing_zeigeist.sql", import.meta.url), "utf8");
     expect(migration).toContain('ALTER TABLE "categories" ADD COLUMN "responder_icon" varchar(16) DEFAULT \'general\' NOT NULL');
     expect(migration).toContain('categories_responder_icon_check');
+    const expansion = readFileSync(new URL("../../drizzle/0026_nifty_sebastian_shaw.sql", import.meta.url), "utf8");
+    for (const value of ["technical", "heating", "mechanic", "machinery", "ride"]) {
+      expect(expansion).toContain(`'${value}'`);
+    }
+    expect(expansion).toContain('DROP CONSTRAINT "categories_responder_icon_check"');
+    expect(expansion).toContain('DROP CONSTRAINT "users_responder_icon_check"');
+    expect(expansion).not.toMatch(/DROP (TABLE|COLUMN)/);
     expect(config.indexes).toHaveLength(0);
     expect(config.foreignKeys).toHaveLength(0);
   });

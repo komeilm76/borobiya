@@ -39,7 +39,7 @@
 
 ## 1. Introduction & Goals
 
-**Borobiya** is a location-sharing and emergency rescue system. Users can:
+**Borobiya** is a location-sharing and emergency rescue system. The category symbol picker also covers technical services and passenger transport; this does **not** make SOS a generic service or ride-booking workflow. See [multi-domain dispatch scope and roadmap](docs/MULTI_DOMAIN_DISPATCH.md) before extending the application to those domains. Users can:
 - Share their live location with other members continuously or for a limited time.
 - Share location history for a specific time range (e.g., last 7 days).
 - Perform professional routing with multi-destination support for Car / Bicycle / Walking.

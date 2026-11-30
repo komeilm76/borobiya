@@ -169,14 +169,14 @@ describe("admin category routes", () => {
     const app = await buildApp(stores);
     const token = await adminToken();
     const created = await app.inject({ method: "POST", url: "/_admin/categories", headers: headers(token),
-      payload: { name: "Water", incidentTypeIds: [], responderIcon: "water" } });
+      payload: { name: "Heating", incidentTypeIds: [], responderIcon: "heating" } });
     expect(created.statusCode).toBe(201);
-    expect(stores.createCategory.mock.calls.at(-1)?.[0]).toMatchObject({ responderIcon: "water" });
+    expect(stores.createCategory.mock.calls.at(-1)?.[0]).toMatchObject({ responderIcon: "heating" });
 
     const edited = await app.inject({ method: "PATCH", url: `/_admin/categories/${categoryId}`, headers: headers(token),
-      payload: { responderIcon: "fire" } });
+      payload: { responderIcon: "ride" } });
     expect(edited.statusCode).toBe(200);
-    expect(stores.updateCategory.mock.calls.at(-1)?.[0]).toMatchObject({ patch: { responderIcon: "fire" } });
+    expect(stores.updateCategory.mock.calls.at(-1)?.[0]).toMatchObject({ patch: { responderIcon: "ride" } });
     for (const [method, url, payload] of [
       ["POST", "/_admin/categories", { name: "Bad", incidentTypeIds: [], responderIcon: "mdi-anything" }],
       ["PATCH", `/_admin/categories/${categoryId}`, { responderIcon: "mdi-anything" }]

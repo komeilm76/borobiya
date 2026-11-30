@@ -1,0 +1,4 @@
+ALTER TABLE "categories" DROP CONSTRAINT "categories_responder_icon_check";--> statement-breakpoint
+ALTER TABLE "users" DROP CONSTRAINT "users_responder_icon_check";--> statement-breakpoint
+ALTER TABLE "categories" ADD CONSTRAINT "categories_responder_icon_check" CHECK ("responder_icon" IN ('general', 'medical', 'fire', 'mountain', 'water', 'transport', 'animal', 'technical', 'heating', 'mechanic', 'machinery', 'ride'));--> statement-breakpoint
+ALTER TABLE "users" ADD CONSTRAINT "users_responder_icon_check" CHECK ("responder_icon" IN ('general', 'medical', 'fire', 'mountain', 'water', 'transport', 'animal', 'technical', 'heating', 'mechanic', 'machinery', 'ride'));

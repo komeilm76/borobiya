@@ -483,7 +483,7 @@ describe("T3.3.1 + T3.3.3 nearest qualified responder SQL & GET /_admin/sos/requ
     }
 
     await pg.query(`UPDATE "users" SET "responder_icon" = 'animal' WHERE "username" = 'medic_elite_dual'`);
-    await pg.query(`UPDATE "categories" SET "responder_icon" = 'medical' WHERE "id" = $1`, [CAT_MEDICAL_ALPHA_ID]);
+    await pg.query(`UPDATE "categories" SET "responder_icon" = 'mechanic' WHERE "id" = $1`, [CAT_MEDICAL_ALPHA_ID]);
     await pg.query(`UPDATE "categories" SET "responder_icon" = 'fire' WHERE "id" = $1`, [CAT_MEDICAL_BETA_ID]);
     const res = await app.inject({
       method: "GET",
@@ -500,7 +500,7 @@ describe("T3.3.1 + T3.3.3 nearest qualified responder SQL & GET /_admin/sos/requ
 
     // 1. Tie at ~400m broken strictly by avgRating DESC, with dual matching categories deduplicated & joined cleanly:
     expect(responders[0]?.username).toBe("medic_elite_dual");
-    expect(responders[0]?.responderIcon).toBe("medical");
+    expect(responders[0]?.responderIcon).toBe("mechanic");
     expect(responders[0]?.avgRating).toBe(4.9);
     expect(responders[0]?.categoryName).toBe("امداد شهری، تیم واکنش سریع");
     expect(responders[0]?.lastActiveAt).toBe("2026-10-23T13:30:00.000Z");
@@ -513,7 +513,7 @@ describe("T3.3.1 + T3.3.3 nearest qualified responder SQL & GET /_admin/sos/requ
     expect(responders[1]?.username).toBe("medic_rookie");
     expect(responders[1]?.avgRating).toBe(3.4);
     expect(responders[1]?.categoryName).toBe("امداد شهری");
-    expect(responders[1]?.responderIcon).toBe("medical");
+    expect(responders[1]?.responderIcon).toBe("mechanic");
     expect(responders[1]?.lastActiveAt).toBe("2026-10-21T09:15:00.000Z");
 
     // 2. Remaining 8 slots ordered strictly nearest-first up to ring_08 (rings 09 & 10 excluded by LIMIT 10):

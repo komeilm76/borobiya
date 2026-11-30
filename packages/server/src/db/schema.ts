@@ -65,7 +65,7 @@ export const users = pgTable(
       sql`char_length("username") BETWEEN 3 AND 30 AND "username" ~ '^[a-z0-9_]+$'`
     ),
     check("users_role_check", sql`"role" IN ('user', 'admin')`),
-    check("users_responder_icon_check", sql`"responder_icon" IN ('general', 'medical', 'fire', 'mountain', 'water', 'transport', 'animal')`),
+    check("users_responder_icon_check", sql`"responder_icon" IN ('general', 'medical', 'fire', 'mountain', 'water', 'transport', 'animal', 'technical', 'heating', 'mechanic', 'machinery', 'ride')`),
     check("users_avg_rating_range_check", sql`"avg_rating" IS NULL OR "avg_rating" BETWEEN 0 AND 5`),
     index("idx_users_last_location_gist").using("gist", table.lastLocation),
     index("idx_users_username_trgm").using("gin", sql`${table.username} gin_trgm_ops`)
@@ -336,7 +336,7 @@ export const categories = pgTable("categories", {
   responderIcon: varchar("responder_icon", { length: 16 }).$type<ResponderIcon>().notNull().default("general"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
 }, (table) => [
-  check("categories_responder_icon_check", sql`"responder_icon" IN ('general', 'medical', 'fire', 'mountain', 'water', 'transport', 'animal')`)
+  check("categories_responder_icon_check", sql`"responder_icon" IN ('general', 'medical', 'fire', 'mountain', 'water', 'transport', 'animal', 'technical', 'heating', 'mechanic', 'machinery', 'ride')`)
 ]);
 
 /**
