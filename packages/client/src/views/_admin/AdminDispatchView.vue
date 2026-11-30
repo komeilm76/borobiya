@@ -325,7 +325,7 @@
                   <span :id="`dispatch-chip-06-${responder.userId}`" class="dispatch-responder-row__badge dispatch-responder-row__distance"
                     :class="{ 'dispatch-responder-row__distance--unknown': responder.distance === null }"
                     :title="responder.distance === null ? 'فاصله و موقعیت تأیید نشده' : 'فاصله تا آخرین موقعیت ثبت‌شده، نه زمان رسیدن'">
-                    <v-icon :icon="responder.distance === null ? 'mdi-map-marker-question-outline' : 'mdi-map-marker-outline'" size="20" aria-hidden="true" />
+                    <v-icon :icon="responder.distance === null ? 'mdi-map-marker-question-outline' : 'mdi-map-marker-distance'" size="20" aria-hidden="true" />
                     <span>{{ responder.distance === null ? 'فاصله نامشخص' : formatDistance(responder.distance) }}</span>
                   </span>
                 </span>
@@ -2968,19 +2968,10 @@ onBeforeUnmount(() => {
   background: color-mix(in srgb, var(--bb-color-primary) 20%, var(--bb-color-surface));
   box-shadow: 0 4px 14px color-mix(in srgb, var(--bb-color-primary) 16%, transparent);
 }
-/* The selected surface is more saturated than an ordinary card. Keep the
-   identity prominent and the facts secondary without losing text contrast. */
-#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name {
-  color: color-mix(in srgb, var(--bb-color-primary) 70%, var(--bb-color-text));
-}
-#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__meta {
-  color: color-mix(in srgb, var(--bb-color-text) 50%, var(--bb-color-muted));
-}
+/* Use the same neutral text hierarchy in either selection state. The border,
+   surface and white pills carry selection; teal remains an icon accent. */
+#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name { font-weight: 800; }
 #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__badge { background: var(--bb-color-surface); }
-/* Primary text on a 20% primary surface lacks contrast in dark mode. */
-:global(:root.dark #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name) {
-  color: var(--bb-color-text);
-}
 #dispatch-sidebar .dispatch-responder-row__select {
   display: flex; align-items: center; gap: .75rem; flex: 1 1 auto;
   /* The card supplies the inset for both this button and the map tile. */
@@ -2999,16 +2990,17 @@ onBeforeUnmount(() => {
   display: flex; align-items: center; gap: .35rem; min-width: 0; min-height: 30px;
   padding: .25rem .45rem; border-radius: 999px;
   background: color-mix(in srgb, var(--bb-color-primary) 8%, var(--bb-color-surface));
-  color: var(--bb-color-primary); font-size: .8rem; font-weight: 700; line-height: 1.25;
+  color: var(--bb-color-text); font-size: var(--dispatch-badge-font-size, .8rem); font-weight: 700; line-height: 1.25;
 }
-#dispatch-sidebar .dispatch-responder-row__badge :deep(.v-icon) { flex: none; }
+#dispatch-sidebar .dispatch-responder-row__badge :deep(.v-icon) { flex: none; color: var(--bb-color-primary); }
 #dispatch-sidebar .dispatch-responder-row__badge > span {
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-#dispatch-sidebar .dispatch-responder-row__specialty { color: var(--bb-color-text); }
-#dispatch-sidebar .dispatch-responder-row__specialty :deep(.v-icon) { color: var(--bb-color-primary); }
+#dispatch-sidebar .dispatch-responder-row__distance { --dispatch-badge-font-size: .75rem; }
 #dispatch-sidebar .dispatch-responder-row__specialty--missing,
 #dispatch-sidebar .dispatch-responder-row__distance--unknown { color: var(--bb-color-error); }
+#dispatch-sidebar .dispatch-responder-row__specialty--missing :deep(.v-icon),
+#dispatch-sidebar .dispatch-responder-row__distance--unknown :deep(.v-icon) { color: var(--bb-color-error); }
 #dispatch-sidebar .dispatch-responder-row__profile {
   display: grid; gap: .4rem; flex: 1 1 auto; min-width: 0; align-content: center;
 }
@@ -3022,7 +3014,8 @@ onBeforeUnmount(() => {
 }
 #dispatch-sidebar .dispatch-responder-row__meta {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .2rem .4rem;
-  min-width: 0; color: var(--bb-color-muted); font-size: .8rem; line-height: 1.3;
+  min-width: 0; color: color-mix(in srgb, var(--bb-color-text) 50%, var(--bb-color-muted));
+  font-size: .75rem; line-height: 1.3;
 }
 #dispatch-sidebar .dispatch-responder-row__meta > span:not(.dispatch-responder-row__separator) {
   display: inline-flex; align-items: center; flex-direction: row-reverse;
@@ -3468,7 +3461,7 @@ onBeforeUnmount(() => {
     min-height: 52px; padding: 0;
   }
   #dispatch-sidebar .dispatch-responder-row__badges { grid-column: 1; grid-row: 1; gap: .2rem; }
-  #dispatch-sidebar .dispatch-responder-row__badge { min-height: 24px; padding: .1rem .3rem; gap: .15rem; font-size: .8rem; }
+  #dispatch-sidebar .dispatch-responder-row__badge { min-height: 24px; padding: .1rem .3rem; gap: .15rem; font-size: var(--dispatch-badge-font-size, .8rem); }
   #dispatch-sidebar .dispatch-responder-row__badge :deep(.v-icon) { font-size: 1rem !important; }
   #dispatch-sidebar .dispatch-responder-row__map { width: 44px; min-width: 44px; min-height: 44px; }
   #dispatch-sidebar .dispatch-responder-row__map :deep(.v-icon) { font-size: 1.55rem; }
@@ -3485,7 +3478,7 @@ onBeforeUnmount(() => {
     /* The values fit to the map-side of the pills. Pull them beneath the name
        rather than leaving a whole two-pill stack between name and details. */
     margin-block-start: -1.25rem;
-    flex-wrap: nowrap; gap: .2rem; width: 100%; white-space: nowrap; font-size: .8rem;
+    flex-wrap: nowrap; gap: .2rem; width: 100%; white-space: nowrap;
   }
   #dispatch-sidebar .dispatch-responder-row__meta :deep(.v-icon) { font-size: .9rem !important; }
   #dispatch-sidebar .dispatch-responder-row__separator { height: .9rem; margin-inline: .05rem; }
@@ -3499,10 +3492,10 @@ onBeforeUnmount(() => {
 @media (forced-colors: active) {
   #dispatch-sidebar .dispatch-responder-row { border-color: CanvasText; }
   #dispatch-sidebar .dispatch-responder-row--selected { border-color: Highlight; outline: 2px solid Highlight; outline-offset: -2px; }
-  #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name,
-  :global(:root.dark #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name) { color: Highlight; }
+  #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name { color: ButtonText; }
   #dispatch-sidebar .dispatch-responder-row__badge,
   #dispatch-sidebar .dispatch-responder-row__map { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; }
+  #dispatch-sidebar .dispatch-responder-row__badge :deep(.v-icon) { color: ButtonText; }
   #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__badge { background: ButtonFace; }
   #dispatch-sidebar .dispatch-responder-row__map:focus-visible { outline-color: Highlight; }
 }

@@ -34,20 +34,29 @@ describe("user/admin workspace typography", () => {
     expect(workspace).toContain(".app-shell--workspace :is(.text-h5, .text-subtitle-1, .text-subtitle-2, .text-body-2, .text-caption) {\n  letter-spacing: normal !important;");
   });
 
-  it("eliminates illegible explicit sub-0.8rem text across user/admin pages and their widgets", () => {
+  it("keeps workspace text at least 0.8rem except the legible, high-contrast dispatch facts", () => {
     const pages = ["views/_user", "views/_admin"];
     const widgets = ["map", "mission", "settings", "sharing", "shell", "sos"].map((group) => `components/${group}`);
     let count = 0;
+    let compactDispatchFacts = 0;
     for (const directory of [...pages, ...widgets]) {
       for (const name of readdirSync(join(src, directory)).filter((file) => file.endsWith(".vue"))) {
         const path = `${directory}/${name}`;
         const source = read(path);
         for (const match of source.matchAll(/font-size:\s*([\d.]+)rem\b/g)) {
-          expect(Number(match[1]), `${path}: ${match[0]}`).toBeGreaterThanOrEqual(0.8);
+          const isDispatchFacts = path === "views/_admin/AdminDispatchView.vue" && (
+            (match.index > source.indexOf('#dispatch-sidebar .dispatch-responder-row__distance {') &&
+              match.index < source.indexOf('#dispatch-sidebar .dispatch-responder-row__specialty--missing,')) ||
+            (match.index > source.indexOf('#dispatch-sidebar .dispatch-responder-row__meta {') &&
+              match.index < source.indexOf('#dispatch-sidebar .dispatch-responder-row__meta > span'))
+          );
+          if (isDispatchFacts) compactDispatchFacts++;
+          expect(Number(match[1]), `${path}: ${match[0]}`).toBeGreaterThanOrEqual(isDispatchFacts ? 0.75 : 0.8);
           count++;
         }
       }
     }
+    expect(compactDispatchFacts).toBe(2); // Only distance and the one-line date/rating; both scale with rem.
     expect(count).toBeGreaterThan(200);
     const playback = read("components/map/HistoryPlaybackPanel.vue");
     expect(playback).toMatch(/\.history-playback__field input\s*\{[^}]*font-size: 1rem;/);

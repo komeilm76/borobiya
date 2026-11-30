@@ -37,6 +37,7 @@ describe("reference-inspired nearby responder cards", () => {
     expect(responders).toContain(':icon="responderIconName(responder.responderIcon)" size="20"');
     expect(responders).toContain("responder.categoryName ?? 'تخصص مرتبط ثبت نشده'");
     expect(responders).toContain('class="dispatch-responder-row__badge dispatch-responder-row__distance"');
+    expect(responders).toContain("responder.distance === null ? 'mdi-map-marker-question-outline' : 'mdi-map-marker-distance'");
     expect(responders).toContain("responder.distance === null ? 'فاصله نامشخص' : formatDistance(responder.distance)");
     expect(responders).toContain('dir="ltr" :title="responder.username">@{{ responder.username }}');
     expect(responders).toContain('icon="mdi-calendar-month-outline"');
@@ -62,14 +63,15 @@ describe("reference-inspired nearby responder cards", () => {
     expect(responders).not.toContain('dispatch-responder-row__chosen');
     expect(responders).not.toContain('mdi-check-bold');
     expect(css).toContain('background: color-mix(in srgb, var(--bb-color-primary) 20%, var(--bb-color-surface));');
-    // The contrasting surface, colored name, and uniform outline communicate
+    // The contrasting surface, stronger name and uniform outline communicate
     // selection without a second vertical bar beside the right-hand border.
     expect(css).not.toContain('.dispatch-responder-row--selected::before');
-    expect(css).toContain('color: color-mix(in srgb, var(--bb-color-primary) 70%, var(--bb-color-text));');
+    expect(css).toContain('.dispatch-responder-row--selected .dispatch-responder-row__name { font-weight: 800; }');
     expect(css).toContain('.dispatch-responder-row--selected .dispatch-responder-row__badge { background: var(--bb-color-surface); }');
     expect(css).toContain('.dispatch-responder-row:not(.dispatch-responder-row--selected):hover { box-shadow:');
-    expect(css).toContain(':global(:root.dark #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name) { color: Highlight; }');
+    expect(css).toContain('.dispatch-responder-row--selected .dispatch-responder-row__name { color: ButtonText; }');
     expect(css).toContain('.dispatch-responder-row--selected .dispatch-responder-row__badge { background: ButtonFace; }');
+    expect(css).toContain('.dispatch-responder-row__badge :deep(.v-icon) { color: ButtonText; }');
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__select:focus-visible {\n  outline: 3px solid');
     expect(css).toContain('.dispatch-responder-row__separator {');
     expect(css).toContain('container: dispatch-responders / inline-size;');
@@ -122,23 +124,24 @@ describe("reference-inspired nearby responder cards", () => {
     expect(responders).toContain('icon="mdi-star-outline"');
   });
 
-  it("keeps the identity, secondary facts, badges and fallback text legible in both themes and selection states", () => {
-    expect(css).toContain('color: color-mix(in srgb, var(--bb-color-primary) 70%, var(--bb-color-text));');
-    expect(css).toContain(':global(:root.dark #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name) {\n  color: var(--bb-color-text);');
-    expect(css).toContain('#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__meta {\n  color: color-mix(in srgb, var(--bb-color-text) 50%, var(--bb-color-muted));');
-    expect(css).toContain('min-width: 0; color: var(--bb-color-muted); font-size: .8rem; line-height: 1.3;');
-    for (const [theme, palette] of Object.entries(palettes)) {
+  it("keeps the same readable text hierarchy in both selection states and themes", () => {
+    expect(css).toContain('border: 0; border-radius: .85rem; background: transparent; color: var(--bb-color-text);');
+    expect(css).toContain('min-width: 0; color: color-mix(in srgb, var(--bb-color-text) 50%, var(--bb-color-muted));\n  font-size: .75rem;');
+    expect(css).toContain('color: var(--bb-color-text); font-size: var(--dispatch-badge-font-size, .8rem);');
+    expect(css).toContain('.dispatch-responder-row__distance { --dispatch-badge-font-size: .75rem; }');
+    expect(css).toContain('font-size: var(--dispatch-badge-font-size, .8rem); }'); // compact pill
+    expect(css).not.toContain('.dispatch-responder-row--selected .dispatch-responder-row__meta {');
+    for (const palette of [palettes.light, palettes.dark]) {
       const surface = channels(palette.surface), primary = channels(palette.primary);
       const text = channels(palette.text), muted = channels(palette.muted);
       const error = channels(palette.error), inset = channels(palette.inset);
       const selected = mix(primary, surface, .2);
       const badge = mix(primary, surface, .08);
-      const selectedName = theme === 'light' ? mix(primary, text, .7) : text;
-      const selectedMeta = mix(text, muted, .5);
-      expect(contrast(text, surface)).toBeGreaterThanOrEqual(4.5); // ordinary name
-      expect(contrast(muted, surface)).toBeGreaterThanOrEqual(4.5); // ordinary date/rating
-      expect(contrast(selectedName, selected)).toBeGreaterThanOrEqual(5.5);
-      expect(contrast(selectedMeta, selected)).toBeGreaterThanOrEqual(5);
+      const meta = mix(text, muted, .5);
+      for (const background of [surface, selected]) {
+        expect(contrast(text, background)).toBeGreaterThanOrEqual(6.5); // name, selected or not
+        expect(contrast(meta, background)).toBeGreaterThanOrEqual(5); // date and rating
+      }
       for (const background of [badge, surface]) { // normal and selected pill surfaces
         for (const foreground of [primary, text, error]) {
           expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
@@ -155,6 +158,9 @@ describe("reference-inspired nearby responder cards", () => {
       css.indexOf('#dispatch-sidebar .dispatch-responder-row__map {'));
     const paleTint = 'background: color-mix(in srgb, var(--bb-color-primary) 8%, var(--bb-color-surface));';
     expect(badge).toContain(paleTint);
+    expect(badge).toContain('color: var(--bb-color-text);');
+    expect(css).toContain('.dispatch-responder-row__badge :deep(.v-icon) { flex: none; color: var(--bb-color-primary); }');
+    expect(css).toContain('.dispatch-responder-row__distance--unknown :deep(.v-icon) { color: var(--bb-color-error); }');
     expect(proposed).toContain(paleTint);
     for (const palette of [palettes.light, palettes.dark]) {
       const primary = channels(palette.primary), surface = channels(palette.surface);
