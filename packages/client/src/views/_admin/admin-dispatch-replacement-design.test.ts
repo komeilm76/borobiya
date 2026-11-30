@@ -89,11 +89,18 @@ describe("compact, consistent admin SOS notifications", () => {
     const dismiss = dispatch.slice(dispatch.indexOf('function dismissReplacementAlert(): void {'),
       dispatch.indexOf('function quickRedispatch('));
     expect(dismiss).toContain('adminSos.dismissUrgentReplacement();');
-    expect(dismiss).toContain('if (!compactDispatch.value) return;');
-    expect(dismiss).toContain('void nextTick(() => {');
-    expect(dismiss).toContain('adminSos.selectedRequest ? "dispatch-responders" :');
-    expect(dismiss).toContain('adminSos.selectedId ? "dispatch-action-30" : "dispatch-queue"');
-    expect(dismiss).toContain('document.getElementById(targetId)?.focus({ preventScroll: true });');
+    expect(dismiss).toContain('focusMobileDispatchStep();');
+    const handoff = dispatch.slice(dispatch.indexOf('function focusMobileDispatchStep(): void {'),
+      dispatch.indexOf('function dismissReplacementAlert(): void {'));
+    expect(handoff).toContain('if (!compactDispatch.value) return;');
+    expect(handoff).toContain('void nextTick(() => {');
+    expect(handoff).toContain('mobileDispatchStepTarget(Boolean(adminSos.selectedId), Boolean(adminSos.selectedRequest), incidentExpanded.value)');
+    expect(handoff).toContain('document.getElementById(targetId)?.focus({ preventScroll: true });');
+    const quick = dispatch.slice(dispatch.indexOf('function quickRedispatch(requestId: string): void {'),
+      dispatch.indexOf('function selectReplacementRequest('));
+    expect(quick).toContain('selectReplacementRequest(requestId);');
+    expect(quick).toContain('focusMobileDispatchStep();');
+    expect(quick).toContain('void adminSos.redispatchNearest(requestId);');
   });
 
   it("shows replacement feedback above the scrollport at its content height on desktop and mobile", () => {

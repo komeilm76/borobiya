@@ -277,7 +277,8 @@
           <div v-if="hiddenSelectedResponderIds.length" class="admin-dispatch__hidden-selections" aria-label="انتخاب‌های خارج از فهرست کنونی">
             <span>انتخاب‌های دیگر:</span>
             <v-chip :id="`dispatch-chip-04-${id}`" v-for="id in hiddenSelectedResponderIds" :key="id" closable size="small" color="primary"
-              variant="tonal" @click:close="adminSos.toggleResponderSelection(id)">
+              variant="tonal" :close-label="`لغو انتخاب ${adminSos.selectedResponderNames[id] ?? id}`"
+              @click:close="removeHiddenResponderSelection(id)">
               @{{ adminSos.selectedResponderNames[id] ?? id }}
             </v-chip>
           </div>
@@ -819,6 +820,7 @@ import { useThemeStore } from "@/stores/theme";
 import AdminUserProfileDialog from "./AdminUserProfileDialog.vue";
 import { dispatchDraggedHeight, dispatchSheetBounds, dispatchSheetShouldExpand } from "@/admin/dispatch-sheet-gesture";
 import { dispatchMapPanelState } from "@/admin/dispatch-map-panel-state";
+import { mobileDispatchStepTarget, nextHiddenResponderFocusId } from "@/admin/dispatch-mobile-focus";
 
 const sosSeverityKey = [
   { severity: "high", label: "فوری" },
@@ -1325,6 +1327,24 @@ const selectedDispatchWarnings = computed(() => adminSos.selectedResponderIds
   .filter((id) => !!adminSos.selectedResponderWarnings[id])
   .map((id) => ({ id, username: adminSos.selectedResponderNames[id] ?? id,
     warning: adminSos.selectedResponderWarnings[id]! })));
+function removeHiddenResponderSelection(id: string): void {
+  const requestId = adminSos.selectedId;
+  const nextId = nextHiddenResponderFocusId(hiddenSelectedResponderIds.value, id);
+  adminSos.toggleResponderSelection(id);
+  if (!compactDispatch.value) return;
+  // Vuetify removes the chip's close button as soon as it is activated.
+  // Keep focus in the remaining chip list or on the worklist when it empties.
+  void nextTick(() => {
+    if (!compactDispatch.value || adminSos.selectedId !== requestId) return;
+    const nextClose = nextId && hiddenSelectedResponderIds.value.includes(nextId)
+      ? document.getElementById(`dispatch-chip-04-${nextId}`)?.querySelector<HTMLButtonElement>(".v-chip__close") : null;
+    if (nextClose) {
+      nextClose.focus({ preventScroll: true });
+      return;
+    }
+    document.getElementById("dispatch-responders")?.focus({ preventScroll: true });
+  });
+}
 watch(() => adminSos.selectedId, () => {
   responderSearchInput.value = "";
   manualDispatchConfirmation.value = false;
@@ -1897,22 +1917,28 @@ function stopPulseLoop(): void {
   pulseAnimationFrame = null;
 }
 
-function dismissReplacementAlert(): void {
-  adminSos.dismissUrgentReplacement();
+function focusMobileDispatchStep(): void {
   if (!compactDispatch.value) return;
-  // The alert (including its focused close button) is removed immediately.
-  // Return focus to the currently available step, not the document body.
   void nextTick(() => {
-    const targetId = adminSos.selectedRequest ? "dispatch-responders" :
-      adminSos.selectedId ? "dispatch-action-30" : "dispatch-queue";
+    if (!compactDispatch.value) return;
+    const targetId = mobileDispatchStepTarget(Boolean(adminSos.selectedId), Boolean(adminSos.selectedRequest), incidentExpanded.value);
     document.getElementById(targetId)?.focus({ preventScroll: true });
   });
+}
+
+function dismissReplacementAlert(): void {
+  adminSos.dismissUrgentReplacement();
+  // The alert (including its focused close button) is removed immediately.
+  focusMobileDispatchStep();
 }
 
 function quickRedispatch(requestId: string): void {
   pendingReplacementReviewId = null;
   if (compactDispatch.value) setSheetExpanded(true);
   selectReplacementRequest(requestId);
+  // A successful send removes the alert; leave focus on the selected worklist
+  // rather than the soon-to-disappear one-click action.
+  focusMobileDispatchStep();
   void adminSos.redispatchNearest(requestId);
 }
 

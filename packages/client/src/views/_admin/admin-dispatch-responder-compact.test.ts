@@ -204,7 +204,18 @@ describe("reference-inspired nearby responder cards", () => {
     expect(css).toContain('#dispatch-sidebar .dispatch-responder-row__map:focus-visible {\n  outline: 3px solid');
     expect(markup).toContain('v-if="hiddenSelectedResponderIds.length"');
     expect(source).toContain('!adminSos.nearestResponders.some((responder) => responder.userId === id)');
-    expect(markup).toContain('@click:close="adminSos.toggleResponderSelection(id)"');
+    expect(markup).toContain('@click:close="removeHiddenResponderSelection(id)"');
+    expect(markup).toContain(':close-label="`لغو انتخاب ${adminSos.selectedResponderNames[id] ?? id}`"');
+    const remove = source.slice(source.indexOf('function removeHiddenResponderSelection(id: string): void {'),
+      source.indexOf('watch(() => adminSos.selectedId, () => {'));
+    expect(remove).toContain('nextHiddenResponderFocusId(hiddenSelectedResponderIds.value, id)');
+    expect(remove).toContain('adminSos.toggleResponderSelection(id);');
+    expect(remove).toContain('if (!compactDispatch.value || adminSos.selectedId !== requestId) return;');
+    expect(remove).toContain('if (!compactDispatch.value) return;');
+    expect(remove).toContain('hiddenSelectedResponderIds.value.includes(nextId)');
+    expect(remove).toContain('querySelector<HTMLButtonElement>(".v-chip__close")');
+    expect(remove).toContain('nextClose.focus({ preventScroll: true });\n      return;');
+    expect(remove).toContain('document.getElementById("dispatch-responders")?.focus({ preventScroll: true });');
     expect(compileTemplate({ filename: "AdminDispatchView.vue", id: "reference-responders", source: markup }).errors).toEqual([]);
     expect(compileStyle({ filename: "AdminDispatchView.vue", id: "reference-responders", scoped: true, source: css }).errors).toEqual([]);
   });
