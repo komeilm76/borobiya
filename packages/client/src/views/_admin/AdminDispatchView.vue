@@ -2339,10 +2339,10 @@ onBeforeUnmount(() => {
 .admin-dispatch__location-details summary .v-icon { margin-inline-start: auto; transition: transform .2s; }
 .admin-dispatch__location-details[open] summary .v-icon { transform: rotate(180deg); }
 .admin-dispatch__location-details .admin-dispatch__facts { padding-bottom: .35rem; }
-/* Evidence is never cropped or covered by a gradient: an image may contain
-   information right at its edges. One quiet media frame, a separate action. */
+/* Keep the evidence image uncropped in one frame. The translucent action label
+   floats over its bottom edge rather than adding another row beneath it. */
 .admin-dispatch__photo { min-width: 0; margin: .35rem .7rem; }
-.admin-dispatch__photo-open { display: flex; flex-direction: column; width: 100%; min-height: 44px;
+.admin-dispatch__photo-open { position: relative; display: block; width: 100%; min-height: 44px;
   padding: 0; overflow: hidden; border: 0;
   background: var(--bb-color-inset); border-radius: .85rem; cursor: zoom-in;
   box-shadow: 0px 2px 10px -8px color-mix(in srgb, var(--bb-color-primary) 40%, transparent);
@@ -2351,12 +2351,13 @@ onBeforeUnmount(() => {
   box-shadow: inset 0px 1px 5px -3px rgba(0, 0, 0, .48);
 }
 .admin-dispatch__photo-open:disabled { opacity: .65; cursor: progress; }
-.admin-dispatch__photo-preview { display: grid; place-items: center; width: 100%;
+.admin-dispatch__photo-preview { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; width: 100%;
   height: clamp(9rem, 23vh, 14rem); overflow: hidden; background: rgba(var(--v-theme-on-surface), .045); }
 .admin-dispatch__photo-image { display: block; width: 100%; height: 100%; object-fit: contain; }
-.admin-dispatch__photo-caption { display: flex; align-items: center; justify-content: space-between;
-  width: 100%; min-height: 44px; padding: .4rem .7rem; color: var(--bb-color-primary);
-  background: rgba(var(--v-theme-surface), .82); font-size: .8rem; font-weight: 800; }
+.admin-dispatch__photo-caption { position: absolute; inset-inline: 0; bottom: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 44px; padding: .4rem .7rem; color: var(--bb-color-primary);
+  background: rgba(var(--v-theme-surface), .68); font-size: .8rem; font-weight: 800; }
 .admin-dispatch__photo-caption > span { display: inline-flex; align-items: center; gap: .35rem; }
 .admin-dispatch__photo-state { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem;
   min-height: 58px; padding: .6rem .75rem; border-radius: .75rem;

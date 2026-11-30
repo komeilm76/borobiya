@@ -8,7 +8,7 @@ const markup = template!.content;
 const css = styles[0]!.content;
 
 describe("dispatch worklists and incident evidence", () => {
-  it("keeps the entire incident image visible, with a separate, usable full-size action", () => {
+  it("keeps the incident image uncropped, with a full-size action over its bottom edge", () => {
     const photo = markup.slice(markup.indexOf('<section v-if="adminSos.selectedRequest.photoUrl" class="admin-dispatch__photo"'),
       markup.indexOf('</section>', markup.indexOf('<section v-if="adminSos.selectedRequest.photoUrl" class="admin-dispatch__photo"')));
     expect(photo).toContain('class="admin-dispatch__photo" aria-label="تصویر پیوست حادثه"');
@@ -24,16 +24,19 @@ describe("dispatch worklists and incident evidence", () => {
     expect(photo).toContain('@click="photoRetryNonce++"');
     expect(css).toContain('object-fit: contain;');
     expect(css).not.toContain('object-fit: cover; }\n.admin-dispatch__photo-dialog');
-    expect(css).toContain('.admin-dispatch__photo-preview { display: grid; place-items: center;');
+    expect(css).toContain('.admin-dispatch__photo-preview { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center;');
     const photoButton = css.slice(css.indexOf('.admin-dispatch__photo-open {'), css.indexOf('.admin-dispatch__photo-open:disabled {'));
+    expect(photoButton).toContain('position: relative; display: block; width: 100%; min-height: 44px;');
     expect(photoButton).toContain('padding: 0; overflow: hidden; border: 0;');
     expect(photoButton).toContain('box-shadow: 0px 2px 10px -8px color-mix(in srgb, var(--bb-color-primary) 40%, transparent);');
     expect(photoButton).toContain(':global(:root.dark .admin-dispatch__photo-open) {\n  box-shadow: inset 0px 1px 5px -3px rgba(0, 0, 0, .48);');
     expect(photoButton).not.toContain('border-color:');
     expect(photoButton).not.toContain('.admin-dispatch__photo-open:hover {');
     expect(css).toContain('.admin-dispatch__photo-open:focus-visible,'); // Keyboard focus still has a visible outline.
-    expect(css).toContain('.admin-dispatch__photo-caption { display: flex; align-items: center; justify-content: space-between;');
-    expect(css).toContain('background: rgba(var(--v-theme-surface), .82); font-size: .8rem;');
+    expect(css).toContain('.admin-dispatch__photo-caption { position: absolute; inset-inline: 0; bottom: 0;');
+    expect(css).toContain('display: flex; align-items: center; justify-content: space-between;');
+    expect(css).toContain('min-height: 44px; padding: .4rem .7rem; color: var(--bb-color-primary);');
+    expect(css).toContain('background: rgba(var(--v-theme-surface), .68); font-size: .8rem;');
     expect(css).not.toContain('.admin-dispatch__photo-heading {');
     expect(css).not.toContain('linear-gradient(transparent, rgba(0, 0, 0, .75))');
     expect(markup).toContain('class="admin-dispatch__photo-dialog-heading"');
