@@ -1073,6 +1073,8 @@ describe("useAdminSosStore (T3.2.5)", () => {
     const store = useAdminSosStore();
     await vi.waitFor(() => expect(store.requests).toEqual([first]));
     await vi.waitFor(() => expect(openSocket).toHaveBeenCalledOnce());
+    store.setFilterStatus("dispatched");
+    expect(store.filterStatus).toBe("dispatched");
 
     // A fresh login can replace a session without an intervening unauthenticated render.
     auth.accessToken = "admin-two-token";
@@ -1080,6 +1082,8 @@ describe("useAdminSosStore (T3.2.5)", () => {
     await vi.waitFor(() => expect(listRequests).toHaveBeenCalledWith("admin-two-token", expect.anything()));
     expect(store.requests).toEqual([]);
     expect(store.selectedId).toBeNull();
+    expect(store.filterStatus).toBe("pending");
+    expect(listRequests).toHaveBeenCalledWith("admin-two-token", expect.objectContaining({ status: undefined }));
     expect(close).toHaveBeenCalled();
     await vi.waitFor(() => expect(openSocket).toHaveBeenCalledWith("admin-two-token"));
   });
@@ -1109,6 +1113,26 @@ describe("useAdminSosStore (T3.2.5)", () => {
     expect(await dispatch).toBe(false);
     expect(store.requests).toEqual([]);
     expect(store.dispatchFeedback).toBeNull();
+    expect(store.dispatchSubmitting).toBe(false);
+  });
+
+  it("never sends a dispatch for a closed SOS even when stale selections remain", async () => {
+    const closed = makeSosRecord({ status: "cancelled_by_requester" });
+    const dispatchResponders = vi.fn(async () => ({ proposals: [] }));
+    configureAdminSosRuntimeForTests({ openSocket: fakeSocketOpener(),
+      listRequests: async () => ({ items: [closed], total: 1 }),
+      getNearestResponders: async () => ({ responders: [] }), dispatchResponders });
+    const auth = useAuthStore();
+    auth.accessToken = "admin-jwt";
+    auth.user = { id: "admin-1", username: "admin", role: "admin", mustCompleteSecurityQuestions: false };
+    const store = useAdminSosStore();
+    await vi.waitFor(() => expect(store.requests).toEqual([closed]));
+    store.selectRequest(closed.id);
+    await nextTick();
+    store.selectedResponderIds = ["44444444-4444-4444-8444-444444444441"];
+    expect(store.canDispatchSelected).toBe(false);
+    expect(await store.dispatchSelectedResponders()).toBe(false);
+    expect(dispatchResponders).not.toHaveBeenCalled();
     expect(store.dispatchSubmitting).toBe(false);
   });
 

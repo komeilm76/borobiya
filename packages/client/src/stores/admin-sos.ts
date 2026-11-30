@@ -359,7 +359,8 @@ export const useAdminSosStore = defineStore("admin-sos", () => {
 
   async function dispatchSelectedResponders(): Promise<boolean> {
     const activeRequest = selectedRequest.value;
-    if (!activeRequest || selectedResponderIds.value.length === 0 || dispatchSubmitting.value) {
+    if (!activeRequest || !isAdminSession.value || !isDispatchableSosStatus(activeRequest.status) ||
+      selectedResponderIds.value.length === 0 || dispatchSubmitting.value) {
       return false;
     }
 
@@ -692,6 +693,9 @@ export const useAdminSosStore = defineStore("admin-sos", () => {
     detachRealtime();
     requests.value = [];
     selectedId.value = null;
+    // Queue filters belong to the login too: a new admin must start on the
+    // urgent pending worklist, not inherit another session's dispatched view.
+    filterStatus.value = "pending";
     latestAlert.value = null;
     errorMessage.value = null;
     loading.value = false;
