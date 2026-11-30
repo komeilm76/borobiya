@@ -27,6 +27,7 @@ const catalogRow: CategoryRecord = {
   name: "Mountain Rescue",
   description: "alpine and cliff",
   incidentTypeIds: [incidentTypeId],
+  responderIcon: "mountain",
   members: [],
   createdAt
 };
@@ -35,6 +36,7 @@ const catalogPayload = {
   name: "Mountain Rescue",
   description: "alpine and cliff",
   incidentTypeIds: [incidentTypeId],
+  responderIcon: "mountain",
   members: [],
   createdAt: "2026-10-22T10:00:00.000Z"
 };
@@ -160,6 +162,31 @@ describe("admin category routes", () => {
       description: null,
       incidentTypeIds: [incidentTypeId]
     });
+  });
+
+  it("accepts category symbols on create and edit, and rejects unsupported symbols", async () => {
+    const stores = makeStores();
+    const app = await buildApp(stores);
+    const token = await adminToken();
+    const created = await app.inject({ method: "POST", url: "/_admin/categories", headers: headers(token),
+      payload: { name: "Water", incidentTypeIds: [], responderIcon: "water" } });
+    expect(created.statusCode).toBe(201);
+    expect(stores.createCategory.mock.calls.at(-1)?.[0]).toMatchObject({ responderIcon: "water" });
+
+    const edited = await app.inject({ method: "PATCH", url: `/_admin/categories/${categoryId}`, headers: headers(token),
+      payload: { responderIcon: "fire" } });
+    expect(edited.statusCode).toBe(200);
+    expect(stores.updateCategory.mock.calls.at(-1)?.[0]).toMatchObject({ patch: { responderIcon: "fire" } });
+    for (const [method, url, payload] of [
+      ["POST", "/_admin/categories", { name: "Bad", incidentTypeIds: [], responderIcon: "mdi-anything" }],
+      ["PATCH", `/_admin/categories/${categoryId}`, { responderIcon: "mdi-anything" }]
+    ] as const) {
+      const rejected = await app.inject({ method, url, headers: headers(token), payload });
+      expect(rejected.statusCode).toBe(400);
+      expect(rejected.json().issues.some((issue: { path: string[] }) => issue.path[0] === "responderIcon")).toBe(true);
+    }
+    expect(stores.createCategory).toHaveBeenCalledTimes(1);
+    expect(stores.updateCategory).toHaveBeenCalledTimes(1);
   });
 
   it("requires `incidentTypeIds` to be present, even as an empty list", async () => {

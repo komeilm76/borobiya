@@ -28,6 +28,7 @@ function categoryPayload(record: CategoryRecord): Category {
     id: record.id,
     name: record.name,
     description: record.description,
+    responderIcon: record.responderIcon,
     incidentTypeIds: record.incidentTypeIds,
     members: record.members,
     createdAt: record.createdAt.toISOString()
@@ -83,6 +84,7 @@ export async function registerAdminCategoryRoutes(
       adminId: identity.userId,
       name: parsed.data.name,
       description: blankToNull(parsed.data.description) ?? null,
+      responderIcon: parsed.data.responderIcon,
       incidentTypeIds: parsed.data.incidentTypeIds
     });
 
@@ -119,6 +121,7 @@ export async function registerAdminCategoryRoutes(
       id: parsedParams.data.id,
       patch: {
         ...(body.name === undefined ? {} : { name: body.name }),
+        ...(body.responderIcon === undefined ? {} : { responderIcon: body.responderIcon }),
         ...(body.description === undefined ? {} : { description: blankToNull(body.description) }),
         ...(body.incidentTypeIds === undefined ? {} : { incidentTypeIds: body.incidentTypeIds })
       }

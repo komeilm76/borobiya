@@ -4,6 +4,7 @@ import {
   cancellationReasonCreateSchema,
   categoryCreateSchema,
   categoryUpdateSchema,
+  categorySchema,
   createAdminUserSchema,
   createUserSchema
 } from "./admin";
@@ -72,6 +73,18 @@ describe("SOS and admin schemas", () => {
     expect(categoryCreateSchema.safeParse({ name: "Medical", incidentTypeIds: [id1, id2] }).success).toBe(true);
     expect(categoryCreateSchema.safeParse({ name: "Medical", incidentTypeIds: [id1, id1] }).success).toBe(false);
     expect(categoryUpdateSchema.safeParse({}).success).toBe(false);
+  });
+
+  it("validates category symbols for writes and requires them on reads", () => {
+    const input = { name: "Medical", incidentTypeIds: [], responderIcon: "medical" };
+    expect(categoryCreateSchema.parse(input).responderIcon).toBe("medical");
+    expect(categoryCreateSchema.safeParse({ ...input, responderIcon: "mdi-arbitrary" }).success).toBe(false);
+    expect(categoryUpdateSchema.parse({ responderIcon: "fire" })).toEqual({ responderIcon: "fire" });
+    expect(categoryUpdateSchema.safeParse({ responderIcon: "mdi-arbitrary" }).success).toBe(false);
+    const category = { ...input, id: id1, description: null, members: [], createdAt: "2026-10-23T12:00:00.000Z" };
+    expect(categorySchema.safeParse(category).success).toBe(true);
+    const { responderIcon: _removed, ...withoutIcon } = category;
+    expect(categorySchema.safeParse(withoutIcon).success).toBe(false);
   });
 
   it("validates cancellation-reason type and key", () => {

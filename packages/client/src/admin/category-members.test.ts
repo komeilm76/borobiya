@@ -4,7 +4,7 @@ import { withConfirmedMembers, withoutConfirmedMember } from "./category-members
 
 const CATEGORY: Category = {
   id: "11111111-1111-4111-8111-111111111111", name: "Mountain team", description: null,
-  incidentTypeIds: [], createdAt: "2026-10-28T00:00:00.000Z",
+  incidentTypeIds: [], responderIcon: "general", createdAt: "2026-10-28T00:00:00.000Z",
   members: [
     { id: "22222222-2222-4222-8222-222222222222", username: "rescue_one" },
     { id: "33333333-3333-4333-8333-333333333333", username: "rescue_two" }

@@ -9,7 +9,8 @@ import {
   type CategoryUpdateInput,
   type IncidentType,
   type IncidentTypeCreateInput,
-  type IncidentTypeUpdateInput
+  type IncidentTypeUpdateInput,
+  type ResponderIcon
 } from "@shared/index";
 import { ApiError } from "../api/http";
 
@@ -33,6 +34,7 @@ export interface IncidentFormDraft {
 }
 
 export interface CategoryFormDraft {
+  responderIcon: ResponderIcon;
   name: string;
   description: string;
   incidentTypeIds: string[];
@@ -46,7 +48,7 @@ export const EMPTY_INCIDENT_DRAFT: IncidentFormDraft = {
   description: ""
 };
 
-export const EMPTY_CATEGORY_DRAFT: CategoryFormDraft = { name: "", description: "", incidentTypeIds: [] };
+export const EMPTY_CATEGORY_DRAFT: CategoryFormDraft = { name: "", description: "", responderIcon: "general", incidentTypeIds: [] };
 
 /** A nullable column shown in a text field: `null` and `""` are the same thing to type into. */
 export function incidentDraftFromType(type: IncidentType): IncidentFormDraft {
@@ -60,7 +62,7 @@ export function incidentDraftFromType(type: IncidentType): IncidentFormDraft {
 }
 
 export function categoryDraftFromCategory(category: Category): CategoryFormDraft {
-  return { name: category.name, description: category.description ?? "", incidentTypeIds: [...category.incidentTypeIds] };
+  return { name: category.name, description: category.description ?? "", responderIcon: category.responderIcon, incidentTypeIds: [...category.incidentTypeIds] };
 }
 
 export type CatalogFieldErrors = Partial<Record<string, string>>;
@@ -114,7 +116,8 @@ const FIELD_LABELS: Record<string, string> = {
   icon: "نماد",
   color: "رنگ",
   description: "توضیح",
-  incidentTypeIds: "نوع رویدادها"
+  incidentTypeIds: "نوع رویدادها",
+  responderIcon: "نماد گروه"
 };
 
 /**
@@ -226,6 +229,7 @@ export function categoryCreateBody(draft: CategoryFormDraft): CreateBodyResult<C
   const parsed = categoryCreateSchema.safeParse({
     name: draft.name.trim(),
     description: draft.description.trim(),
+    responderIcon: draft.responderIcon,
     incidentTypeIds: [...new Set(draft.incidentTypeIds)]
   });
   if (!parsed.success) return { status: "invalid", fieldErrors: fieldErrorsFromZodError(parsed.error) };
@@ -255,6 +259,7 @@ export function categoryPatchBody(
 
   if (name.length > 0 && name !== original.name) fields.name = name;
   if (description !== (original.description ?? "")) fields.description = description;
+  if (draft.responderIcon !== original.responderIcon) fields.responderIcon = draft.responderIcon;
   if (!sameIdSet(draft.incidentTypeIds, original.incidentTypeIds)) fields.incidentTypeIds = [...new Set(draft.incidentTypeIds)];
 
   if (Object.keys(fields).length === 0) return { status: "unchanged" };

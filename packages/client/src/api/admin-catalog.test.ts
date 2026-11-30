@@ -27,6 +27,7 @@ const CATEGORY = {
   name: "River team",
   description: null,
   incidentTypeIds: [INCIDENT.id],
+  responderIcon: "water",
   members: [],
   createdAt: "2026-10-22T09:00:00.000Z"
 };
@@ -122,12 +123,13 @@ describe("category calls", () => {
   it("creates a category with an empty type set, which the route reads as “no types”", async () => {
     const fetchMock = stubFetch(() => jsonResponse({ ...CATEGORY, incidentTypeIds: [] }, 201));
 
-    await expect(createCategory({ name: "River team", incidentTypeIds: [] }, "admin-token")).resolves.toMatchObject({
+    await expect(createCategory({ name: "River team", incidentTypeIds: [], responderIcon: "water" }, "admin-token")).resolves.toMatchObject({
       incidentTypeIds: []
     });
     expect(JSON.parse(String(call(fetchMock)[1].body))).toEqual({
       name: "River team",
-      incidentTypeIds: []
+      incidentTypeIds: [],
+      responderIcon: "water"
     });
   });
 
@@ -135,10 +137,10 @@ describe("category calls", () => {
     const fetchMock = stubFetch(() => jsonResponse(CATEGORY));
     const otherId = "33333333-3333-4333-8333-333333333333";
 
-    await updateCategory(CATEGORY.id, { incidentTypeIds: [otherId] }, "admin-token");
+    await updateCategory(CATEGORY.id, { incidentTypeIds: [otherId], responderIcon: "fire" }, "admin-token");
     const [url, init] = call(fetchMock);
     expect([url, init.method]).toEqual([`/api/_admin/categories/${CATEGORY.id}`, "PATCH"]);
-    expect(JSON.parse(String(init.body))).toEqual({ incidentTypeIds: [otherId] });
+    expect(JSON.parse(String(init.body))).toEqual({ incidentTypeIds: [otherId], responderIcon: "fire" });
   });
 
   it("assigns members to a category and tolerates the empty body the route answers with", async () => {

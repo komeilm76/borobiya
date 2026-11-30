@@ -138,7 +138,8 @@ export type CancellationReason = z.infer<typeof cancellationReasonSchema>;
 export const categoryCreateSchema = z.strictObject({
   name: nonEmptyNameSchema,
   description: z.string().trim().optional(),
-  incidentTypeIds: uniqueIdsSchema
+  incidentTypeIds: uniqueIdsSchema,
+  responderIcon: responderIconSchema.optional()
 });
 export type CategoryCreateInput = z.infer<typeof categoryCreateSchema>;
 
@@ -159,6 +160,7 @@ export const categorySchema = z.strictObject({
   name: nonEmptyNameSchema,
   description: z.string().nullable(),
   incidentTypeIds: uniqueIdsSchema,
+  responderIcon: responderIconSchema,
   members: z.array(categoryMemberSchema).default([]),
   createdAt: timestampSchema
 });

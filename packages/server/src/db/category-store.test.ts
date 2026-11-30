@@ -32,6 +32,7 @@ function categoryRow(overrides: Partial<CategoryRecord> = {}): CategoryRecord {
     id: categoryId,
     name: "Mountain Rescue",
     description: "alpine",
+    responderIcon: "mountain",
     incidentTypeIds: [typeA],
     members: [],
     createdAt: new Date("2026-10-22T10:00:00.000Z"),
@@ -200,9 +201,11 @@ describe("category store", () => {
       adminId,
       name: "Mountain Rescue",
       description: "alpine",
+      responderIcon: "water",
       incidentTypeIds: [typeA, typeB]
     });
 
+    expect(log.inserts[0]?.values).toMatchObject({ responderIcon: "water" });
     expect(transaction, "the set and its audit entry are one unit").toHaveBeenCalledOnce();
     expect(result).toEqual({
       status: "created",
@@ -277,6 +280,18 @@ describe("category store", () => {
         after: { name: "Alpine Response", incidentTypeIds: [typeB] }
       }
     });
+  });
+
+  it("persists a symbol-only edit and records before and after", async () => {
+    const before = categoryRow();
+    const after = { ...before, responderIcon: "fire" as const };
+    const { store, log } = makeStore({ selects: [[before], []], updatedRows: [after] });
+    const result = await store.updateCategory({ adminId, id: categoryId, patch: { responderIcon: "fire" } });
+    expect(result).toMatchObject({ status: "updated", changed: true, record: { responderIcon: "fire" } });
+    expect(log.updates).toEqual([{ table: categories, set: { responderIcon: "fire" } }]);
+    expect(log.audit()[0]?.values).toMatchObject({ meta: {
+      fields: ["responderIcon"], before: { responderIcon: "mountain" }, after: { responderIcon: "fire" }
+    } });
   });
 
   it("answers not_found for an unknown category without reading the pivot", async () => {

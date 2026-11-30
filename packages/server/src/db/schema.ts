@@ -328,13 +328,16 @@ export const incidentTypes = pgTable(
   (table) => [unique("incident_types_slug_unique").on(table.slug)]
 );
 
-/** A responder group. It has no rules of its own beyond a name: membership lives in the pivots below. */
+/** A responder group and the icon used for its incident-matching dispatch suggestions. */
 export const categories = pgTable("categories", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: text("name").notNull(),
   description: text("description"),
+  responderIcon: varchar("responder_icon", { length: 16 }).$type<ResponderIcon>().notNull().default("general"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
-});
+}, (table) => [
+  check("categories_responder_icon_check", sql`"responder_icon" IN ('general', 'medical', 'fire', 'mountain', 'water', 'transport', 'animal')`)
+]);
 
 /**
  * Which incident types a category answers — the set the nearest-responder query (T3.3.1) intersects an

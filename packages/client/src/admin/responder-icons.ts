@@ -1,6 +1,6 @@
 import type { ResponderIcon } from "@shared/index";
 
-/** Only vetted, bundled MDI symbols can become account profile icons. */
+/** Only vetted, bundled MDI symbols can become responder category icons. */
 export const responderIconOptions: readonly { value: ResponderIcon; icon: string; label: string }[] = [
   { value: "general", icon: "mdi-account-heart-outline", label: "امداد عمومی" },
   { value: "medical", icon: "mdi-medical-bag", label: "درمان و پزشکی" },

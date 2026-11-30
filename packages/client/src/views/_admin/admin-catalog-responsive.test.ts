@@ -35,8 +35,8 @@ describe("admin catalog lists on narrow screens", () => {
     expect(categories).toContain('<v-table class="admin-categories-table"');
     const table = categories.split('<v-table class="admin-categories-table"')[1]?.split('</v-table>')[0];
     expect(table).toContain('<th class="admin-categories-actions-heading">عملیات</th>');
-    expect(table?.match(/<th(?:\s|>)/g)).toHaveLength(4);
-    expect(table?.match(/colspan="4"/g)).toHaveLength(3);
+    expect(table?.match(/<th(?:\s|>)/g)).toHaveLength(5);
+    expect(table?.match(/colspan="5"/g)).toHaveLength(3);
     expect(table).not.toContain('v-for="member in category.members"');
     expect(table).toContain('category.members.length.toLocaleString(\'fa-IR\')');
     expect(table).toContain('class="admin-categories-actions__buttons"');

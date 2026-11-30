@@ -366,6 +366,8 @@ describe("T3.3.1 + T3.3.3 nearest qualified responder SQL & GET /_admin/sos/requ
       { username: "manual_no_category", distance: null, categoryName: null },
       { username: "manual_no_gps", distance: null, categoryName: "امداد شهری" }
     ]);
+    const manuallyFound = nearestRespondersResponseSchema.parse(manual.json()).responders;
+    expect(manuallyFound.map((r) => r.responderIcon)).toEqual(["general", "general"]);
     expect((await read("mode=manual")).statusCode).toBe(400); // never enumerate arbitrary accounts
     expect(nearestRespondersResponseSchema.parse((await read("mode=manual&search=manual_admin")).json()).responders).toEqual([]);
     expect(nearestRespondersResponseSchema.parse((await read("search=manual_admin")).json()).responders).toEqual([]);
@@ -480,7 +482,9 @@ describe("T3.3.1 + T3.3.3 nearest qualified responder SQL & GET /_admin/sos/requ
       ]);
     }
 
-    await pg.query(`UPDATE "users" SET "responder_icon" = 'medical' WHERE "username" = 'medic_elite_dual'`);
+    await pg.query(`UPDATE "users" SET "responder_icon" = 'animal' WHERE "username" = 'medic_elite_dual'`);
+    await pg.query(`UPDATE "categories" SET "responder_icon" = 'medical' WHERE "id" = $1`, [CAT_MEDICAL_ALPHA_ID]);
+    await pg.query(`UPDATE "categories" SET "responder_icon" = 'fire' WHERE "id" = $1`, [CAT_MEDICAL_BETA_ID]);
     const res = await app.inject({
       method: "GET",
       url: `/_admin/sos/requests/${requestId}/nearest`,
@@ -509,6 +513,7 @@ describe("T3.3.1 + T3.3.3 nearest qualified responder SQL & GET /_admin/sos/requ
     expect(responders[1]?.username).toBe("medic_rookie");
     expect(responders[1]?.avgRating).toBe(3.4);
     expect(responders[1]?.categoryName).toBe("امداد شهری");
+    expect(responders[1]?.responderIcon).toBe("medical");
     expect(responders[1]?.lastActiveAt).toBe("2026-10-21T09:15:00.000Z");
 
     // 2. Remaining 8 slots ordered strictly nearest-first up to ring_08 (rings 09 & 10 excluded by LIMIT 10):

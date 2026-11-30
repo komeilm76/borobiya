@@ -13,6 +13,9 @@ describe("category edit/create dialog", () => {
     expect(form).toContain(':fullscreen="isPhone"');
     expect(form).toContain('id="admin-category-identity-title"');
     expect(form).toContain('id="admin-category-types-title"');
+    expect(form).toContain('v-model="draft.responderIcon" type="radio"');
+    expect(form).toContain('v-for="option in responderIconOptions"');
+    expect(source).toContain('responderIconName(category.responderIcon)');
     expect(form).toContain('role="group" aria-labelledby="admin-category-types-title"');
     expect(form).toContain('aria-describedby="admin-category-types-hint"');
     expect(form).toContain('هنگام ذخیره جایگزین فهرست فعلی می‌شوند');

@@ -23,7 +23,7 @@ describe("forward-only private mission schema reconciliation", () => {
     const latest = journal.entries.at(-1);
     expect(entry?.when).toBeGreaterThan(checkpoint);
     expect(tripEntry?.when).toBeGreaterThan(entry!.when);
-    expect(latest?.tag).toBe("0024_daffy_vulture");
+    expect(latest?.tag).toBe("0025_amazing_zeigeist");
     expect(latest?.when).toBe(REQUIRED_MIGRATION_TIMESTAMP);
     const pg = new PGlite();
     const ready = () => checkSchemaReadiness(async (query) => (await pg.query(query)).rows as Record<string, unknown>[]);
@@ -31,6 +31,7 @@ describe("forward-only private mission schema reconciliation", () => {
       await pg.exec(`CREATE SCHEMA drizzle;
         CREATE TABLE drizzle.__drizzle_migrations (id serial PRIMARY KEY, hash text NOT NULL, created_at bigint);
         CREATE TABLE users (id uuid PRIMARY KEY);
+        CREATE TABLE categories (id uuid PRIMARY KEY);
         CREATE TABLE missions (id uuid PRIMARY KEY);
         CREATE TABLE mission_proposals (id uuid PRIMARY KEY);
         CREATE TABLE user_sessions (id uuid PRIMARY KEY);`);
@@ -69,7 +70,7 @@ describe("forward-only private mission schema reconciliation", () => {
         .toBe(true);
       expect((await pg.query<{ total: number }>("SELECT count(*)::integer AS total FROM mission_track_points")).rows[0]?.total).toBe(1);
       expect((await pg.query<{ total: number }>("SELECT count(*)::integer AS total FROM mission_suggested_routes")).rows[0]?.total).toBe(1);
-      expect((await pg.query<{ total: number }>("SELECT count(*)::integer AS total FROM drizzle.__drizzle_migrations")).rows[0]?.total).toBe(4);
+      expect((await pg.query<{ total: number }>("SELECT count(*)::integer AS total FROM drizzle.__drizzle_migrations")).rows[0]?.total).toBe(5);
       expect((await pg.query<{ icon: string }>("SELECT responder_icon AS icon FROM users WHERE id = $1", [userId])).rows[0]?.icon)
         .toBe("general");
     } finally { await pg.close(); }

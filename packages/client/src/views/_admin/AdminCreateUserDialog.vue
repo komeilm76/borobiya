@@ -63,18 +63,6 @@
                 <p>فعال بودن حساب تعیین می‌کند که کاربر بتواند وارد شود یا نه.</p>
               </div>
             </div>
-            <fieldset class="admin-create-user__icons" :disabled="saving">
-              <legend>نماد نمایهٔ امدادگر</legend>
-              <p>این نماد در فهرست امدادگران نزدیک نمایش داده می‌شود. تخصص و گروه امدادگر جداگانه تعیین می‌شوند.</p>
-              <div class="admin-create-user__icon-options">
-                <label v-for="option in responderIconOptions" :key="option.value" class="admin-create-user__icon-option"
-                  :class="{ 'admin-create-user__icon-option--selected': responderIcon === option.value }">
-                  <input v-model="responderIcon" type="radio" name="responder-icon" :value="option.value" />
-                  <v-icon :icon="option.icon" size="22" aria-hidden="true" />
-                  <span>{{ option.label }}</span>
-                </label>
-              </div>
-            </fieldset>
             <v-switch v-model="isActive" label="حساب فعال باشد" color="primary" inset hide-details
               :disabled="saving" class="admin-create-user__active" />
             <div class="admin-create-user__onboarding" role="note">
@@ -98,8 +86,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import { useMediaQuery } from "@vueuse/core";
-import { createAdminUserSchema, type ResponderIcon, type UserProfile } from "@shared/index";
-import { responderIconOptions } from "@/admin/responder-icons";
+import { createAdminUserSchema, type UserProfile } from "@shared/index";
 import { ApiError } from "../../api/http";
 import { friendlyErrorMessage } from "../../api/error-message";
 import { createAdminUser } from "../../api/admin-users";
@@ -113,7 +100,6 @@ const username = ref("");
 const password = ref("");
 const confirmation = ref("");
 const isActive = ref(true);
-const responderIcon = ref<ResponderIcon>("general");
 const showPassword = ref(false);
 const saving = ref(false);
 const fieldErrors = ref<Partial<Record<"username" | "password" | "confirmation", string>>>({});
@@ -124,7 +110,6 @@ function reset(): void {
   password.value = "";
   confirmation.value = "";
   isActive.value = true;
-  responderIcon.value = "general";
   showPassword.value = false;
   fieldErrors.value = {};
   formError.value = "";
@@ -143,7 +128,7 @@ async function submit(): Promise<void> {
   if (saving.value) return;
   fieldErrors.value = {};
   formError.value = "";
-  const parsed = createAdminUserSchema.safeParse({ username: username.value.trim(), password: password.value, isActive: isActive.value, responderIcon: responderIcon.value });
+  const parsed = createAdminUserSchema.safeParse({ username: username.value.trim(), password: password.value, isActive: isActive.value });
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
       if (issue.path[0] === "username") fieldErrors.value.username = "نام کاربری باید ۳ تا ۳۰ نویسه و فقط حروف کوچک انگلیسی، رقم و زیرخط داشته باشد.";
@@ -211,23 +196,6 @@ async function submit(): Promise<void> {
 .admin-create-user__show-password { margin-top: -.25rem; }
 .admin-create-user__show-password :deep(.v-selection-control) { min-height: 44px; }
 .admin-create-user__active :deep(.v-selection-control) { min-height: 44px; }
-.admin-create-user__icons { margin: 0 0 .6rem; padding: 0; border: 0; min-width: 0; }
-.admin-create-user__icons legend { font-size: .9rem; font-weight: 700; }
-.admin-create-user__icons p { margin: .1rem 0 .55rem; color: var(--bb-color-muted); font-size: .82rem; line-height: 1.5; }
-.admin-create-user__icon-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: .4rem; }
-.admin-create-user__icon-option { position: relative; display: flex; align-items: center; gap: .4rem;
-  min-height: 44px; padding: .4rem .55rem; border: 1px solid var(--bb-color-outline); border-radius: .7rem;
-  background: var(--bb-color-inset); color: var(--bb-color-text); cursor: pointer; font-size: .82rem; }
-.admin-create-user__icon-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
-.admin-create-user__icon-option :deep(.v-icon) { flex: none; color: var(--bb-color-primary); }
-.admin-create-user__icon-option--selected { border-color: var(--bb-color-primary);
-  background: color-mix(in srgb, var(--bb-color-primary) 12%, var(--bb-color-surface)); }
-.admin-create-user__icon-option:has(input:focus-visible) { outline: 3px solid var(--bb-color-primary); outline-offset: 2px; }
-.admin-create-user__icons:disabled .admin-create-user__icon-option { opacity: .55; cursor: not-allowed; }
-@media (forced-colors: active) {
-  .admin-create-user__icon-option { border-color: ButtonText; }
-  .admin-create-user__icon-option--selected { outline: 2px solid Highlight; outline-offset: -2px; }
-}
 .admin-create-user__onboarding { display: flex; align-items: flex-start; gap: .65rem; margin-top: .5rem;
   padding: .75rem .9rem; border-radius: .75rem; background: rgba(var(--v-theme-primary), .08);
   color: var(--bb-color-text); font-size: .84rem; line-height: 1.7; }

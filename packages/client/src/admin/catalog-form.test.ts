@@ -32,6 +32,7 @@ const CATEGORY: Category = {
   name: "River team",
   description: "Boats and dry suits.",
   incidentTypeIds: [INCIDENT.id],
+  responderIcon: "water",
   members: [],
   createdAt: "2026-10-22T09:00:00.000Z"
 };
@@ -136,11 +137,20 @@ describe("incident patch body", () => {
 
 describe("category bodies", () => {
   it("sends the picked incident types as a de-duplicated set", () => {
-    const result = categoryCreateBody({ name: " River team ", description: "", incidentTypeIds: [INCIDENT.id, INCIDENT.id] });
+    const result = categoryCreateBody({ name: " River team ", description: "", responderIcon: "water", incidentTypeIds: [INCIDENT.id, INCIDENT.id] });
 
     expect(result.status).toBe("valid");
     if (result.status !== "valid") return;
-    expect(result.body).toEqual({ name: "River team", description: "", incidentTypeIds: [INCIDENT.id] });
+    expect(result.body).toEqual({ name: "River team", description: "", responderIcon: "water", incidentTypeIds: [INCIDENT.id] });
+  });
+
+  it("edits only the category symbol and rejects unknown symbols", () => {
+    expect(categoryDraftFromCategory(CATEGORY).responderIcon).toBe("water");
+    expect(categoryPatchBody(CATEGORY, { ...categoryDraftFromCategory(CATEGORY), responderIcon: "fire" }))
+      .toEqual({ status: "valid", body: { responderIcon: "fire" } });
+    const bad = categoryCreateBody({ ...categoryDraftFromCategory(CATEGORY), responderIcon: "mdi-anything" as "general" });
+    expect(bad.status).toBe("invalid");
+    if (bad.status === "invalid") expect(bad.fieldErrors.responderIcon).toBeTruthy();
   });
 
   it("treats a reordered selection as no change, because the route replaces the whole set", () => {
@@ -156,6 +166,7 @@ describe("category bodies", () => {
     const result = categoryPatchBody(CATEGORY, {
       name: CATEGORY.name,
       description: CATEGORY.description ?? "",
+      responderIcon: CATEGORY.responderIcon,
       incidentTypeIds: [other.id]
     });
 

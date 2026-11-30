@@ -35,6 +35,7 @@
         <thead>
           <tr>
             <th>نام</th>
+            <th>نماد</th>
             <th>توضیح</th>
             <th>نوع رویدادها</th>
             <th class="admin-categories-actions-heading">عملیات</th>
@@ -42,12 +43,13 @@
         </thead>
         <tbody>
           <tr v-if="listState === 'loading'">
-            <td colspan="4">
+            <td colspan="5">
               <v-skeleton-loader v-for="row in 3" :key="row" type="list-item-two-line" aria-hidden="true" />
             </td>
           </tr>
           <tr v-for="category in categories" :key="category.id" class="admin-categories-row">
             <td class="font-medium">{{ category.name }}</td>
+            <td><v-icon :icon="responderIconName(category.responderIcon)" :aria-label="responderIconLabel(category.responderIcon)" size="23" /></td>
             <td class="admin-categories-description">{{ category.description || "—" }}</td>
             <td>
               <div class="flex flex-wrap gap-1">
@@ -67,13 +69,13 @@
             </td>
           </tr>
           <tr v-if="listState === 'error'">
-            <td colspan="4" class="py-6 text-center">
+            <td colspan="5" class="py-6 text-center">
               دریافت گروه‌ها انجام نشد.
               <v-btn size="small" variant="text" color="primary" @click="load">تلاش دوباره</v-btn>
             </td>
           </tr>
           <tr v-if="listState === 'empty'">
-            <td colspan="4" class="py-6 text-center opacity-60">هنوز گروهی ساخته نشده است.</td>
+            <td colspan="5" class="py-6 text-center opacity-60">هنوز گروهی ساخته نشده است.</td>
           </tr>
         </tbody>
       </v-table>
@@ -82,7 +84,7 @@
           <v-skeleton-loader v-for="row in 3" :key="row" type="list-item-two-line" />
         </li>
         <li v-for="category in categories" :key="category.id" class="admin-categories-mobile__card">
-          <h2>{{ category.name }}</h2>
+          <h2><v-icon :icon="responderIconName(category.responderIcon)" :aria-label="responderIconLabel(category.responderIcon)" size="22" class="me-2" />{{ category.name }}</h2>
           <dl class="admin-categories-mobile__details">
             <div><dt>توضیح</dt><dd>{{ category.description || "—" }}</dd></div>
             <div><dt>نوع رویدادها</dt><dd class="admin-categories-mobile__chips">
@@ -117,7 +119,7 @@
           <div class="admin-category-form__heading">
             <span class="admin-category-form__eyebrow">گروه‌های امدادگر / {{ editing ? 'ویرایش' : 'ایجاد' }}</span>
             <h2 id="admin-category-form-title">{{ editing ? `ویرایش ${editing.name}` : 'گروه امدادگر جدید' }}</h2>
-            <p>نام و نوع رویدادهای مرتبط با این گروه را مشخص کنید.</p>
+            <p>نام، نماد و نوع رویدادهای مرتبط با این گروه را مشخص کنید.</p>
           </div>
           <v-btn class="admin-category-form__close" icon="mdi-close" variant="text" aria-label="بستن فرم گروه"
             :disabled="saving" @click="formOpen = false" />
@@ -160,6 +162,20 @@
                 @update:model-value="clearFormFeedback('description')"
               />
             </div>
+            <fieldset class="admin-category-form__icons" :disabled="saving">
+              <legend>نماد گروه امدادگر</legend>
+              <p>این نماد کنار امدادگران گروه در رویدادهای مرتبط نمایش داده می‌شود. اگر چند گروه مرتبط باشند، نماد نخستین گروه به ترتیب نام نمایش داده می‌شود.</p>
+              <div class="admin-category-form__icon-options">
+                <label v-for="option in responderIconOptions" :key="option.value" class="admin-category-form__icon-option"
+                  :class="{ 'admin-category-form__icon-option--selected': draft.responderIcon === option.value }">
+                  <input v-model="draft.responderIcon" type="radio" name="category-responder-icon" :value="option.value"
+                    @change="clearFormFeedback('responderIcon')" />
+                  <v-icon :icon="option.icon" size="22" aria-hidden="true" />
+                  <span>{{ option.label }}</span>
+                </label>
+              </div>
+              <p v-if="fieldErrors.responderIcon" role="alert">{{ fieldErrors.responderIcon }}</p>
+            </fieldset>
           </section>
 
           <section class="admin-category-form__section" aria-labelledby="admin-category-types-title">
@@ -352,7 +368,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useMediaQuery } from "@vueuse/core";
-import type { Category, CategoryMember, IncidentType } from "@shared/index";
+import type { Category, CategoryMember, IncidentType, ResponderIcon } from "@shared/index";
+import { responderIconName, responderIconOptions } from "@/admin/responder-icons";
 import { friendlyErrorMessage } from "../../api/error-message";
 import { ApiError } from "../../api/http";
 import { listAdminUsers } from "../../api/admin-users";
@@ -379,6 +396,10 @@ import { withConfirmedMembers, withoutConfirmedMember } from "../../admin/catego
 import { useCategoryMemberSearch } from "../../admin/use-category-member-search";
 import { useAuthStore } from "../../stores/auth";
 
+function responderIconLabel(value: ResponderIcon): string {
+  return responderIconOptions.find((option) => option.value === value)?.label ?? "امداد عمومی";
+}
+
 const auth = useAuthStore();
 const isPhone = useMediaQuery("(max-width: 600px)");
 
@@ -403,7 +424,7 @@ function restoreFormFocus(): void {
   if (formTrigger?.isConnected) formTrigger.focus({ preventScroll: true });
   formTrigger = null;
 }
-function clearFormFeedback(field: "name" | "description" | "incidentTypeIds"): void {
+function clearFormFeedback(field: "name" | "description" | "incidentTypeIds" | "responderIcon"): void {
   fieldErrors.value[field] = undefined;
   formError.value = "";
   formNotice.value = "";
@@ -908,5 +929,22 @@ onUnmounted(() => {
   .admin-catalog-dialog-actions :deep(.v-btn) { width: 100%; min-height: 44px; height: auto; white-space: normal; }
   .admin-catalog-dialog-actions.admin-category-members__actions { flex-direction: row; }
   .admin-catalog-dialog-actions.admin-category-members__actions :deep(.v-btn) { flex: 1; width: auto; min-width: 0; }
+}
+.admin-category-form__icons { border: 0; margin: .5rem 0 0; padding: 0; min-width: 0; }
+.admin-category-form__icons legend { font-size: .9rem; font-weight: 700; }
+.admin-category-form__icons p { color: var(--bb-color-muted); font-size: .82rem; line-height: 1.5; }
+.admin-category-form__icon-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: .4rem; margin-block: .5rem; }
+.admin-category-form__icon-option { position: relative; display: flex; align-items: center; gap: .4rem;
+  min-height: 44px; padding: .4rem .55rem; border: 1px solid var(--bb-color-outline); border-radius: .7rem;
+  background: var(--bb-color-inset); color: var(--bb-color-text); cursor: pointer; font-size: .82rem; }
+.admin-category-form__icon-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.admin-category-form__icon-option :deep(.v-icon) { flex: none; color: var(--bb-color-primary); }
+.admin-category-form__icon-option--selected { border-color: var(--bb-color-primary);
+  background: color-mix(in srgb, var(--bb-color-primary) 12%, var(--bb-color-surface)); }
+.admin-category-form__icon-option:has(input:focus-visible) { outline: 3px solid var(--bb-color-primary); outline-offset: 2px; }
+.admin-category-form__icons:disabled .admin-category-form__icon-option { opacity: .55; cursor: not-allowed; }
+@media (forced-colors: active) {
+  .admin-category-form__icon-option { border-color: ButtonText; }
+  .admin-category-form__icon-option--selected { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 </style>

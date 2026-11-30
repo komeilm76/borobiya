@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
-import type { MissionProposalStatus, MissionStatus, NearestResponder, SosRequestStatus } from "@borobiya/shared";
+import type { MissionProposalStatus, MissionStatus, NearestResponder, ResponderIcon, SosRequestStatus } from "@borobiya/shared";
 import type { Database } from "./client";
 import {
   adminAuditLog,
@@ -167,6 +167,19 @@ export class DrizzleSosDispatchStore implements SosDispatchStore {
         AND "category_incident_types"."incident_type_id" = ${targetRequest.incidentTypeId}
     )`;
 
+    // One responder can belong to several matching categories. Choose the first by name/id,
+    // the same ordering as the visible category-name list; manual searches without a match use general.
+    const categoryIconExpr = sql<ResponderIcon>`COALESCE((
+      SELECT "categories"."responder_icon"
+      FROM "category_users"
+      INNER JOIN "categories" ON "categories"."id" = "category_users"."category_id"
+      INNER JOIN "category_incident_types" ON "category_incident_types"."category_id" = "categories"."id"
+      WHERE "category_users"."user_id" = "users"."id"
+        AND "category_incident_types"."incident_type_id" = ${targetRequest.incidentTypeId}
+      ORDER BY "categories"."name" ASC, "categories"."id" ASC
+      LIMIT 1
+    ), 'general')`;
+
     const lastActiveAtExpr = sql<Date | string>`COALESCE(
       (SELECT MAX("user_sessions"."last_active_at") FROM "user_sessions" WHERE "user_sessions"."user_id" = "users"."id"),
       "users"."created_at"
@@ -186,7 +199,7 @@ export class DrizzleSosDispatchStore implements SosDispatchStore {
         lon: manual ? sql<number | null>`NULL::double precision`
           : sql<number | null>`ST_X(${users.lastLocation}::geometry)::double precision`,
         avgRating: users.avgRating,
-        responderIcon: users.responderIcon,
+        responderIcon: categoryIconExpr,
         categoryName: categoryNameExpr,
         lastActiveAt: lastActiveAtExpr
       })

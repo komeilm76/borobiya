@@ -20,7 +20,7 @@ const missionPolicyColumns = ["rescuer_visible_to_requester", "requester_visible
   "admin_visible_to_requester", "admin_visible_to_rescuer"] as const;
 
 /** Read-only schema probe against the API's database. A journal row alone cannot
- * prove that mission policy columns or foreground trip permissions still exist after schema drift. */
+ * prove that mission policy columns, category symbols, or trip permissions still exist after schema drift. */
 export async function checkSchemaReadiness(query: (sql: string) => Promise<readonly Record<string, unknown>[]>): Promise<SchemaReadiness> {
   const [tables] = await query(`SELECT
     to_regclass('drizzle.__drizzle_migrations')::text AS journal,
@@ -28,21 +28,28 @@ export async function checkSchemaReadiness(query: (sql: string) => Promise<reado
     to_regclass('public.missions')::text AS missions,
     to_regclass('public.mission_track_points')::text AS track_points,
     to_regclass('public.mission_suggested_routes')::text AS suggested_routes,
-    to_regclass('public.location_trips')::text AS location_trips`);
+    to_regclass('public.location_trips')::text AS location_trips,
+    to_regclass('public.categories')::text AS categories`);
   const missingTables = ([
     ["drizzle.__drizzle_migrations", tables?.journal],
     ["public.mission_proposals", tables?.proposals],
     ["public.missions", tables?.missions],
     ["public.mission_track_points", tables?.track_points],
     ["public.mission_suggested_routes", tables?.suggested_routes],
-    ["public.location_trips", tables?.location_trips]
+    ["public.location_trips", tables?.location_trips],
+    ["public.categories", tables?.categories]
   ] as const).filter(([, found]) => !found).map(([name]) => name);
   const present = tables?.missions ? await query(`SELECT column_name FROM information_schema.columns
     WHERE table_schema = 'public' AND table_name = 'missions'
       AND column_name IN ('rescuer_visible_to_requester', 'requester_visible_to_rescuer',
         'admin_visible_to_requester', 'admin_visible_to_rescuer')`) : [];
   const found = new Set(present.map((row) => row.column_name));
-  const missingColumns = tables?.missions ? missionPolicyColumns.filter((name) => !found.has(name)) : [];
+  const categoryColumns = tables?.categories ? await query(`SELECT column_name FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'categories' AND column_name = 'responder_icon'`) : [];
+  const missingColumns = [
+    ...(tables?.missions ? missionPolicyColumns.filter((name) => !found.has(name)) : []),
+    ...(tables?.categories && categoryColumns.length === 0 ? ["categories.responder_icon"] : [])
+  ];
   const [last] = tables?.journal ? await query("SELECT max(created_at) AS latest FROM drizzle.__drizzle_migrations") : [];
   const timestamp = last?.latest == null ? null : Number(last.latest);
   const latestAppliedAt = timestamp !== null && Number.isFinite(timestamp) ? timestamp : null;
@@ -53,7 +60,7 @@ export async function checkSchemaReadiness(query: (sql: string) => Promise<reado
 
 export function schemaReadinessMessage(state: SchemaReadiness): string {
   const missing = state.missingTables.length ? ` Missing tables: ${state.missingTables.join(", ")}.` : "";
-  const columns = state.missingColumns.length ? ` Missing mission columns: ${state.missingColumns.join(", ")}.` : "";
+  const columns = state.missingColumns.length ? ` Missing columns: ${state.missingColumns.join(", ")}.` : "";
   const drift = state.latestAppliedAt !== null && state.latestAppliedAt >= REQUIRED_MIGRATION_TIMESTAMP &&
     (state.missingTables.length > 0 || state.missingColumns.length > 0);
   if (drift) return `Database migration checkpoint is at or beyond ${REQUIRED_MIGRATION}, but required schema objects are missing.${missing}${columns} ` +

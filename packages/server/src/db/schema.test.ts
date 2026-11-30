@@ -345,10 +345,18 @@ describe("categories and incident catalog (T3.1.1)", () => {
     expect(config.foreignKeys).toHaveLength(0);
   });
 
-  it("declares a category as a name plus membership, nothing else", () => {
+  it("declares a category with a bounded, defaulted responder symbol", () => {
     const config = getTableConfig(categories);
-    expect(config.columns.map((column) => column.name)).toEqual(["id", "name", "description", "created_at"]);
+    expect(config.columns.map((column) => column.name)).toEqual(["id", "name", "description", "responder_icon", "created_at"]);
     expect(config.columns.find((column) => column.name === "created_at")?.notNull).toBe(true);
+    const symbol = config.columns.find((column) => column.name === "responder_icon");
+    expect(symbol?.getSQLType()).toBe("varchar(16)");
+    expect(symbol?.notNull).toBe(true);
+    expect(symbol?.default).toBe("general");
+    expect(config.checks.some(({ name }) => name === "categories_responder_icon_check")).toBe(true);
+    const migration = readFileSync(new URL("../../drizzle/0025_amazing_zeigeist.sql", import.meta.url), "utf8");
+    expect(migration).toContain('ALTER TABLE "categories" ADD COLUMN "responder_icon" varchar(16) DEFAULT \'general\' NOT NULL');
+    expect(migration).toContain('categories_responder_icon_check');
     expect(config.indexes).toHaveLength(0);
     expect(config.foreignKeys).toHaveLength(0);
   });

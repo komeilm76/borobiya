@@ -28,9 +28,8 @@ describe("admin user provisioning", () => {
     expect(dialog).toContain('v-model="password"');
     expect(dialog).toContain('v-model="confirmation"');
     expect(dialog).toContain('v-model="isActive"');
-    expect(dialog).toContain('v-model="responderIcon" type="radio"');
-    expect(dialog).toContain('v-for="option in responderIconOptions"');
-    expect(dialog).toContain('responderIcon.value = "general"');
+    expect(dialog).not.toContain("نماد نمایهٔ امدادگر");
+    expect(dialog).not.toContain("responderIconOptions");
     expect(dialog).not.toContain('v-model="securityQuestions"');
     expect(dialog).toContain('در این فرم پاسخ پرسش‌های امنیتی دریافت نمی‌شود');
     expect(dialog).toContain('کاربر پس از نخستین ورود باید پنج پرسش امنیتی را تکمیل کند');
@@ -39,7 +38,7 @@ describe("admin user provisioning", () => {
   });
 
   it("validates the shared schema, handles conflicts, and wipes credentials on close", () => {
-    expect(dialog).toContain('createAdminUserSchema.safeParse({ username: username.value.trim(), password: password.value, isActive: isActive.value, responderIcon: responderIcon.value })');
+    expect(dialog).toContain('createAdminUserSchema.safeParse({ username: username.value.trim(), password: password.value, isActive: isActive.value })');
     expect(dialog).toContain('confirmation.value !== password.value');
     expect(dialog).toContain('error.code === "USERNAME_TAKEN"');
     expect(dialog).toContain('const created = await createAdminUser(parsed.data, token);');

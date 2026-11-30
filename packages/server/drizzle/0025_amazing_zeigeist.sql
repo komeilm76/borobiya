@@ -1,0 +1,2 @@
+ALTER TABLE "categories" ADD COLUMN "responder_icon" varchar(16) DEFAULT 'general' NOT NULL;--> statement-breakpoint
+ALTER TABLE "categories" ADD CONSTRAINT "categories_responder_icon_check" CHECK ("responder_icon" IN ('general', 'medical', 'fire', 'mountain', 'water', 'transport', 'animal'));

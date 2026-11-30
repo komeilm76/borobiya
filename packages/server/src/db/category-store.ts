@@ -1,3 +1,4 @@
+import type { ResponderIcon } from "@borobiya/shared";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Database } from "./client";
 import {
@@ -26,6 +27,7 @@ export interface CategoryRecord {
   id: string;
   name: string;
   description: string | null;
+  responderIcon: ResponderIcon;
   /** Ordered by the incident type's name, so the same set always renders in the same sequence. */
   incidentTypeIds: string[];
   /** Ordered by username then id so membership lists render deterministically. */
@@ -63,12 +65,13 @@ export interface CategoryStore {
     adminId: string;
     name: string;
     description: string | null;
+    responderIcon?: ResponderIcon;
     incidentTypeIds: string[];
   }): Promise<CategoryCreateResult>;
   updateCategory(input: {
     adminId: string;
     id: string;
-    patch: { name?: string; description?: string | null; incidentTypeIds?: string[] };
+    patch: { name?: string; description?: string | null; responderIcon?: ResponderIcon; incidentTypeIds?: string[] };
   }): Promise<CategoryUpdateResult>;
   assignUsers(input: { adminId: string; id: string; userIds: string[] }): Promise<CategoryAssignResult>;
   removeUser(input: { adminId: string; id: string; userId: string }): Promise<CategoryRemoveMemberResult>;
@@ -78,6 +81,7 @@ const categorySelection = {
   id: categories.id,
   name: categories.name,
   description: categories.description,
+  responderIcon: categories.responderIcon,
   createdAt: categories.createdAt
 };
 
@@ -229,6 +233,7 @@ export class DrizzleCategoryStore implements CategoryStore {
     adminId: string;
     name: string;
     description: string | null;
+    responderIcon?: ResponderIcon;
     incidentTypeIds: string[];
   }): Promise<CategoryCreateResult> {
     return this.db.transaction(async (transaction) => {
@@ -243,7 +248,7 @@ export class DrizzleCategoryStore implements CategoryStore {
 
       const inserted = await db
         .insert(categories)
-        .values({ name: input.name, description: input.description })
+        .values({ name: input.name, description: input.description, responderIcon: input.responderIcon ?? "general" })
         .returning(categorySelection);
       const row = inserted[0];
       // An insert with `returning` that yields nothing is not a caller error; reporting it as one would
@@ -269,7 +274,7 @@ export class DrizzleCategoryStore implements CategoryStore {
   async updateCategory(input: {
     adminId: string;
     id: string;
-    patch: { name?: string; description?: string | null; incidentTypeIds?: string[] };
+    patch: { name?: string; description?: string | null; responderIcon?: ResponderIcon; incidentTypeIds?: string[] };
   }): Promise<CategoryUpdateResult> {
     return this.db.transaction(async (transaction) => {
       const db = transaction as unknown as Database;
@@ -289,6 +294,9 @@ export class DrizzleCategoryStore implements CategoryStore {
 
       const set: Record<string, string | null> = {};
       if (input.patch.name !== undefined && input.patch.name !== existing.name) set.name = input.patch.name;
+      if (input.patch.responderIcon !== undefined && input.patch.responderIcon !== existing.responderIcon) {
+        set.responderIcon = input.patch.responderIcon;
+      }
       if (input.patch.description !== undefined && input.patch.description !== existing.description) {
         set.description = input.patch.description;
       }
