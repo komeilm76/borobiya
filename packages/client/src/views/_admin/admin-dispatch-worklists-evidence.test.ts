@@ -8,7 +8,7 @@ const markup = template!.content;
 const css = styles[0]!.content;
 
 describe("dispatch worklists and incident evidence", () => {
-  it("keeps the incident image uncropped, with a full-size action over its bottom edge", () => {
+  it("fills the selected SOS preview, with a full-image action over its bottom edge", () => {
     const photo = markup.slice(markup.indexOf('<section v-if="adminSos.selectedRequest.photoUrl" class="admin-dispatch__photo"'),
       markup.indexOf('</section>', markup.indexOf('<section v-if="adminSos.selectedRequest.photoUrl" class="admin-dispatch__photo"')));
     expect(photo).toContain('class="admin-dispatch__photo" aria-label="تصویر پیوست حادثه"');
@@ -22,14 +22,14 @@ describe("dispatch worklists and incident evidence", () => {
     expect(photo).toContain('@click="openPhoto"');
     expect(photo).toContain('photoLoading ? "در حال دریافت تصویر حادثه…"');
     expect(photo).toContain('@click="photoRetryNonce++"');
-    expect(css).toContain('object-fit: contain;');
-    expect(css).not.toContain('object-fit: cover; }\n.admin-dispatch__photo-dialog');
+    expect(css).toContain('.admin-dispatch__photo-image { display: block; width: 100%; height: 100%; object-fit: cover; }');
+    expect(css).toMatch(/\.admin-dispatch__photo-dialog img \{[^}]*object-fit: contain; \}/);
     expect(css).toContain('.admin-dispatch__photo-preview { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center;');
     const photoButton = css.slice(css.indexOf('.admin-dispatch__photo-open {'), css.indexOf('.admin-dispatch__photo-open:disabled {'));
     expect(photoButton).toContain('position: relative; display: block; width: 100%; min-height: 44px;');
     expect(photoButton).toContain('padding: 0; overflow: hidden; border: 0;');
-    expect(photoButton).toContain('box-shadow: 0px 2px 10px -8px color-mix(in srgb, var(--bb-color-primary) 40%, transparent);');
-    expect(photoButton).toContain(':global(:root.dark .admin-dispatch__photo-open) {\n  box-shadow: inset 0px 1px 5px -3px rgba(0, 0, 0, .48);');
+    expect(photoButton).toContain('box-shadow: var(--bb-shadow-surface);');
+    expect(css).not.toContain(':global(:root.dark .admin-dispatch__photo-open)');
     expect(photoButton).not.toContain('border-color:');
     expect(photoButton).not.toContain('.admin-dispatch__photo-open:hover {');
     expect(css).toContain('.admin-dispatch__photo-open:focus-visible,'); // Keyboard focus still has a visible outline.
