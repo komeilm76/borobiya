@@ -18,6 +18,8 @@ describe("paired, role-based elevation", () => {
         expect(shadows[mode][role]).toContain(", "); // contact and ambient, not one heavy blur
       }
       expect(output).toContain(`--bb-shadow-item-hover: ${shadows[mode].itemHover}`);
+      expect(output).toContain(`--bb-shadow-queue: ${shadows[mode].queue}`);
+      expect(shadows[mode].queue).not.toBe(shadows[mode].item);
       expect(output).toContain(`--bb-shadow-inset: ${shadows[mode].inset}`);
       expect(output).toContain(`--bb-shadow-rail: ${shadows[mode].rail}`);
       expect(output).toContain(`--bb-shadow-sheet: ${shadows[mode].sheet}`);
@@ -45,9 +47,12 @@ describe("paired, role-based elevation", () => {
     expect(rowRules.length).toBe(2);
     const shadowRules = rowRules.filter(([, body]) => body?.includes("box-shadow:"));
     expect(shadowRules.length).toBe(1);
-    for (const [, body] of shadowRules) expect(body).toContain("box-shadow: var(--bb-shadow-item);");
-    expect(rail).toContain("#dispatch-sidebar .dispatch-request-row:not(.v-list-item--active):hover,");
+    for (const [, body] of shadowRules) expect(body).toContain("box-shadow: var(--bb-shadow-queue);");
+    expect(rail).toContain("#dispatch-sidebar .dispatch-request-row:not(.v-list-item--active):hover { box-shadow: var(--bb-shadow-item); }");
     expect(rail).toContain(".dispatch-responder-row:not(.dispatch-responder-row--selected):hover { box-shadow: var(--bb-shadow-item-hover); }");
+    expect(dispatch).toContain("border: 2px solid color-mix(in srgb, var(--bb-color-outline) 28%, transparent);");
+    expect(dispatch).toContain("#dispatch-sidebar .dispatch-request-row.v-list-item--active {\n  border-color: var(--bb-color-primary);");
+    expect(dispatch).toContain("#dispatch-sidebar .dispatch-request-row.v-list-item--active::before { opacity: 0 !important; }");
     expect(dispatch).toMatch(/#dispatch-sidebar \.dispatch-replacement \{[^}]*box-shadow: var\(--bb-shadow-inset\);/);
     expect(rail).toMatch(/#dispatch-sidebar\.admin-dispatch__sidebar \{[^}]*box-shadow: var\(--bb-shadow-rail\);/);
     expect(rail).toContain("border-radius: 1.15rem 1.15rem 0 0; box-shadow: var(--bb-shadow-sheet);");

@@ -106,8 +106,19 @@ for (const { width, mode } of [
       const queue = page.locator("#dispatch-sidebar .dispatch-request-row").first();
       await expect(queue).toBeVisible();
       expect(await shadow(page, "#dispatch-sidebar")).toBe(await tier(page, width < 900 ? "sheet" : "rail"));
-      expect(await shadow(page, "#dispatch-sidebar .dispatch-request-row")).toBe(await tier(page, "item"));
+      const compactShadow = await tier(page, "queue");
+      expect(await shadow(page, "#dispatch-sidebar .dispatch-request-row")).toBe(compactShadow);
+      const borderWidths = () => queue.evaluate((node) => {
+        const style = getComputedStyle(node);
+        return [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth];
+      });
+      expect(await borderWidths()).toEqual(["2px", "2px", "2px", "2px"]);
+      await queue.hover();
+      await expect.poll(() => shadow(page, "#dispatch-sidebar .dispatch-request-row")).toBe(await tier(page, "item"));
       await queue.click();
+      await expect(queue).toHaveClass(/v-list-item--active/);
+      expect(await borderWidths()).toEqual(["2px", "2px", "2px", "2px"]);
+      await expect.poll(() => shadow(page, "#dispatch-sidebar .dispatch-request-row")).toBe(compactShadow);
       const nearby = page.locator("#dispatch-sidebar .dispatch-responder-row").first();
       await expect(nearby).toBeVisible();
       const resting = await shadow(page, "#dispatch-sidebar .dispatch-responder-row");

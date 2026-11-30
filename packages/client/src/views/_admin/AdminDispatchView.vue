@@ -2875,14 +2875,17 @@ onBeforeUnmount(() => {
 #dispatch-sidebar .dispatch-request-list { padding: .25rem .2rem .5rem; }
 #dispatch-sidebar .dispatch-request-row {
   position: relative; margin-bottom: .3rem; padding: .35rem .45rem;
-  min-height: 52px; border: 1px solid color-mix(in srgb, var(--bb-color-outline) 42%, transparent);
+  min-height: 52px;
+  /* Match the responder card's 2px box model so selection changes colour,
+     never width. Keep the resting border quieter than the selected one. */
+  border: 2px solid color-mix(in srgb, var(--bb-color-outline) 28%, transparent);
   /* Vuetify's rounded-lg utility is !important; retain the 16px nested-card radius. */
   border-radius: var(--bb-radius-nested, 16px) !important; background: var(--bb-color-inset);
-  box-shadow: var(--bb-shadow-item); overflow: hidden;
+  overflow: hidden;
 }
 #dispatch-sidebar .dispatch-request-row:last-child { margin-bottom: 0; }
 #dispatch-sidebar .dispatch-request-row:hover {
-  border-color: var(--bb-color-outline);
+  border-color: color-mix(in srgb, var(--bb-color-outline) 48%, transparent);
   background: color-mix(in srgb, var(--bb-color-inset) 88%, var(--bb-color-primary));
 }
 #dispatch-sidebar .dispatch-request-row.v-list-item--active {
@@ -3389,11 +3392,12 @@ onBeforeUnmount(() => {
 }
 #dispatch-sidebar .dispatch-request-list,
 #dispatch-sidebar .responder-list { scrollbar-width: thin; }
-/* The later rail overrides must not silently flatten the SOS rows above. */
+/* A compact row needs its own shallow contact shadow. Keep selection at the
+   same depth; border and surface indicate state, hover lifts just one tier. */
 #dispatch-sidebar .dispatch-request-row {
-  box-shadow: var(--bb-shadow-item); transition: border-color .16s, background-color .16s, box-shadow .16s;
+  box-shadow: var(--bb-shadow-queue); transition: border-color .16s, background-color .16s, box-shadow .16s;
 }
-#dispatch-sidebar .dispatch-request-row:not(.v-list-item--active):hover,
+#dispatch-sidebar .dispatch-request-row:not(.v-list-item--active):hover { box-shadow: var(--bb-shadow-item); }
 #dispatch-sidebar .dispatch-responder-row:not(.dispatch-responder-row--selected):hover { box-shadow: var(--bb-shadow-item-hover); }
 #dispatch-sidebar .dispatch-request-row :deep(.v-list-item__content) { gap: .25rem; }
 #dispatch-sidebar .dispatch-request-row__name { font-weight: 750; }

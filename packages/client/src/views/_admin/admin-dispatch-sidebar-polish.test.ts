@@ -95,10 +95,10 @@ describe("dispatch pinned rail and uncluttered map", () => {
     expect(queue).not.toContain("{{ item.location.isManual ? 'موقعیت دستی' : 'موقعیت GPS' }}");
     expect(queue).toContain('formatQueueTimestamp(item.createdAt)');
     expect(queue).toContain(':title="formatTimestamp(item.createdAt)"');
-    expect(css).toContain('min-height: 52px; border: 1px solid color-mix(');
+    expect(css).toContain('min-height: 52px;');
+    expect(css).toContain('border: 2px solid color-mix(in srgb, var(--bb-color-outline) 28%, transparent);');
     expect(css).toContain('border-radius: var(--bb-radius-nested, 16px) !important; background: var(--bb-color-inset);');
-    expect(css).toContain('box-shadow: var(--bb-shadow-item); overflow: hidden;');
-    expect(css).toContain('#dispatch-sidebar .dispatch-request-row {\n  box-shadow: var(--bb-shadow-item);');
+    expect(css).toContain('#dispatch-sidebar .dispatch-request-row {\n  box-shadow: var(--bb-shadow-queue);');
     expect(css).toContain('padding: 0 .35rem; min-height: 20px; border-radius: .45rem;');
     expect(css).toContain('margin-inline-start: auto; color: var(--bb-color-muted);');
     expect(queue).toContain(':class="`dispatch-request-row__status--${item.status}`"');
