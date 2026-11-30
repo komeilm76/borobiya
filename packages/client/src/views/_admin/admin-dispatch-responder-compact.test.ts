@@ -11,6 +11,8 @@ const responders = markup.slice(markup.indexOf('id="dispatch-list-01"'),
   markup.indexOf('</div>\n          <v-card-text v-else', markup.indexOf('id="dispatch-list-01"')));
 
 const channels = (hex: string) => [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
+const mix = (first: number[], second: number[], fraction: number) =>
+  first.map((value, index) => value * fraction + second[index]! * (1 - fraction));
 const luminance = (rgb: number[]) => {
   const [r, g, b] = rgb.map((channel) => {
     const v = channel / 255;
@@ -63,7 +65,7 @@ describe("reference-inspired nearby responder cards", () => {
     // The contrasting surface, colored name, and uniform outline communicate
     // selection without a second vertical bar beside the right-hand border.
     expect(css).not.toContain('.dispatch-responder-row--selected::before');
-    expect(css).toContain('.dispatch-responder-row--selected .dispatch-responder-row__name { color: var(--bb-color-primary); }');
+    expect(css).toContain('color: color-mix(in srgb, var(--bb-color-primary) 70%, var(--bb-color-text));');
     expect(css).toContain('.dispatch-responder-row--selected .dispatch-responder-row__badge { background: var(--bb-color-surface); }');
     expect(css).toContain('.dispatch-responder-row:not(.dispatch-responder-row--selected):hover { box-shadow:');
     expect(css).toContain(':global(:root.dark #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name) { color: Highlight; }');
@@ -78,6 +80,20 @@ describe("reference-inspired nearby responder cards", () => {
     expect(css).toContain('min-height: 52px; padding: 0;');
     expect(css).toContain('.dispatch-responder-row__profile { display: contents; }');
     expect(css).toContain('@media (forced-colors: active) {\n  #dispatch-sidebar .dispatch-responder-row { border-color: CanvasText; }');
+  });
+
+  it("uses one equal inset on every card edge, with no extra selection-button padding", () => {
+    const card = css.slice(css.indexOf('#dispatch-sidebar .dispatch-responder-row {'),
+      css.indexOf('#dispatch-sidebar .dispatch-responder-row:last-child {'));
+    const button = css.slice(css.indexOf('#dispatch-sidebar .dispatch-responder-row__select {'),
+      css.indexOf('#dispatch-sidebar .dispatch-responder-row__select:focus-visible {'));
+    const compact = css.slice(css.indexOf('@container dispatch-responders (max-width: 28rem) {'),
+      css.indexOf('@container dispatch-responders (max-width: 19rem) {'));
+    expect(card).toContain('margin-bottom: .4rem; padding: .5rem;');
+    expect(button).toContain('min-height: 60px; padding: 0;');
+    expect(compact).toContain('.dispatch-responder-row { gap: .35rem; padding: .4rem; border-radius: 1rem; }');
+    expect(compact).toContain('min-height: 52px; padding: 0;');
+    expect(card).not.toContain('padding-inline:');
   });
 
   it("aligns the username and date by the map instead of wedging the name against the pills", () => {
@@ -106,17 +122,29 @@ describe("reference-inspired nearby responder cards", () => {
     expect(responders).toContain('icon="mdi-star-outline"');
   });
 
-  it("keeps selected names and metadata legible in both themes", () => {
-    expect(css).toContain('.dispatch-responder-row--selected .dispatch-responder-row__name { color: var(--bb-color-primary); }');
+  it("keeps the identity, secondary facts, badges and fallback text legible in both themes and selection states", () => {
+    expect(css).toContain('color: color-mix(in srgb, var(--bb-color-primary) 70%, var(--bb-color-text));');
     expect(css).toContain(':global(:root.dark #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name) {\n  color: var(--bb-color-text);');
-    expect(css).toContain('.dispatch-responder-row--selected .dispatch-responder-row__meta { color: var(--bb-color-text); }');
+    expect(css).toContain('#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__meta {\n  color: color-mix(in srgb, var(--bb-color-text) 50%, var(--bb-color-muted));');
+    expect(css).toContain('min-width: 0; color: var(--bb-color-muted); font-size: .8rem; line-height: 1.3;');
     for (const [theme, palette] of Object.entries(palettes)) {
-      const surface = channels(palette.surface);
-      const primary = channels(palette.primary);
-      const background = primary.map((value, index) => value * .2 + surface[index]! * .8);
-      for (const foreground of [palette.text, theme === 'light' ? palette.primary : palette.text]) {
-        expect(contrast(channels(foreground), background)).toBeGreaterThanOrEqual(4.5);
+      const surface = channels(palette.surface), primary = channels(palette.primary);
+      const text = channels(palette.text), muted = channels(palette.muted);
+      const error = channels(palette.error), inset = channels(palette.inset);
+      const selected = mix(primary, surface, .2);
+      const badge = mix(primary, surface, .08);
+      const selectedName = theme === 'light' ? mix(primary, text, .7) : text;
+      const selectedMeta = mix(text, muted, .5);
+      expect(contrast(text, surface)).toBeGreaterThanOrEqual(4.5); // ordinary name
+      expect(contrast(muted, surface)).toBeGreaterThanOrEqual(4.5); // ordinary date/rating
+      expect(contrast(selectedName, selected)).toBeGreaterThanOrEqual(5.5);
+      expect(contrast(selectedMeta, selected)).toBeGreaterThanOrEqual(5);
+      for (const background of [badge, surface]) { // normal and selected pill surfaces
+        for (const foreground of [primary, text, error]) {
+          expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
+        }
       }
+      expect(contrast(muted, inset)).toBeGreaterThanOrEqual(4.5); // unavailable-map avatar
     }
   });
 

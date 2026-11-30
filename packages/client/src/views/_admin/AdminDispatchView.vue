@@ -2968,8 +2968,14 @@ onBeforeUnmount(() => {
   background: color-mix(in srgb, var(--bb-color-primary) 20%, var(--bb-color-surface));
   box-shadow: 0 4px 14px color-mix(in srgb, var(--bb-color-primary) 16%, transparent);
 }
-#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name { color: var(--bb-color-primary); }
-#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__meta { color: var(--bb-color-text); }
+/* The selected surface is more saturated than an ordinary card. Keep the
+   identity prominent and the facts secondary without losing text contrast. */
+#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name {
+  color: color-mix(in srgb, var(--bb-color-primary) 70%, var(--bb-color-text));
+}
+#dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__meta {
+  color: color-mix(in srgb, var(--bb-color-text) 50%, var(--bb-color-muted));
+}
 #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__badge { background: var(--bb-color-surface); }
 /* Primary text on a 20% primary surface lacks contrast in dark mode. */
 :global(:root.dark #dispatch-sidebar .dispatch-responder-row--selected .dispatch-responder-row__name) {
@@ -2977,7 +2983,8 @@ onBeforeUnmount(() => {
 }
 #dispatch-sidebar .dispatch-responder-row__select {
   display: flex; align-items: center; gap: .75rem; flex: 1 1 auto;
-  min-width: 0; min-height: 60px; padding: .15rem .3rem;
+  /* The card supplies the inset for both this button and the map tile. */
+  min-width: 0; min-height: 60px; padding: 0;
   border: 0; border-radius: .85rem; background: transparent; color: var(--bb-color-text);
   font: inherit; text-align: start; cursor: pointer;
 }
@@ -3454,7 +3461,7 @@ onBeforeUnmount(() => {
    map tile, but two metadata values cannot. Let the facts use the full width
    of the selection button instead of trying to force them into that column. */
 @container dispatch-responders (max-width: 28rem) {
-  #dispatch-sidebar .dispatch-responder-row { gap: .35rem; padding: .3rem .4rem; border-radius: 1rem; }
+  #dispatch-sidebar .dispatch-responder-row { gap: .35rem; padding: .4rem; border-radius: 1rem; }
   #dispatch-sidebar .dispatch-responder-row__select {
     display: grid; grid-template-columns: 6.5rem minmax(0, 1fr);
     grid-template-rows: auto auto; align-content: center; gap: .15rem .35rem;
