@@ -289,11 +289,12 @@
               : 'در حال جست‌وجوی نزدیک‌ترین امدادگران فعال و هم‌تخصص…' }}
           </v-card-text>
 
-          <v-alert id="dispatch-notice-06" v-else-if="adminSos.nearestError" class="ma-4" type="error" variant="tonal" role="alert">
-            {{ adminSos.nearestError }}
-            <template #append>
+          <v-alert id="dispatch-notice-06" v-else-if="adminSos.nearestError"
+            class="admin-dispatch__nearest-error ma-4" type="error" variant="tonal" role="alert">
+            <div class="admin-dispatch__nearest-error-body">
+              <p>{{ adminSos.nearestError }}</p>
               <v-btn id="dispatch-action-14" variant="text" size="small" @click="adminSos.loadNearestResponders()">تلاش دوباره</v-btn>
-            </template>
+            </div>
           </v-alert>
 
           <v-card-text
@@ -2816,6 +2817,20 @@ onBeforeUnmount(() => {
 }
 #dispatch-sidebar > :deep(.v-alert),
 #dispatch-sidebar .admin-dispatch__content > :deep(.v-alert) { flex: 0 0 auto; }
+/* A nearest-responder error is inside a flex card, not directly under the rail.
+   Vuetify's v-alert flex: 1 1 would stretch a short error across the empty
+   result area. Let the card keep its height while the alert hugs its content. */
+#dispatch-sidebar .admin-dispatch__responders > :deep(.admin-dispatch__nearest-error) {
+  flex: 0 0 auto; min-width: 0; padding: .65rem .75rem;
+}
+#dispatch-sidebar .admin-dispatch__responders :deep(.admin-dispatch__nearest-error .v-alert__content) {
+  min-width: 0; overflow-wrap: anywhere;
+}
+#dispatch-sidebar .admin-dispatch__nearest-error-body {
+  display: flex; flex-direction: column; align-items: flex-start; gap: .2rem;
+  min-width: 0; line-height: 1.55;
+}
+#dispatch-sidebar .admin-dispatch__nearest-error-body p { margin: 0; }
 /* Replacement feedback stays visible above the scrolling worklists. Vuetify's
    default v-alert flex: 1 1 would otherwise make a short message fill the rail. */
 #dispatch-sidebar > :deep(.dispatch-quick-feedback) {
