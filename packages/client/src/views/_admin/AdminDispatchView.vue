@@ -1085,17 +1085,34 @@ watch([mapSearch, () => auth.accessToken], () => {
   if (searchQuery.value.length < 2) return;
   placeSearchTimer = setTimeout(() => { retryPlaceSearch(); retryUserSearch(); }, 350);
 });
+// A chosen search result disappears when its query is cleared. After Vue
+// removes it, place mobile keyboard/screen-reader focus on the selected SOS
+// or map instead of silently dropping it onto the document body.
+function focusMapSearchDestination(targetId: string, requestId?: string): void {
+  if (!compactDispatch.value) return;
+  void nextTick(() => {
+    if (requestId && adminSos.selectedRequest?.id !== requestId) return;
+    // Touch browsers may leave the search input focused after a result tap.
+    // Move focus anyway to dismiss its keyboard; only a new query cancels this handoff.
+    if (mapSearch.value) return;
+    document.getElementById(targetId)?.focus({ preventScroll: true });
+  });
+}
 function selectSearchRequest(item: SosRequestRecord): void {
+  if (compactDispatch.value && sheetExpanded.value) setSheetExpanded(false);
   if (!adminSos.visibleRequests.some((request) => request.id === item.id)) adminSos.setFilterStatus("all");
   focusRequest(item);
   mapSearch.value = "";
+  focusMapSearchDestination("dispatch-incident-toggle", item.id);
 }
 function focusSearchResponder(id: string): void {
   // Only verified, incident-matched coordinates are navigable on the map.
   const feature = nearbyFeatures.value.features.find((item) => item.id === id);
-  if (feature) mapInstance?.flyTo({ center: feature.geometry.coordinates as [number, number], zoom: Math.max(mapInstance.getZoom(), 14) });
-  else focusResponders();
   mapSearch.value = "";
+  if (feature && mapInstance && mapReady.value) {
+    mapInstance.flyTo({ center: feature.geometry.coordinates as [number, number], zoom: Math.max(mapInstance.getZoom(), 14) });
+    focusMapSearchDestination("dispatch-canvas-01");
+  } else focusResponders();
 }
 function focusSearchUser(user: UserProfile): void {
   const incident = adminSos.requests.find((item) => item.requesterId === user.id);
@@ -1119,6 +1136,7 @@ let placeMarker: MapLibreMarker | null = null;
 function focusSearchPlace(place: GeocodeResult): void {
   const map = mapInstance;
   if (!map) return;
+  if (compactDispatch.value && sheetExpanded.value) setSheetExpanded(false);
   placeMarker?.remove();
   if (mapLabelMarkerClass) {
     const marker = document.createElement("div");
@@ -1134,6 +1152,7 @@ function focusSearchPlace(place: GeocodeResult): void {
   }
   map.flyTo({ center: [place.lon, place.lat], zoom: Math.max(map.getZoom(), 15) });
   mapSearch.value = "";
+  focusMapSearchDestination("dispatch-canvas-01");
 }
 const responderSearchInput = ref("");
 const helpDialogOpen = ref(false);

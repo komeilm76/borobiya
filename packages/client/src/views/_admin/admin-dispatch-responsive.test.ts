@@ -69,6 +69,29 @@ describe("fullscreen dispatch workspace (source-pinned; no Vue mount)", () => {
     expect(template).toContain('id="dispatch-users-retry"');
   });
 
+  it("hands mobile map-search results to a persistent destination instead of losing focus", () => {
+    const handlers = source.slice(source.indexOf('function selectSearchRequest(item: SosRequestRecord): void {'),
+      source.indexOf('const responderSearchInput = ref("");'));
+    expect(handlers).toContain('focusMapSearchDestination("dispatch-incident-toggle", item.id);');
+    expect(handlers).toContain('focusMapSearchDestination("dispatch-canvas-01");');
+    expect(handlers).toContain('if (feature && mapInstance && mapReady.value) {');
+    expect(handlers).toContain('else focusResponders();'); // No empty map jump before MapCanvas is ready.
+    expect(handlers.match(/if \(compactDispatch.value && sheetExpanded.value\) setSheetExpanded\(false\);/g)).toHaveLength(2);
+    expect(handlers.indexOf('mapSearch.value = "";\n  focusMapSearchDestination("dispatch-incident-toggle"')).toBeGreaterThan(0);
+    const responder = handlers.slice(handlers.indexOf('function focusSearchResponder('), handlers.indexOf('function focusSearchUser('));
+    expect(responder.indexOf('mapSearch.value = "";')).toBeLessThan(responder.indexOf('focusMapSearchDestination('));
+    const place = handlers.slice(handlers.indexOf('function focusSearchPlace('));
+    expect(place.indexOf('mapSearch.value = "";')).toBeLessThan(place.indexOf('focusMapSearchDestination('));
+    const handoff = source.slice(source.indexOf('function focusMapSearchDestination('),
+      source.indexOf('function selectSearchRequest('));
+    expect(handoff).toContain('if (!compactDispatch.value) return;');
+    expect(handoff).toContain('void nextTick(() => {');
+    expect(handoff).toContain('adminSos.selectedRequest?.id !== requestId');
+    expect(handoff).toContain('if (mapSearch.value) return;');
+    expect(handoff).not.toContain('dispatch-search")?.contains(document.activeElement)'); // Touch may keep the input focused.
+    expect(handoff).toContain('document.getElementById(targetId)?.focus({ preventScroll: true });');
+  });
+
   it("assigns CSS IDs to every dispatch button, card and input widget", () => {
     type Node = { type: number; tag?: string; props?: { type: number; name?: string;
       arg?: { content?: string }; value?: { content?: string } }[]; children?: Node[] };
