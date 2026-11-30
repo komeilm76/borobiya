@@ -21,7 +21,8 @@ describe("compact dispatch search and on-demand guidance", () => {
     expect(source).toContain('const term = responderSearchTerm.value;');
     expect(worklist).toContain("? 'در حال جست‌وجوی حساب‌های امدادگر…'");
     expect(worklist).toContain(": 'در حال جست‌وجوی نزدیک‌ترین امدادگران فعال و هم‌تخصص…'");
-    expect(css).toContain('flex-wrap: nowrap; gap: .35rem;\n  padding-block: .3rem .1rem !important;');
+    expect(css).toContain('flex-wrap: nowrap; gap: .35rem;');
+    expect(css).toContain('margin-block-end: .5rem;\n  padding-block: .3rem .1rem !important;');
     expect(css).toContain('flex: 1 1 auto; min-width: 0; width: 0;');
     expect(css).toContain('#dispatch-sidebar .admin-dispatch__responder-search-submit { flex: none; }');
     expect(css).toContain('#dispatch-sidebar .admin-dispatch__responder-search :deep(.v-btn) { height: 44px; }');

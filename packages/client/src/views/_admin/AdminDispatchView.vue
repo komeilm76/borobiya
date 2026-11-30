@@ -3049,6 +3049,8 @@ onBeforeUnmount(() => {
 }
 #dispatch-sidebar .admin-dispatch__responder-search {
   flex-wrap: nowrap; gap: .35rem;
+  /* Separate the field from the first result, including on the compact sheet. */
+  margin-block-end: .5rem;
   padding-block: .3rem .1rem !important;
   padding-inline: calc(var(--dispatch-rail-start) + .3rem) calc(var(--dispatch-rail-end) + .3rem) !important;
 }
