@@ -64,6 +64,12 @@ bun --filter @borobiya/server db:check:runtime  # must report this checkout's la
 This bypasses the Docker Hub pull **for the database migration only**. It does not rebuild
 or update the API image: a running old image will not serve code depending on the new column.
 Fix the daemon's registry access or import the verified base image before rebuilding the API.
+The current checkout's schema check also verifies that **both** category and account icon
+constraints accept its supported symbols. If it reports a current `0026` checkpoint but
+`categories_responder_icon_check` or `users_responder_icon_check` is missing/outdated,
+stop: the journal alone is misleading. Back up and compare the API's database target and
+schema with the reviewed `0026` migration before an operator reconciles it; rerunning
+migrations with an already-current checkpoint will not repair the constraint.
 
 If the VM cannot reach Hub, on a **trusted machine with access** pull the same official
 `oven/bun:1.4.3` image for the VM's architecture, `docker save` it to a tar file, record its

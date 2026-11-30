@@ -55,7 +55,7 @@ describe("forward-only private mission schema reconciliation", () => {
       await migrate(drizzle(pg), config);
       expect((await pg.query<{ created_at: number }>("SELECT created_at FROM drizzle.__drizzle_migrations ORDER BY id DESC LIMIT 1")).rows[0]?.created_at)
         .toBe(latest!.when);
-      expect(await ready()).toMatchObject({ ready: true, missingColumns: [], missingTables: [] });
+      expect(await ready()).toMatchObject({ ready: true, missingColumns: [], missingTables: [], invalidConstraints: [] });
       const row = (await pg.query(`SELECT id, rescuer_visible_to_requester, requester_visible_to_rescuer,
         admin_visible_to_requester, admin_visible_to_rescuer FROM missions`)).rows[0];
       expect(row).toEqual({ id: missionId, rescuer_visible_to_requester: true,
