@@ -2321,9 +2321,8 @@ onBeforeUnmount(() => {
 .dispatch-request-list, .responder-list { padding: .55rem; }
 .dispatch-request-row, .dispatch-responder-row { padding: .55rem .7rem; min-height: 44px; }
 .admin-dispatch__detail-body { display: grid; gap: .75rem; font-size: .87rem; line-height: 1.6; }
-.admin-dispatch__detail-body h3 { margin: 0 0 .2rem; font-size: .75rem; font-weight: 600; }
-.admin-dispatch__description { padding: .2rem .1rem .7rem;
-  border-bottom: 1px solid rgba(var(--v-theme-on-surface), .12); }
+.admin-dispatch__detail-body h3 { margin: 0 0 .2rem; color: var(--bb-color-muted); font-size: .75rem; font-weight: 600; }
+.admin-dispatch__description { padding: .2rem .1rem .25rem; }
 .admin-dispatch__description p, .admin-dispatch__proposal-note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .admin-dispatch__description p { font-size: .8125rem; font-weight: 500; }
 .admin-dispatch__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin: 0; }
@@ -3141,9 +3140,7 @@ onBeforeUnmount(() => {
 .admin-dispatch__incident-panel #dispatch-incident :deep(.admin-dispatch__detail-body) {
   gap: .5rem; padding: .45rem var(--dispatch-incident-inset) .65rem; line-height: 1.5;
 }
-.admin-dispatch__incident-panel .admin-dispatch__description {
-  padding: 0 0 .55rem; border-bottom: 1px solid var(--bb-color-outline);
-}
+.admin-dispatch__incident-panel .admin-dispatch__description { padding: 0 0 .2rem; }
 .admin-dispatch__incident-panel .admin-dispatch__description p { line-height: 1.6; }
 .admin-dispatch__incident-panel .admin-dispatch__facts { gap: .45rem; }
 .admin-dispatch__incident-panel .admin-dispatch__facts > div { padding: .2rem 0; }

@@ -118,7 +118,11 @@ describe("admin SOS triage flow", () => {
     expect(incident).not.toContain('شناسهٔ حساب');
     expect(source).not.toContain('copyRequesterId');
     expect(css).toContain('.admin-dispatch__sender-name { justify-self: start; max-width: 100%; font-size: .88rem;');
-    expect(css).toContain('.admin-dispatch__detail-body h3 { margin: 0 0 .2rem; font-size: .75rem; font-weight: 600; }');
+    expect(css).toContain('.admin-dispatch__detail-body h3 { margin: 0 0 .2rem; color: var(--bb-color-muted); font-size: .75rem; font-weight: 600; }');
+    expect(css).toContain('.admin-dispatch__description { padding: .2rem .1rem .25rem; }');
+    expect(css).toContain('.admin-dispatch__incident-panel .admin-dispatch__description { padding: 0 0 .2rem; }');
+    expect(css).not.toMatch(/\.admin-dispatch__description\s*\{[^}]*border-bottom:/);
+    expect(css).not.toMatch(/\.admin-dispatch__incident-panel \.admin-dispatch__description\s*\{[^}]*border-bottom:/);
     expect(css).toContain('.admin-dispatch__description p { font-size: .8125rem; font-weight: 500; }');
     expect(css).toContain('.admin-dispatch__facts dt { color: var(--bb-color-muted); font-size: .75rem; font-weight: 500; }');
     expect(css).toContain('.admin-dispatch__facts dd { margin: .1rem 0 0; font-size: .8125rem; font-weight: 600; overflow-wrap: anywhere; }');
