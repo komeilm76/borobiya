@@ -1158,6 +1158,12 @@ let suppressSheetClick = false;
 let suppressSheetClickTimer: ReturnType<typeof setTimeout> | null = null;
 
 function setSheetExpanded(expanded: boolean): void {
+  // On phones, the worklist and incident details are alternative tasks. An
+  // upward handle tap or drag must not leave both panels covering the map.
+  if (compactDispatch.value && expanded && incidentExpanded.value) {
+    incidentExpanded.value = false;
+    closeIncidentOverlays();
+  }
   sheetExpanded.value = expanded;
   sheetDragHeight.value = null;
 }
@@ -1264,16 +1270,22 @@ watch(hideDispatchSearch, (hidden) => {
 function collapseSheetForIncident(): void {
   if (compactDispatch.value && sheetExpanded.value) setSheetExpanded(false);
 }
+// Leaving the incident also invalidates a photo fetch already in flight. Merely
+// hiding the dialog would let its late response reopen over the responder list.
+function closeIncidentOverlays(): void {
+  photoOpenGeneration++;
+  photoOpenLoading.value = false;
+  photoOpenError.value = null;
+  photoDialogOpen.value = false;
+  showLivePanel.value = false;
+}
 function toggleIncidentPanel(): void {
   // An open worklist obscures the map. Tapping the incident moves to its
   // details: first return the sheet to peek, then show (not hide) the details.
   const wasExpandedSheet = compactDispatch.value && sheetExpanded.value;
   collapseSheetForIncident();
   incidentExpanded.value = wasExpandedSheet || !incidentExpanded.value;
-  if (!incidentExpanded.value) {
-    photoDialogOpen.value = false;
-    showLivePanel.value = false;
-  }
+  if (!incidentExpanded.value) closeIncidentOverlays();
   frameSelectedIncident();
 }
 const showLivePanel = ref(false);
@@ -1932,8 +1944,7 @@ function focusSelectedIncidentMap(): void {
   if (compactDispatch.value) {
     collapseSheetForIncident();
     incidentExpanded.value = false;
-    photoDialogOpen.value = false;
-    showLivePanel.value = false;
+    closeIncidentOverlays();
   }
   frameSelectedIncident();
   const target = document.getElementById("dispatch-map");
@@ -1954,8 +1965,7 @@ function focusNearbyResponder(userId: string): void {
   if (compactDispatch.value) {
     collapseSheetForIncident();
     incidentExpanded.value = false;
-    photoDialogOpen.value = false;
-    showLivePanel.value = false;
+    closeIncidentOverlays();
   }
   map.flyTo({ center: position, offset: dispatchFocusOffset(), zoom: Math.max(map.getZoom(), 14) });
   document.getElementById("dispatch-map")?.scrollIntoView({
@@ -1967,6 +1977,10 @@ function focusNearbyResponder(userId: string): void {
 
 function focusResponders(): void {
   if (!adminSos.selectedRequest) return;
+  if (compactDispatch.value) {
+    incidentExpanded.value = false;
+    closeIncidentOverlays();
+  }
   if (compactDispatch.value && !sheetExpanded.value) {
     setSheetExpanded(true);
     void nextTick(focusResponders);

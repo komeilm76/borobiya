@@ -97,6 +97,35 @@ describe("dispatch sidebar across desktop, tablet and phone", () => {
     expect(source).toContain('watch(hideDispatchSearch, (hidden) => {');
   });
 
+  it("hands an open incident to the responder sheet and cancels a late photo dialog", () => {
+    const jump = source.slice(source.indexOf('function focusResponders(): void {'),
+      source.indexOf('function isMapChoiceSelected('));
+    expect(jump).toContain('if (!adminSos.selectedRequest) return;');
+    expect(jump).toMatch(/if \(compactDispatch\.value\) \{\s*incidentExpanded\.value = false;\s*closeIncidentOverlays\(\);\s*\}/);
+    expect(jump.indexOf('incidentExpanded.value = false;')).toBeLessThan(jump.indexOf('setSheetExpanded(true);'));
+    expect(jump).toContain('target.focus({ preventScroll: true });');
+    expect(jump).toContain('void nextTick(focusResponders);');
+    const sheet = source.slice(source.indexOf('function setSheetExpanded(expanded: boolean): void {'),
+      source.indexOf('function startSheetDrag('));
+    expect(sheet).toContain('if (compactDispatch.value && expanded && incidentExpanded.value) {');
+    expect(sheet).toContain('incidentExpanded.value = false;');
+    expect(sheet).toContain('closeIncidentOverlays();');
+    const close = source.slice(source.indexOf('function closeIncidentOverlays(): void {'),
+      source.indexOf('function toggleIncidentPanel(): void {'));
+    expect(close).toContain('photoOpenGeneration++;');
+    expect(close).toContain('photoOpenLoading.value = false;');
+    expect(close).toContain('photoOpenError.value = null;');
+    expect(close).toContain('photoDialogOpen.value = false;');
+    expect(close).toContain('showLivePanel.value = false;');
+    const incidentToggle = source.slice(source.indexOf('function toggleIncidentPanel(): void {'),
+      source.indexOf('const showLivePanel = ref(false);'));
+    expect(incidentToggle).toContain('if (!incidentExpanded.value) closeIncidentOverlays();');
+    const mapJumps = source.slice(source.indexOf('function focusSelectedIncidentMap(): void {'),
+      source.indexOf('function focusResponders(): void {'));
+    expect(mapJumps.match(/closeIncidentOverlays\(\);/g)).toHaveLength(2);
+    expect(source).toContain('if (generation !== photoOpenGeneration || adminSos.selectedRequest?.id !== requestId');
+  });
+
   it("leaves mobile space for the worklist rather than a fixed tab bar", () => {
     const start = css.indexOf('  #dispatch-sidebar.admin-dispatch__sidebar {\n    --dispatch-rail-start: max(.85rem, env(safe-area-inset-right, 0px));');
     const mobile = css.slice(start, css.indexOf('@media (prefers-reduced-motion: reduce)', start));
