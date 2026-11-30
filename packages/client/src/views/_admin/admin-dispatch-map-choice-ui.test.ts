@@ -24,6 +24,26 @@ describe("dispatch overlap chooser and cluster count", () => {
     expect(count).toContain('"text-allow-overlap": true');
   });
 
+  it("restores mobile focus when the overlap chooser or a selected SOS label disappears", () => {
+    const chooser = markup.slice(markup.indexOf('id="dispatch-map-choices"'),
+      markup.indexOf('id="dispatch-legend-toggle"'));
+    expect(chooser).toContain('@click="closeMapPointChoices"');
+    const behavior = source.slice(source.indexOf('function focusAfterMapChoice('),
+      source.indexOf('function onMapReady('));
+    expect(behavior).toContain('mapPointChoices.value = [];');
+    expect(behavior).toContain('void nextTick(() => {');
+    expect(behavior).toContain('document.getElementById(targetId)?.focus({ preventScroll: true });');
+    expect(behavior).toContain('const fromTray = mapPointChoices.value.length > 0;');
+    expect(behavior).toContain('focusAfterMapChoice(nextId ? "dispatch-incident-toggle" : "dispatch-canvas-01", nextId ?? undefined);');
+    expect(behavior).toContain('if (fromTray) focusAfterMapChoice("dispatch-canvas-01");');
+    const mapClick = source.slice(source.indexOf('const onMarkerClick = (event: MapMouseEvent) => {'),
+      source.indexOf('map.on("styledata", onStyleData);'));
+    expect(mapClick).toContain('if (hadTray && found.length === 0) focusAfterMapChoice("dispatch-canvas-01");');
+    expect(mapClick).toContain('if (compactDispatch.value && found.length > 1) {');
+    expect(mapClick).toContain('if (mapPointChoices.value !== found) return;');
+    expect(mapClick).toContain('document.getElementById(`dispatch-button-02-${found[0]!.kind}-${found[0]!.id}`)?.focus({ preventScroll: true });');
+  });
+
   it("uses a compact, labeled, scrollable choice card beside the buttons and above attribution", () => {
     const chooser = markup.slice(markup.indexOf('id="dispatch-map-choices"'),
       markup.indexOf('id="dispatch-legend-toggle"'));

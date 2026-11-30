@@ -484,7 +484,7 @@
                   <span>{{ mapPointChoices.length.toLocaleString('fa-IR') }} مورد هم‌پوشان</span>
                 </div>
                 <button id="dispatch-button-01" type="button" class="dispatch-map-choices__close"
-                  aria-label="بستن فهرست نقاط" @click="mapPointChoices = []">
+                  aria-label="بستن فهرست نقاط" @click="closeMapPointChoices">
                   <v-icon icon="mdi-close" size="19" aria-hidden="true" />
                 </button>
               </div>
@@ -2048,11 +2048,28 @@ function mapChoiceHint(choice: MapPointChoice): string {
     choice.kind === "sos" ? "انتخاب حادثه" : "انتخاب امدادگر";
 }
 
+// The overlap tray and selected SOS chip are removed after a choice. Keep
+// mobile focus on a persistent destination instead of the removed button.
+function focusAfterMapChoice(targetId: string, requestId?: string): void {
+  if (!compactDispatch.value) return;
+  void nextTick(() => {
+    if (requestId && adminSos.selectedId !== requestId) return;
+    document.getElementById(targetId)?.focus({ preventScroll: true });
+  });
+}
+function closeMapPointChoices(): void {
+  mapPointChoices.value = [];
+  focusAfterMapChoice("dispatch-canvas-01");
+}
 function activateMapChoice(choice: MapPointChoice): void {
+  const fromTray = mapPointChoices.value.length > 0;
   mapPointChoices.value = [];
   if (choice.kind === "sos") {
-    if (adminSos.visibleRequests.some((item) => item.id === choice.id))
-      adminSos.selectRequest(toggleSosQueueSelection(adminSos.selectedId, choice.id));
+    if (adminSos.visibleRequests.some((item) => item.id === choice.id)) {
+      const nextId = toggleSosQueueSelection(adminSos.selectedId, choice.id);
+      adminSos.selectRequest(nextId);
+      focusAfterMapChoice(nextId ? "dispatch-incident-toggle" : "dispatch-canvas-01", nextId ?? undefined);
+    } else if (fromTray) focusAfterMapChoice("dispatch-canvas-01");
     return;
   }
   if (choice.kind === "responder") {
@@ -2060,8 +2077,10 @@ function activateMapChoice(choice: MapPointChoice): void {
     // and stale results never become a map-based dispatch selection.
     if (nearbyFeatures.value.features.some((feature) => feature.id === choice.id))
       adminSos.toggleResponderSelection(choice.id);
+    if (fromTray) focusAfterMapChoice("dispatch-canvas-01");
     return;
   }
+  if (fromTray) focusAfterMapChoice("dispatch-canvas-01");
   const map = mapInstance;
   const source = map?.getSource(RESPONDER_SOURCE_ID) as GeoJSONSource | undefined;
   if (!map || !source || choice.clusterId === undefined) return;
@@ -2154,7 +2173,19 @@ function onMapReady(map: MapLibreMap, MarkerClass: typeof import("maplibre-gl").
     }
     const found = [...choices.values()];
     if (found.length === 1) activateMapChoice(found[0]!);
-    else mapPointChoices.value = found; // Empty tap closes the choice tray.
+    else {
+      const hadTray = mapPointChoices.value.length > 0;
+      mapPointChoices.value = found; // Empty tap closes the choice tray.
+      if (hadTray && found.length === 0) focusAfterMapChoice("dispatch-canvas-01");
+      if (compactDispatch.value && found.length > 1) {
+        // Announce the actionable choices instead of leaving mobile focus on
+        // the canvas after an overlapping-pin tap.
+        void nextTick(() => {
+          if (mapPointChoices.value !== found) return;
+          document.getElementById(`dispatch-button-02-${found[0]!.kind}-${found[0]!.id}`)?.focus({ preventScroll: true });
+        });
+      }
+    }
   };
 
   map.on("styledata", onStyleData);

@@ -86,7 +86,7 @@ describe("SOS center on-map labels and offscreen directions", () => {
     expect(responder).toContain('chip.setAttribute("aria-pressed", String(feature.properties.isSelected))');
     expect(sos).toContain('activateMapChoice({ kind: "sos", id: selected.id, label: "" })');
     expect(sos).toContain('chip.setAttribute("aria-pressed", "true")');
-    expect(source).toContain('adminSos.selectRequest(toggleSosQueueSelection(adminSos.selectedId, choice.id))');
+    expect(source).toContain('const nextId = toggleSosQueueSelection(adminSos.selectedId, choice.id);\n      adminSos.selectRequest(nextId);');
     expect(source).toContain('for (const type of ["pointerdown", "mousedown", "touchstart", "dblclick", "keydown"])');
     expect(styles[0]!.content).toContain('text-align: start; pointer-events: auto;');
     expect(styles[0]!.content).toContain(':global(.dispatch-sos-label:focus-visible)');
