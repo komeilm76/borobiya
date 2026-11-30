@@ -609,18 +609,7 @@
               <h3>شرح حادثه</h3>
               <p>{{ adminSos.selectedRequest.description }}</p>
             </div>
-            <dl class="admin-dispatch__facts">
-              <div>
-                <dt>زمان ثبت</dt>
-                <dd>{{ formatTimestamp(adminSos.selectedRequest.createdAt) }}</dd>
-              </div>
-              <div>
-                <dt>روش ثبت موقعیت</dt>
-                <dd>{{ adminSos.selectedRequest.location.isManual ? "انتخاب دستی روی نقشه" : "GPS دستگاه" }}</dd>
-              </div>
-            </dl>
-            <details id="dispatch-details-03" :key="adminSos.selectedRequest.id" class="admin-dispatch__location-details">
-              <summary>جزئیات موقعیت و مختصات <v-icon icon="mdi-chevron-down" size="18" aria-hidden="true" /></summary>
+            <section id="dispatch-details-03" class="admin-dispatch__location-details" aria-label="نشانی و مختصات حادثه">
               <dl class="admin-dispatch__facts">
                 <div class="admin-dispatch__address">
                   <dt>محل حادثه · نشانی تقریبی</dt>
@@ -639,7 +628,17 @@
                   <dd>±{{ Math.round(adminSos.selectedRequest.location.accuracy) }} متر</dd>
                 </div>
               </dl>
-            </details>
+            </section>
+            <dl class="admin-dispatch__facts">
+              <div>
+                <dt>زمان ثبت</dt>
+                <dd>{{ formatTimestamp(adminSos.selectedRequest.createdAt) }}</dd>
+              </div>
+              <div>
+                <dt>روش ثبت موقعیت</dt>
+                <dd>{{ adminSos.selectedRequest.location.isManual ? "انتخاب دستی روی نقشه" : "GPS دستگاه" }}</dd>
+              </div>
+            </dl>
             <p v-if="adminSos.selectedRequestProposals.length > 0" class="admin-dispatch__proposal-note">
               {{ adminSos.selectedRequestProposals.length.toLocaleString('fa-IR') }} پیشنهاد در این نشست ارسال شد؛ وضعیت پذیرش آن‌ها در این بخش تأیید نمی‌شود.
             </p>
@@ -2333,11 +2332,7 @@ onBeforeUnmount(() => {
 .admin-dispatch__facts dt { color: var(--bb-color-muted); font-size: .8rem; }
 .admin-dispatch__facts dd { margin: .1rem 0 0; font-weight: 700; overflow-wrap: anywhere; }
 .admin-dispatch__facts bdi { unicode-bidi: isolate; }
-.admin-dispatch__location-details { border-top: 1px solid var(--bb-color-outline); }
-.admin-dispatch__location-details summary { display: flex; align-items: center; gap: .4rem;
-  min-height: 44px; color: rgb(var(--v-theme-primary)); font-weight: 800; cursor: pointer; }
-.admin-dispatch__location-details summary .v-icon { margin-inline-start: auto; transition: transform .2s; }
-.admin-dispatch__location-details[open] summary .v-icon { transform: rotate(180deg); }
+.admin-dispatch__location-details { min-width: 0; }
 .admin-dispatch__location-details .admin-dispatch__facts { padding-bottom: .35rem; }
 /* Fill the selected-SOS preview; the full-image dialog below uses contain
    so evidence is never cropped when opened. The action label overlays the frame. */
@@ -2361,7 +2356,7 @@ onBeforeUnmount(() => {
   background: var(--bb-color-inset); color: var(--bb-color-muted); font-size: .8rem; }
 .admin-dispatch__photo-state :deep(.v-btn) { margin-inline-start: auto; }
 .admin-dispatch__photo-error { margin: .45rem 0 0; color: var(--bb-color-error); font-size: .82rem; }
-.admin-dispatch__photo-open:focus-visible, .admin-dispatch__location-details summary:focus-visible,
+.admin-dispatch__photo-open:focus-visible,
 .dispatch-mission-timeline summary:focus-visible {
   outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
 .admin-dispatch__photo-dialog { display: flex; flex-direction: column; max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }

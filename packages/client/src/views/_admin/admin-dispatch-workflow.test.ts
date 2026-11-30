@@ -75,7 +75,7 @@ describe("admin SOS triage flow", () => {
     expect(source).toContain('if (!adminSos.canDispatchSelected) return;');
   });
 
-  it("scans verified workload honestly and keeps complete incident evidence available on demand", () => {
+  it("scans verified workload honestly and shows location before secondary incident facts", () => {
     expect(template).not.toContain('admin-dispatch__overview'); // One compact filter, not a second navigation row.
     expect(template).toContain('class="admin-dispatch__filter-select"');
     expect(template).toContain('label="فیلتر SOS"');
@@ -96,7 +96,15 @@ describe("admin SOS triage flow", () => {
     expect(queue).not.toContain('item.description'); // Full incident description belongs in the selected-request card.
     expect(queue).not.toContain('item.location.lat.toFixed'); // Coordinates live in incident facts and on the map.
     expect(template).toContain('adminSos.selectedRequest.location.lat.toFixed(6)');
-    expect(template).toContain(':key="adminSos.selectedRequest.id" class="admin-dispatch__location-details"');
+    const location = template.slice(template.indexOf('<section id="dispatch-details-03"'),
+      template.indexOf('</section>', template.indexOf('<section id="dispatch-details-03"')));
+    expect(location).toContain('class="admin-dispatch__location-details" aria-label="نشانی و مختصات حادثه"');
+    expect(location).toContain('class="admin-dispatch__address"');
+    expect(location).toContain('class="admin-dispatch__location-coordinates"');
+    expect(location).not.toContain('<details');
+    expect(location).not.toContain('<summary');
+    expect(template.indexOf('<section id="dispatch-details-03"')).toBeLessThan(template.indexOf('<dt>زمان ثبت</dt>'));
+    expect(css).not.toContain('.admin-dispatch__location-details summary');
     expect(template).toContain('class="admin-dispatch__photo-open"');
     const incident = template.slice(template.indexOf('id="dispatch-incident"'), template.indexOf('id="dispatch-dialog-01"'));
     expect(incident.indexOf('class="admin-dispatch__photo"')).toBeLessThan(incident.indexOf('class="admin-dispatch__sender"'));
