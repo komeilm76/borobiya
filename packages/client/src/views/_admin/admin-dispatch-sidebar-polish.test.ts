@@ -215,7 +215,7 @@ describe("dispatch pinned rail and uncluttered map", () => {
     expect(content).toContain('class="mb-3 pa-3 dispatch-mission-timeline"');
     expect(content).toContain('class="admin-dispatch__followup mb-3"');
     expect(css).toContain('--dispatch-incident-inset: .3rem;');
-    expect(css).toContain('.admin-dispatch__incident-panel .admin-dispatch__photo { margin: .05rem var(--dispatch-incident-inset) .15rem; }');
+    expect(css).toContain('.admin-dispatch__incident-panel .admin-dispatch__photo { margin: .65rem var(--dispatch-incident-inset) .15rem; }');
     expect(css).toContain('.admin-dispatch__incident-panel .admin-dispatch__sender-group { margin: .4rem var(--dispatch-incident-inset) .2rem; }');
     expect(css).toContain('gap: .5rem; padding: .45rem var(--dispatch-incident-inset) .65rem; line-height: 1.5;');
     expect(css).toContain('#dispatch-incident-content > .admin-dispatch__mission-header,\n#dispatch-incident-content > .dispatch-mission-timeline,\n#dispatch-incident-content > .admin-dispatch__followup,');

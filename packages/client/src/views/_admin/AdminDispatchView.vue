@@ -2343,11 +2343,12 @@ onBeforeUnmount(() => {
    information right at its edges. One quiet media frame, a separate action. */
 .admin-dispatch__photo { min-width: 0; margin: .35rem .7rem; }
 .admin-dispatch__photo-open { display: flex; flex-direction: column; width: 100%; min-height: 44px;
-  padding: 0; overflow: hidden; border: 1px solid var(--bb-color-outline);
+  padding: 0; overflow: hidden; border: 0;
   background: var(--bb-color-inset); border-radius: .85rem; cursor: zoom-in;
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--bb-color-primary) 22%, transparent);
   color: var(--bb-color-text); text-align: start; font: inherit;
-  transition: border-color .16s, background-color .16s; }
-.admin-dispatch__photo-open:hover { border-color: var(--bb-color-primary); }
+  transition: box-shadow .16s, background-color .16s; }
+.admin-dispatch__photo-open:hover { box-shadow: 0 4px 14px color-mix(in srgb, var(--bb-color-primary) 30%, transparent); }
 .admin-dispatch__photo-open:disabled { opacity: .65; cursor: progress; }
 .admin-dispatch__photo-preview { display: grid; place-items: center; width: 100%;
   height: clamp(9rem, 23vh, 14rem); overflow: hidden; background: rgba(var(--v-theme-on-surface), .045); }
@@ -3138,7 +3139,7 @@ onBeforeUnmount(() => {
   border-radius: .75rem; background: var(--bb-color-inset);
 }
 .admin-dispatch__incident-panel .admin-dispatch__sender-copy strong { color: var(--bb-color-muted); font-size: .8rem; font-weight: 600; }
-.admin-dispatch__incident-panel .admin-dispatch__photo { margin: .05rem var(--dispatch-incident-inset) .15rem; }
+.admin-dispatch__incident-panel .admin-dispatch__photo { margin: .65rem var(--dispatch-incident-inset) .15rem; }
 .admin-dispatch__incident-panel .admin-dispatch__photo-preview { height: clamp(8rem, 22vh, 12rem); }
 .admin-dispatch__incident-panel #dispatch-incident :deep(.admin-dispatch__detail-body) {
   gap: .5rem; padding: .45rem var(--dispatch-incident-inset) .65rem; line-height: 1.5;

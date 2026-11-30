@@ -25,6 +25,12 @@ describe("dispatch worklists and incident evidence", () => {
     expect(css).toContain('object-fit: contain;');
     expect(css).not.toContain('object-fit: cover; }\n.admin-dispatch__photo-dialog');
     expect(css).toContain('.admin-dispatch__photo-preview { display: grid; place-items: center;');
+    const photoButton = css.slice(css.indexOf('.admin-dispatch__photo-open {'), css.indexOf('.admin-dispatch__photo-open:disabled {'));
+    expect(photoButton).toContain('padding: 0; overflow: hidden; border: 0;');
+    expect(photoButton).toContain('box-shadow: 0 3px 12px color-mix(in srgb, var(--bb-color-primary) 22%, transparent);');
+    expect(photoButton).toContain(':hover { box-shadow: 0 4px 14px color-mix(in srgb, var(--bb-color-primary) 30%, transparent); }');
+    expect(photoButton).not.toContain('border-color:');
+    expect(css).toContain('.admin-dispatch__photo-open:focus-visible,'); // Keyboard focus still has a visible outline.
     expect(css).toContain('.admin-dispatch__photo-caption { display: flex; align-items: center; justify-content: space-between;');
     expect(css).toContain('background: rgba(var(--v-theme-surface), .82); font-size: .8rem;');
     expect(css).not.toContain('.admin-dispatch__photo-heading {');
