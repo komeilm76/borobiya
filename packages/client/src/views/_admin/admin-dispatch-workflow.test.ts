@@ -118,7 +118,10 @@ describe("admin SOS triage flow", () => {
     expect(incident).not.toContain('شناسهٔ حساب');
     expect(source).not.toContain('copyRequesterId');
     expect(css).toContain('.admin-dispatch__sender-name { justify-self: start; max-width: 100%; font-size: .88rem;');
-    expect(css).toContain('.admin-dispatch__detail-body h3 { margin: 0 0 .2rem; font-size: .8rem;');
+    expect(css).toContain('.admin-dispatch__detail-body h3 { margin: 0 0 .2rem; font-size: .75rem; font-weight: 600; }');
+    expect(css).toContain('.admin-dispatch__description p { font-size: .8125rem; font-weight: 500; }');
+    expect(css).toContain('.admin-dispatch__facts dt { color: var(--bb-color-muted); font-size: .75rem; font-weight: 500; }');
+    expect(css).toContain('.admin-dispatch__facts dd { margin: .1rem 0 0; font-size: .8125rem; font-weight: 600; overflow-wrap: anywhere; }');
     expect(template).toContain('lat: {{ adminSos.selectedRequest.location.lat.toFixed(6) }}');
     expect(template).toContain('lng: {{ adminSos.selectedRequest.location.lon.toFixed(6) }}');
     expect(template).toContain('محل حادثه · نشانی تقریبی');
