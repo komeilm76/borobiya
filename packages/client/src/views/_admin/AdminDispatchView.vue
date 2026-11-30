@@ -659,12 +659,12 @@
           </v-dialog>
         </v-card>
         <p v-if="adminSos.selectedRequest && !adminSos.responderSearch &&
-          (adminSos.nearestLoading || adminSos.nearestError || adminSos.nearestLoaded)"
+          (adminSos.nearestLoading || adminSos.nearestError ||
+            (adminSos.nearestLoaded && nearbyFeatures.features.length === 0))"
           class="admin-dispatch__map-note" role="status">
           {{ adminSos.nearestLoading ? 'در حال بررسی امدادگران نزدیک…'
             : adminSos.nearestError ? 'موقعیت امدادگران تأیید نشد؛ فهرست را بازخوانی کنید.'
-              : nearbyFeatures.features.length ? `نقاط ${nearbyFeatures.features.length.toLocaleString('fa-IR')} امدادگر واجد شرایط، آخرین موقعیت ثبت‌شده‌اند؛ موقعیت زنده نیستند.`
-                : adminSos.nearestLoaded ? 'موقعیت ثبت‌شده‌ای از امدادگران واجد شرایط در دسترس نیست.' : '' }}
+              : 'موقعیت ثبت‌شده‌ای از امدادگران واجد شرایط در دسترس نیست.' }}
         </p>
 
         <v-btn id="dispatch-action-24" v-if="adminSos.selectedRequest?.status === 'cancelled_by_rescuer' &&

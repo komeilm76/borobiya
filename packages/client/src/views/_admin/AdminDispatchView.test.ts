@@ -70,7 +70,9 @@ describe("AdminDispatchView and App shell live SOS alert & dispatch console wiri
     expect(viewSource).toContain('selectedSosLabelMarker?.remove()');
     expect(viewSource).toContain('filter: ["!", ["has", "point_count"]]');
     expect(viewSource).not.toContain('راهنمای رنگ شدت حادثه');
-    expect(viewSource).toContain("آخرین موقعیت ثبت‌شده‌اند؛ موقعیت زنده نیستند");
+    expect(viewSource).not.toContain("آخرین موقعیت ثبت‌شده‌اند؛ موقعیت زنده نیستند");
+    expect(viewSource).toContain("(adminSos.nearestLoaded && nearbyFeatures.features.length === 0)");
+    expect(viewSource).toContain("موقعیت ثبت‌شده‌ای از امدادگران واجد شرایط در دسترس نیست.");
     expect(viewSource).toContain("function frameSelectedIncident()");
     expect(viewSource).toContain("shortestLongitudeBounds([incident.location.lon");
     expect(viewSource).toContain("function focusNearbyResponder(userId: string)");
