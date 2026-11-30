@@ -28,6 +28,21 @@ describe("compact dispatch search and on-demand guidance", () => {
     expect(css).toContain('#dispatch-sidebar .admin-dispatch__responder-search :deep(.v-btn) { height: 44px; }');
   });
 
+  it("reveals the responder worklist after a valid mobile search and keeps one-character queries editable", () => {
+    const submit = source.slice(source.indexOf('function searchResponders(): void {'),
+      source.indexOf('let mapInstance: MapLibreMap | null = null;'));
+    expect(submit).toContain('if (term.length === 1) return;');
+    expect(submit.indexOf('void adminSos.loadNearestResponders();')).toBeLessThan(
+      submit.indexOf('if (compactDispatch.value) focusResponders();'));
+    expect(submit).toContain('if (compactDispatch.value) focusResponders();');
+    const mapSearch = source.slice(source.indexOf('function searchUsernameOnMap(): void {'),
+      source.indexOf('let placeMarker: MapLibreMarker | null = null;'));
+    expect(mapSearch).toContain('if (responderSearchTerm.value.length === 1) {');
+    expect(mapSearch).toContain('if (compactDispatch.value) setSheetExpanded(true);');
+    expect(mapSearch).toContain('document.getElementById("dispatch-field-01")?.focus({ preventScroll: true });');
+    expect(mapSearch).toContain('searchResponders();');
+  });
+
   it("shows SOS-only controls on the queue, not the mobile responder step", () => {
     const header = markup.slice(markup.indexOf('id="dispatch-header-01"'), markup.indexOf('</header>'));
     expect(markup).toContain('<header v-if="!compactDispatch || !adminSos.selectedId" id="dispatch-header-01"');

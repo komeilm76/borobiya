@@ -47,7 +47,7 @@ describe("compact, consistent admin SOS notifications", () => {
     expect(replacement).toContain('نیازمند بررسی مدیریتی');
     expect(replacement).toContain('<details v-if="adminSos.urgentReplacement.rescuerLocation"');
     expect(replacement).toContain('class="dispatch-replacement__location"');
-    expect(replacement).toContain('adminSos.dismissUrgentReplacement()');
+    expect(replacement).toContain('@click="dismissReplacementAlert"');
     expect(replacement).toContain('focusReplacement(adminSos.urgentReplacement.sosRequestId)');
     expect(replacement).toContain('quickRedispatch(adminSos.urgentReplacement.sosRequestId)');
     expect(replacement).toContain(':loading="adminSos.dispatchSubmitting" :disabled="adminSos.dispatchSubmitting"');
@@ -80,6 +80,20 @@ describe("compact, consistent admin SOS notifications", () => {
     expect(dispatch).toContain('if (pendingReplacementReviewId === resolved.id) revealReplacementReview(resolved.id);');
     expect(dispatch).toContain('if (pendingDeepLinkId && adminSos.selectedId !== pendingDeepLinkId) {\n      pendingDeepLinkId = null;\n      pendingReplacementReviewId = null;');
     expect(dispatch).toContain('function returnToSosQueue(): void {\n  pendingDeepLinkId = null;\n  pendingReplacementReviewId = null;');
+  });
+
+  it("returns mobile focus when the dismissed replacement alert removes its own close button", () => {
+    const alert = markup.slice(markup.indexOf('id="dispatch-notice-04"'),
+      markup.indexOf('id="dispatch-queue-region"'));
+    expect(alert).toContain('@click="dismissReplacementAlert"');
+    const dismiss = dispatch.slice(dispatch.indexOf('function dismissReplacementAlert(): void {'),
+      dispatch.indexOf('function quickRedispatch('));
+    expect(dismiss).toContain('adminSos.dismissUrgentReplacement();');
+    expect(dismiss).toContain('if (!compactDispatch.value) return;');
+    expect(dismiss).toContain('void nextTick(() => {');
+    expect(dismiss).toContain('adminSos.selectedRequest ? "dispatch-responders" :');
+    expect(dismiss).toContain('adminSos.selectedId ? "dispatch-action-30" : "dispatch-queue"');
+    expect(dismiss).toContain('document.getElementById(targetId)?.focus({ preventScroll: true });');
   });
 
   it("shows replacement feedback above the scrollport at its content height on desktop and mobile", () => {

@@ -141,7 +141,7 @@
         <v-icon icon="mdi-alert-circle-outline" size="19" aria-hidden="true" />
         <strong>اعزام جایگزین</strong>
         <v-btn id="dispatch-action-09" icon="mdi-close" size="small" variant="text"
-          aria-label="بستن هشدار اعزام جایگزین" @click="adminSos.dismissUrgentReplacement()" />
+          aria-label="بستن هشدار اعزام جایگزین" @click="dismissReplacementAlert" />
       </div>
       <p>امدادگر مأموریت را لغو کرد.</p>
       <span v-if="adminSos.urgentReplacement.reviewRequired" class="dispatch-replacement__review">نیازمند بررسی مدیریتی</span>
@@ -1128,9 +1128,17 @@ function focusSearchUser(user: UserProfile): void {
 }
 function searchUsernameOnMap(): void {
   responderSearchInput.value = searchQuery.value.replace(/^@/, "");
-  searchResponders();
-  focusResponders();
   mapSearch.value = "";
+  if (responderSearchTerm.value.length === 1) {
+    // "@a" is a valid map query but not a valid responder lookup. Reveal the
+    // editable field instead of silently discarding the search on handoff.
+    if (compactDispatch.value) setSheetExpanded(true);
+    void nextTick(() => {
+      document.getElementById("dispatch-field-01")?.focus({ preventScroll: true });
+    });
+    return;
+  }
+  searchResponders();
 }
 let placeMarker: MapLibreMarker | null = null;
 function focusSearchPlace(place: GeocodeResult): void {
@@ -1343,6 +1351,9 @@ function searchResponders(): void {
   if (term.length === 1) return;
   adminSos.setResponderSearch(term);
   void adminSos.loadNearestResponders();
+  // Submitting from the phone keyboard otherwise leaves it open over the
+  // results. The worklist is the destination for this search, not the field.
+  if (compactDispatch.value) focusResponders();
 }
 
 let mapInstance: MapLibreMap | null = null;
@@ -1884,6 +1895,18 @@ function stopPulseLoop(): void {
     cancelAnimationFrame(pulseAnimationFrame);
   }
   pulseAnimationFrame = null;
+}
+
+function dismissReplacementAlert(): void {
+  adminSos.dismissUrgentReplacement();
+  if (!compactDispatch.value) return;
+  // The alert (including its focused close button) is removed immediately.
+  // Return focus to the currently available step, not the document body.
+  void nextTick(() => {
+    const targetId = adminSos.selectedRequest ? "dispatch-responders" :
+      adminSos.selectedId ? "dispatch-action-30" : "dispatch-queue";
+    document.getElementById(targetId)?.focus({ preventScroll: true });
+  });
 }
 
 function quickRedispatch(requestId: string): void {
