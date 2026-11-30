@@ -2,7 +2,7 @@ import Fastify from "fastify";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { registerMissionLocationRoutes, validRoutePolyline } from "./mission-locations";
-import type { MissionLocationStore } from "../db/mission-location-store";
+import type { MissionLocationStore, MissionPolicy } from "../db/mission-location-store";
 
 const missionId = randomUUID();
 const requesterId = randomUUID();
@@ -22,8 +22,8 @@ async function setup(role: "user" | "admin", userId: string) {
   let currentPolicy = { ...policy };
   const store = { policy: vi.fn(async (_id: string, id: string, accountRole: string) =>
     accountRole === "admin" || id === requesterId || id === rescuerId ? currentPolicy : null),
-  record: vi.fn(), saveSuggestedRoute: vi.fn(async () => true), setPolicy: vi.fn(async (_id: string, next: typeof policy) => {
-    currentPolicy = { ...next, requesterId, rescuerId }; return currentPolicy;
+  record: vi.fn(), saveSuggestedRoute: vi.fn(async () => true), setPolicy: vi.fn(async (_id: string, next: MissionPolicy) => {
+    currentPolicy = { ...next, requesterId, rescuerId }; return next;
   }),
   history: vi.fn(async (_id: string, id: string, accountRole: string) =>
     accountRole === "admin" || id === requesterId || id === rescuerId ?
@@ -69,9 +69,18 @@ describe("mission-only policy and completed trace API", () => {
     expect(user.store.setPolicy).not.toHaveBeenCalled();
     await user.app.close();
     const admin = await setup("admin", randomUUID());
+    const read = await admin.app.inject({ method: "GET", url: path });
+    expect(read.statusCode).toBe(200);
+    expect(read.json()).toEqual(policy);
     expect((await admin.app.inject({ method: "PUT", url: path,
       payload: { ...body, rescuerVisibleToRequester: "false" } })).statusCode).toBe(400);
-    expect((await admin.app.inject({ method: "PUT", url: path, payload: body })).statusCode).toBe(200);
+    // GET metadata must not be echoed back: the write contract is strict.
+    expect((await admin.app.inject({ method: "PUT", url: path,
+      payload: { ...body, requesterId, rescuerId } })).statusCode).toBe(400);
+    expect(admin.store.setPolicy).not.toHaveBeenCalled();
+    const write = await admin.app.inject({ method: "PUT", url: path, payload: body });
+    expect(write.statusCode).toBe(200);
+    expect(write.json()).toEqual(body);
     expect(admin.store.setPolicy).toHaveBeenCalledWith(missionId, body);
     expect(admin.emitted.map((event) => event.room)).toEqual([`user:${requesterId}`, `user:${rescuerId}`]);
     expect(admin.emitted[0]?.payload).toMatchObject({ visibleRoles: ["requester", "admin"] });

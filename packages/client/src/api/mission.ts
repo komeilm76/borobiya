@@ -94,21 +94,29 @@ export async function rateMission(token: string, id: string, input: MissionRatin
   });
 }
 
+// The GET includes member IDs for the server's participant context, but the
+// strict PUT accepts *only* these four visibility switches. Do not let response
+// metadata leak into the editable draft or the saved request body.
 export const missionLocationPolicySchema = z.strictObject({
-  requesterId: z.string().uuid().optional(), rescuerId: z.string().uuid().optional(),
   rescuerVisibleToRequester: z.boolean(), requesterVisibleToRescuer: z.boolean(),
   adminVisibleToRequester: z.boolean(), adminVisibleToRescuer: z.boolean()
 });
-export type MissionLocationPolicy = Omit<z.infer<typeof missionLocationPolicySchema>, "requesterId" | "rescuerId">;
+const missionLocationPolicyReadSchema = missionLocationPolicySchema.extend({
+  requesterId: z.string().uuid().optional(), rescuerId: z.string().uuid().optional()
+});
+export type MissionLocationPolicy = z.infer<typeof missionLocationPolicySchema>;
 export async function getMissionLocationPolicy(token: string, id: string): Promise<MissionLocationPolicy> {
-  return missionLocationPolicySchema.parse(await requestJson<unknown>(
-    `/_user/missions/${encodeURIComponent(missionSchema.shape.id.parse(id))}/location-policy`,
-    { accessToken: token, cache: "no-store" }));
+  const { requesterId: _requesterId, rescuerId: _rescuerId, ...policy } =
+    missionLocationPolicyReadSchema.parse(await requestJson<unknown>(
+      `/_user/missions/${encodeURIComponent(missionSchema.shape.id.parse(id))}/location-policy`,
+      { accessToken: token, cache: "no-store" }));
+  return policy;
 }
 export async function putMissionLocationPolicy(token: string, id: string, policy: MissionLocationPolicy): Promise<MissionLocationPolicy> {
+  const body = missionLocationPolicySchema.parse(policy);
   return missionLocationPolicySchema.parse(await requestJson<unknown>(
     `/_user/missions/${encodeURIComponent(missionSchema.shape.id.parse(id))}/location-policy`,
-    { method: "PUT", body: policy, accessToken: token, cache: "no-store" }));
+    { method: "PUT", body, accessToken: token, cache: "no-store" }));
 }
 
 const missionTracePointSchema = z.strictObject({
