@@ -63,7 +63,8 @@ describe("compact dispatch search and on-demand guidance", () => {
   });
 
   it("keeps the help readable and the responder actions reachable with compact mobile spacing", () => {
-    expect(css).toContain('#dispatch-sidebar .admin-dispatch__nearby { padding-top: .3rem; }');
+    expect(css).toContain('#dispatch-sidebar .admin-dispatch__nearby { padding-top: 0; }');
+    expect(css).toContain('width: 100%; height: 44px;'); // Keep the drag handle's touch target.
     expect(css).toContain('padding-block: .1rem .15rem !important;');
     expect(css).toContain('padding-inline: calc(var(--dispatch-rail-start) + .2rem) calc(var(--dispatch-rail-end) + .2rem) !important;');
     expect(css).toContain('padding-block: .15rem .2rem;');

@@ -3463,7 +3463,13 @@ onBeforeUnmount(() => {
   #dispatch-sidebar .dispatch-responder-row__badges { grid-column: 1; grid-row: 1; gap: .2rem; }
   #dispatch-sidebar .dispatch-responder-row__badge { min-height: 24px; padding: .1rem .3rem; gap: .15rem; font-size: var(--dispatch-badge-font-size, .8rem); }
   #dispatch-sidebar .dispatch-responder-row__badge :deep(.v-icon) { font-size: 1rem !important; }
-  #dispatch-sidebar .dispatch-responder-row__map { width: 44px; min-width: 44px; min-height: 44px; }
+  /* The pill stack sets the row height. A 48px map tile leaves the same inset
+     above/below it as the card's .4rem + 2px inset at its left edge. The
+     inner radius follows the outer 1rem card corner instead of repeating it. */
+  #dispatch-sidebar .dispatch-responder-row__map { width: 48px; min-width: 48px; min-height: 48px; }
+  #dispatch-sidebar .dispatch-responder-row__map:not(.dispatch-responder-row__map--unavailable) {
+    border-radius: .5rem !important;
+  }
   #dispatch-sidebar .dispatch-responder-row__map :deep(.v-icon) { font-size: 1.55rem; }
   /* The neutral span has no semantics; its children become grid items. */
   #dispatch-sidebar .dispatch-responder-row__profile { display: contents; }
@@ -3565,7 +3571,9 @@ onBeforeUnmount(() => {
      entry view, so its desktop heading would repeat the current context. */
   #dispatch-sidebar .admin-dispatch__queue :deep(.v-card-title) { display: none; }
   #dispatch-sidebar .admin-dispatch__queue { padding-top: .2rem; }
-  #dispatch-sidebar .admin-dispatch__nearby { padding-top: .3rem; }
+  /* The 44px drag handle already separates the sheet from the worklist.
+     Do not add another empty strip below it or change its touch target. */
+  #dispatch-sidebar .admin-dispatch__nearby { padding-top: 0; }
   #dispatch-sidebar .admin-dispatch__responders :deep(.v-card-title) {
     padding-block: .2rem .1rem;
     padding-inline: calc(var(--dispatch-rail-start) + .25rem) calc(var(--dispatch-rail-end) + .25rem);

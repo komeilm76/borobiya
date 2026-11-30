@@ -78,7 +78,8 @@ describe("reference-inspired nearby responder cards", () => {
     expect(css).toContain('@container dispatch-responders (max-width: 28rem) {');
     expect(css).toContain('min-height: 24px; padding: .1rem .3rem;');
     expect(css).toContain('.dispatch-responder-row__name { font-size: .875rem; font-weight: 750; }');
-    expect(css).toContain('.dispatch-responder-row__map { width: 44px; min-width: 44px; min-height: 44px; }');
+    expect(css).toContain('.dispatch-responder-row__map { width: 48px; min-width: 48px; min-height: 48px; }');
+    expect(css).toContain('.dispatch-responder-row__map:not(.dispatch-responder-row__map--unavailable) {\n    border-radius: .5rem !important;');
     expect(css).toContain('min-height: 52px; padding: 0;');
     expect(css).toContain('.dispatch-responder-row__profile { display: contents; }');
     expect(css).toContain('@media (forced-colors: active) {\n  #dispatch-sidebar .dispatch-responder-row { border-color: CanvasText; }');
