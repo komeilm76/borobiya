@@ -66,6 +66,22 @@ describe("compact, consistent admin SOS notifications", () => {
     expect(feedback).toContain('@click:close="adminSos.quickDispatchFeedback = null"');
   });
 
+  it("opens incident details for mobile review, but keeps quick replacement focused on the worklist", () => {
+    const review = dispatch.slice(dispatch.indexOf('function quickRedispatch(requestId: string): void {'),
+      dispatch.indexOf('function returnToSosQueue(): void {'));
+    expect(review).toContain('if (compactDispatch.value) setSheetExpanded(true);');
+    expect(review).toContain('void adminSos.redispatchNearest(requestId);');
+    expect(review).toContain('function focusReplacement(requestId: string): void {');
+    expect(review).toContain('if (compactDispatch.value) setSheetExpanded(false);');
+    expect(review).toContain('pendingReplacementReviewId = compactDispatch.value ? requestId : null;');
+    expect(review).toContain('incidentExpanded.value = true;');
+    expect(review).toContain('document.getElementById("dispatch-incident-toggle")?.focus({ preventScroll: true });');
+    expect(review).toContain('if (adminSos.selectedRequest?.id === requestId) revealReplacementReview(requestId);');
+    expect(dispatch).toContain('if (pendingReplacementReviewId === resolved.id) revealReplacementReview(resolved.id);');
+    expect(dispatch).toContain('if (pendingDeepLinkId && adminSos.selectedId !== pendingDeepLinkId) {\n      pendingDeepLinkId = null;\n      pendingReplacementReviewId = null;');
+    expect(dispatch).toContain('function returnToSosQueue(): void {\n  pendingDeepLinkId = null;\n  pendingReplacementReviewId = null;');
+  });
+
   it("shows replacement feedback above the scrollport at its content height on desktop and mobile", () => {
     const quick = markup.indexOf('id="dispatch-notice-03"');
     const scrollport = markup.indexOf('id="dispatch-sidebar-content"');

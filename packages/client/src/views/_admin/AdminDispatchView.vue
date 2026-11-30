@@ -1868,23 +1868,45 @@ function stopPulseLoop(): void {
 }
 
 function quickRedispatch(requestId: string): void {
-  focusReplacement(requestId);
+  pendingReplacementReviewId = null;
+  if (compactDispatch.value) setSheetExpanded(true);
+  selectReplacementRequest(requestId);
   void adminSos.redispatchNearest(requestId);
 }
 
-function focusReplacement(requestId: string): void {
-  if (compactDispatch.value) setSheetExpanded(true);
+function selectReplacementRequest(requestId: string): void {
   adminSos.setFilterStatus("pending");
   const item = adminSos.requests.find((request) => request.id === requestId);
-  if (item) focusRequest(item);
+  if (item) { pendingDeepLinkId = null; focusRequest(item); }
   else {
     pendingDeepLinkId = requestId;
     adminSos.selectRequest(requestId);
   }
 }
 
+function revealReplacementReview(requestId: string): void {
+  pendingReplacementReviewId = null;
+  if (!compactDispatch.value || adminSos.selectedRequest?.id !== requestId) return;
+  incidentExpanded.value = true;
+  // A new selection resets the incident to collapsed synchronously. Focus and
+  // reframe only once the corresponding incident has actually rendered.
+  void nextTick(() => {
+    if (!compactDispatch.value || adminSos.selectedRequest?.id !== requestId || !incidentExpanded.value) return;
+    frameSelectedIncident();
+    document.getElementById("dispatch-incident-toggle")?.focus({ preventScroll: true });
+  });
+}
+
+function focusReplacement(requestId: string): void {
+  if (compactDispatch.value) setSheetExpanded(false);
+  pendingReplacementReviewId = compactDispatch.value ? requestId : null;
+  selectReplacementRequest(requestId);
+  if (adminSos.selectedRequest?.id === requestId) revealReplacementReview(requestId);
+}
+
 function returnToSosQueue(): void {
   pendingDeepLinkId = null;
+  pendingReplacementReviewId = null;
   adminSos.selectRequest(null);
   // The back button is removed with the selection. Restore keyboard focus to
   // the now-visible queue rather than leaving it on a hidden/removed element.
@@ -1893,6 +1915,7 @@ function returnToSosQueue(): void {
 
 function toggleQueueRequest(item: SosRequestRecord): void {
   pendingDeepLinkId = null; // A manual choice supersedes an unresolved route target.
+  pendingReplacementReviewId = null;
   if (toggleSosQueueSelection(adminSos.selectedId, item.id) === null) {
     adminSos.selectRequest(null);
     return;
@@ -2141,6 +2164,7 @@ function onMapReady(map: MapLibreMap, MarkerClass: typeof import("maplibre-gl").
 }
 
 let pendingDeepLinkId: string | null = null;
+let pendingReplacementReviewId: string | null = null;
 
 // A style diff can retain custom layers. Refresh their paint when the basemap
 // theme changes rather than leaving light-mode labels on the dark map.
@@ -2188,11 +2212,18 @@ watch(
   () => [adminSos.visibleRequests, adminSos.selectedId] as const,
   ([nextVisible]) => {
     syncMapData();
+    // An operator choosing a different SOS must supersede an unresolved URL
+    // or replacement target; a late list response must not steal the selection.
+    if (pendingDeepLinkId && adminSos.selectedId !== pendingDeepLinkId) {
+      pendingDeepLinkId = null;
+      pendingReplacementReviewId = null;
+    }
     if (pendingDeepLinkId) {
       const resolved = adminSos.requests.find((r) => r.id === pendingDeepLinkId);
       if (resolved) {
         pendingDeepLinkId = null;
         focusRequest(resolved);
+        if (pendingReplacementReviewId === resolved.id) revealReplacementReview(resolved.id);
       }
     }
     if (nextVisible.length > 0 && mapInstance) {
