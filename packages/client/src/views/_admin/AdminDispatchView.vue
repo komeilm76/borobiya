@@ -2345,10 +2345,11 @@ onBeforeUnmount(() => {
 .admin-dispatch__photo-open { display: flex; flex-direction: column; width: 100%; min-height: 44px;
   padding: 0; overflow: hidden; border: 0;
   background: var(--bb-color-inset); border-radius: .85rem; cursor: zoom-in;
-  box-shadow: 0 3px 12px color-mix(in srgb, var(--bb-color-primary) 22%, transparent);
-  color: var(--bb-color-text); text-align: start; font: inherit;
-  transition: box-shadow .16s, background-color .16s; }
-.admin-dispatch__photo-open:hover { box-shadow: 0 4px 14px color-mix(in srgb, var(--bb-color-primary) 30%, transparent); }
+  box-shadow: 0px 2px 10px -8px color-mix(in srgb, var(--bb-color-primary) 40%, transparent);
+  color: var(--bb-color-text); text-align: start; font: inherit; }
+:global(:root.dark .admin-dispatch__photo-open) {
+  box-shadow: inset 0px 1px 5px -3px rgba(0, 0, 0, .48);
+}
 .admin-dispatch__photo-open:disabled { opacity: .65; cursor: progress; }
 .admin-dispatch__photo-preview { display: grid; place-items: center; width: 100%;
   height: clamp(9rem, 23vh, 14rem); overflow: hidden; background: rgba(var(--v-theme-on-surface), .045); }
