@@ -43,6 +43,7 @@
             <v-text-field
               v-model="username"
               label="نام کاربری"
+              :error-messages="usernameError"
               name="username"
               autocomplete="username"
               autocapitalize="none"
@@ -61,6 +62,7 @@
               <v-text-field class="auth-password-field"
                 v-model="password"
                 label="گذرواژه"
+                :error-messages="passwordError"
                 name="new-password"
                 autocomplete="new-password"
                 :type="showPassword ? 'text' : 'password'"
@@ -75,6 +77,7 @@
               <v-text-field class="auth-password-field"
                 v-model="confirmPassword"
                 label="تکرار گذرواژه"
+                :error-messages="confirmationError"
                 name="confirm-password"
                 autocomplete="new-password"
                 :type="showPassword ? 'text' : 'password'"
@@ -108,8 +111,10 @@
                 <div class="question-fields">
                   <v-select
                     v-model="entry.questionId"
+                    :id="`register-question-${index}`"
                     :items="availableQuestions(index)"
-                    @update:model-value="entry.answer = ''"
+                    @update:model-value="entry.answer = ''; clearAnswerError(index, 'questionId')"
+                    :error-messages="answerErrors[index]?.questionId ?? ''"
                     item-title="text"
                     item-value="id"
                     :label="`پرسش ${faNumber(index + 1)}`"
@@ -121,6 +126,9 @@
                   />
                   <v-text-field
                     v-model="entry.answer"
+                    :id="`register-answer-${index}`"
+                    @update:model-value="clearAnswerError(index, 'answer')"
+                    :error-messages="answerErrors[index]?.answer ?? ''"
                     label="پاسخ شما"
                     autocomplete="off"
                     variant="outlined"
@@ -163,17 +171,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
-import { registerSchema, type SecurityQuestion } from "@shared/index";
+import type { SecurityQuestion } from "@shared/index";
+import { checkRegistrationDraft } from "@/auth/registration-validation";
+import type { AnswerDraft, AnswerField } from "@/auth/security-answer-validation";
 import { ApiError, authApiRoutes, requestJson } from "../../api/http";
 import { friendlyErrorMessage } from "../../api/error-message";
 import { getSecurityQuestions } from "../../api/security-questions";
-
-interface AnswerDraft {
-  questionId: string;
-  answer: string;
-}
 
 const router = useRouter();
 const username = ref("");
@@ -186,9 +191,22 @@ const loadingQuestions = ref(true);
 const submitting = ref(false);
 const formError = ref("");
 const questionError = ref("");
+const usernameError = ref("");
+const passwordError = ref("");
+const confirmationError = ref("");
+const answerErrors = ref<{ questionId: string; answer: string }[]>([]);
 watch([username, password, confirmPassword, answers], () => {
   if (!submitting.value) formError.value = "";
 }, { deep: true });
+watch(username, () => { usernameError.value = ""; });
+watch(password, () => { passwordError.value = ""; confirmationError.value = ""; });
+watch(confirmPassword, () => { confirmationError.value = ""; });
+function clearAnswerError(index: number, field: AnswerField): void {
+  const row = answerErrors.value[index];
+  if (!row) return;
+  row[field] = "";
+  if (field === "questionId") row.answer = "";
+}
 const selectedCount = computed(() => answers.value.filter(({ questionId }) => questionId).length);
 let catalogPending = false;
 
@@ -221,33 +239,40 @@ async function loadCatalog(): Promise<void> {
 
 async function submitRegistration(): Promise<void> {
   if (submitting.value) return;
+  // Enter can submit even if the button is disabled while the catalog loads.
+  if (loadingQuestions.value || questions.value.length < 5) return;
   formError.value = "";
-  const parsed = registerSchema.safeParse({
-    username: username.value.trim().toLowerCase(),
-    password: password.value,
-    confirmPassword: confirmPassword.value,
-    securityQuestions: answers.value
+  const checked = checkRegistrationDraft({
+    username: username.value, password: password.value,
+    confirmPassword: confirmPassword.value, securityQuestions: answers.value
   });
-  if (!parsed.success) {
-    const mismatch = parsed.error.issues.some(({ path }) => path[0] === "confirmPassword");
-    formError.value = mismatch
-      ? "گذرواژه و تکرار آن یکسان نیستند."
-      : "نام کاربری، گذرواژه و هر پنج پرسش را بررسی کنید.";
+  usernameError.value = checked.username;
+  passwordError.value = checked.password;
+  confirmationError.value = checked.confirmation;
+  answerErrors.value = checked.questionErrors;
+  if (!checked.data) {
+    formError.value = "فیلدهای مشخص‌شده را بررسی کنید.";
+    if (checked.firstInvalid) {
+      await nextTick();
+      document.querySelector<HTMLElement>(checked.firstInvalid)?.focus();
+    }
     return;
   }
 
   submitting.value = true;
   try {
-    await requestJson(authApiRoutes.register.url, { method: "POST", body: parsed.data });
+    await requestJson(authApiRoutes.register.url, { method: "POST", body: checked.data });
     await router.replace({ path: "/_auth/login", query: { registered: "1" } });
   } catch (error) {
     if (error instanceof ApiError && error.code === "USERNAME_TAKEN") {
-      formError.value = "این نام کاربری قبلاً انتخاب شده است. نام دیگری امتحان کنید.";
+      usernameError.value = "این نام کاربری قبلاً انتخاب شده است. نام دیگری امتحان کنید.";
     } else {
       formError.value = friendlyErrorMessage(error, "ساخت حساب انجام نشد. دوباره تلاش کنید.");
     }
   } finally {
     submitting.value = false;
+    // Focus only after re-enabling the field; disabled inputs cannot take focus.
+    if (usernameError.value) void nextTick(() => document.querySelector<HTMLInputElement>('input[name="username"]')?.focus());
   }
 }
 

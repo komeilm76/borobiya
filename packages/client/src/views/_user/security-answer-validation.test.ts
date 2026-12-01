@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { checkSecurityAnswers, type AnswerDraft } from "./security-answer-validation";
+import { checkSecurityAnswers, type AnswerDraft } from "@/auth/security-answer-validation";
 
 const view = readFileSync(new URL("./CompleteSecurityQuestionsView.vue", import.meta.url), "utf8");
 const answers: AnswerDraft[] = Array.from({ length: 5 }, (_, index) => ({

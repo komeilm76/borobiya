@@ -104,7 +104,7 @@ import { resolvePostLoginDestinationAfterMissionCheck } from "@/router/guards";
 import { nextTick, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import type { SecurityQuestion } from "@shared/index";
-import { checkSecurityAnswers, type AnswerDraft, type AnswerField } from "./security-answer-validation";
+import { checkSecurityAnswers, type AnswerDraft, type AnswerField } from "@/auth/security-answer-validation";
 import { friendlyErrorMessage } from "../../api/error-message";
 import { getSecurityQuestions } from "../../api/security-questions";
 import { useAuthStore } from "../../stores/auth";
