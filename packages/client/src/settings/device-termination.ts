@@ -58,6 +58,9 @@ export function useDeviceTermination(options: DeviceTerminationOptions) {
     try {
       await options.ensureSession();
       if (!identity || !stillCurrent()) return;
+      // A refresh can begin or fail while session recovery is in flight. Do not
+      // send a destructive write based on an unverified device list.
+      if (options.failed.value || options.loading.value) return;
       const token = options.accessToken();
       const device = options.devices.value.find(row => row.deviceId === target.deviceId);
       if (!token || !device || device.isCurrentDevice) {

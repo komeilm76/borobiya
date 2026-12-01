@@ -31,6 +31,17 @@ describe("active-device read feedback", () => {
     expect(view).toContain('to="/_user/location-shares"');
   });
 
+  it("explains a newly stale list inside the open confirmation and offers an accessible retry on phones", () => {
+    const confirmation = panel.split('<v-dialog v-model="confirmOpen"')[1]?.split('</v-dialog>')[0];
+    expect(confirmation).toBeDefined();
+    expect(confirmation).toContain('v-if="api.loading.value" role="status"');
+    expect(confirmation).toContain('v-else-if="api.failed.value"');
+    expect(confirmation).toContain('role="alert"');
+    expect(confirmation).toContain('@click="api.refresh()">تازه‌سازی فهرست');
+    expect(confirmation).toContain(':disabled="api.loading.value || api.failed.value" @click="terminate"');
+    expect(panel).toContain('.device-priority__confirm :deep(.v-alert .v-btn) { display: flex; min-height: 44px;');
+  });
+
   it("never claims no sessions on a failed or still-running read and keeps a manual retry", () => {
     expect(panel).toContain('v-else-if="api.loading.value"');
     expect(panel).toContain('v-else-if="api.failed.value"');

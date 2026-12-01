@@ -57,11 +57,17 @@
         <v-card-title id="device-termination-title">پایان این نشست؟</v-card-title>
         <v-card-text class="device-priority__confirm">
           <p>دسترسی <bdi dir="auto">{{ pending.label }}</bdi> بلافاصله قطع می‌شود. اگر این دستگاه موقعیت اشتراکی را پخش می‌کند، ممکن است پخش تا انتخاب یا بازتخصیص دستگاه دیگری متوقف شود.</p>
+          <p v-if="api.loading.value" role="status">در حال بررسی دوبارهٔ نشست‌ها…</p>
+          <v-alert v-else-if="api.failed.value" type="warning" variant="tonal" density="compact" role="alert">
+            فهرست نشست‌ها تأیید نشد. پیش از پایان نشست، دوباره تازه‌سازی کنید.
+            <v-btn variant="text" size="small" type="button" @click="api.refresh()">تازه‌سازی فهرست</v-btn>
+          </v-alert>
         </v-card-text>
         <v-card-actions class="device-priority__confirm-actions">
           <v-spacer />
           <v-btn variant="text" :disabled="terminating" @click="confirmOpen = false">بازگشت</v-btn>
-          <v-btn color="error" variant="flat" :loading="terminating" @click="terminate">پایان نشست</v-btn>
+          <v-btn color="error" variant="flat" :loading="terminating"
+            :disabled="api.loading.value || api.failed.value" @click="terminate">پایان نشست</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -123,6 +129,7 @@ function ageText(minutes: number): string {
 .device-priority__meta bdi { overflow-wrap: anywhere; }
 .device-priority__session > .v-btn { flex: none; min-height: 44px; border-radius: var(--bb-radius-button, 12px); }
 .device-priority__confirm p { margin: 0 0 0.5rem; line-height: 1.7; overflow-wrap: anywhere; }
+.device-priority__confirm :deep(.v-alert .v-btn) { display: flex; min-height: 44px; margin-top: 0.5rem; }
 .device-priority__confirm-actions :deep(.v-btn) { border-radius: var(--bb-radius-button, 12px); }
 :global(:root.dark .device-priority__card) { border-color: var(--bb-color-outline); background: var(--bb-color-surface); }
 :global(:root.dark .device-priority__header h2), :global(:root.dark .device-priority__name) { color: var(--bb-color-text); }

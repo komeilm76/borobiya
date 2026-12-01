@@ -39,6 +39,32 @@ function setup(ensureSession: () => Promise<unknown> = async () => undefined,
 }
 
 describe("session termination feedback", () => {
+  it("leaves confirmation actionable if a background device refresh fails during session recovery", async () => {
+    const recovery = deferred<unknown>();
+    const revoked: string[] = [];
+    const state = setup(() => recovery.promise, async (id) => { revoked.push(id); });
+    state.api.askTerminate(row("old"));
+    const attempt = state.api.terminate();
+    expect(state.api.terminating.value).toBe(true);
+    state.failed.value = true;
+    recovery.resolve(undefined);
+    await attempt;
+    expect(revoked).toEqual([]);
+    expect(state.api.terminating.value).toBe(false);
+    expect(state.api.confirmOpen.value).toBe(true);
+    expect(state.api.pending.value?.deviceId).toBe("old");
+    // A tap while a new list is loading also cannot silently start a write.
+    state.failed.value = false;
+    state.loading.value = true;
+    await state.api.terminate();
+    expect(revoked).toEqual([]);
+    state.loading.value = false;
+    await state.api.terminate();
+    expect(revoked).toEqual(["old"]);
+    expect(state.api.confirmOpen.value).toBe(false);
+    state.scope.stop();
+  });
+
   it("releases the old busy lock on account switch even if session recovery never settles", async () => {
     const oldSession = deferred<unknown>();
     const nextSession = deferred<unknown>();
