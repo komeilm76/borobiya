@@ -18,6 +18,29 @@
       @ready="onMapReady"
       @coverage-changed="onMapCoverageChanged"
     />
+    <MapCenterPin v-if="tripPickerOpen && tripPickMode === 'center' && mode === 'trips'" />
+    <div v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && !journey.point.value"
+      class="user-map-view__point-picker" role="group" aria-label="انتخاب مقصد سفر روی نقشه">
+      <button v-show="!tripPickerOpen" id="map-trip-picker-open" type="button"
+        :disabled="!map || !auth.user || (auth.user.role === 'user' && !missionShare.verified)"
+        @click="openTripPicker">انتخاب دقیق مقصد</button>
+      <template v-if="tripPickerOpen">
+        <p>روش انتخاب مقصد</p>
+        <div class="user-map-view__point-modes" role="group" aria-label="روش انتخاب مقصد">
+          <button type="button" :aria-pressed="tripPickMode === 'direct'" @click="setTripPickMode('direct')">لمس طولانی نقشه</button>
+          <button type="button" :aria-pressed="tripPickMode === 'center'" @click="setTripPickMode('center')">پین وسط نقشه</button>
+        </div>
+        <p role="status">{{ tripPickMode === 'center'
+          ? tripCenterPreview ? `زیر پین: ${tripCenterPreview.lat.toFixed(6)}, ${tripCenterPreview.lon.toFixed(6)}` : 'در انتظار توقف نقشه'
+          : 'برای انتخاب مقصد، نقطهٔ دلخواه را روی نقشه نگه دارید.' }}</p>
+        <button v-if="tripPickMode === 'center'" type="button" :disabled="!map"
+          @click="map?.getCanvas().focus({ preventScroll: true })">حرکت نقشه با صفحه‌کلید</button>
+        <button v-if="tripPickMode === 'center'" id="map-trip-picker-confirm" type="button"
+          :disabled="!tripCenterPreview" @click="confirmTripCenter">تأیید مقصد زیر پین</button>
+        <p v-if="tripPickError" role="alert">{{ tripPickError }}</p>
+        <button id="map-trip-picker-cancel" type="button" @click="cancelTripPicker">لغو انتخاب</button>
+      </template>
+    </div>
     <nav class="user-map-view__modes" aria-label="بخش‌های نقشه" dir="rtl">
       <button v-for="item in workspaceModes" :key="item.id" :id="`map-mode-${item.id}`" type="button"
         :class="{ 'user-map-view__mode--active': mode === item.id }"
@@ -39,7 +62,7 @@
 
     <!-- On phones Search is modal; this map-side action makes other POIs reachable
          again after zooming into one without reopening the full-screen dialog. -->
-    <div v-if="isPhone && showAllResultsOnMap && !journey.sheetOpen.value && !journey.navigating.value" v-show="!activeTool"
+    <div v-if="isPhone && showAllResultsOnMap && !journey.sheetOpen.value && !journey.navigating.value" v-show="!activeTool && !tripPickerOpen"
       class="user-map-view__search-map-actions" role="group" aria-label="نتایج جست‌وجو روی نقشه">
       <span class="user-map-view__search-map-count">{{ placeSearch.mapResults.value.length.toLocaleString('fa-IR') }} نتیجه روی نقشه</span>
       <v-btn color="primary" variant="tonal" prepend-icon="mdi-format-list-bulleted" size="small"
@@ -310,6 +333,8 @@ import { useMediaQuery } from "@vueuse/core";
 import { VDialog } from "vuetify/components";
 import type { Map as MapLibreMap, MapMovementEvent, Marker } from "maplibre-gl";
 import MapCanvas from "@/components/map/MapCanvas.vue";
+import MapCenterPin from "@/components/map/MapCenterPin.vue";
+import { centerPinPoint, type MapPickMode, type PickedMapPoint } from "@/map/center-pin";
 import UserMissionView from "./UserMissionView.vue";
 import { mapModeAvailability, type MapMode } from "@/map/map-mode-policy";
 import { workspaceTabQuery } from "@/map/workspace-tab-query";
@@ -417,6 +442,55 @@ const mode = computed<MapMode>(() => {
   if (modeAvailability.value.missions && auth.user?.role === "user") return "missions";
   return modeAvailability.value.trips ? "trips" : "sharing";
 });
+const tripPickerOpen = ref(false);
+const tripPickMode = ref<MapPickMode>("center");
+const tripCenterPreview = ref<PickedMapPoint | null>(null);
+const tripPickError = ref<string | null>(null);
+function openTripPicker(): void {
+  if (!map.value || !auth.user?.id || mode.value !== "trips" || missionActive.value ||
+    journey.navigating.value || journey.navigationPending.value || journey.point.value ||
+    (auth.user.role === "user" && !missionShare.verified)) return;
+  closeNearbyResults();
+  if (activeTool.value) closeTool(false);
+  tripPickerOpen.value = true;
+  tripPickError.value = null;
+  tripCenterPreview.value = tripPickMode.value === "center" ? centerPinPoint(map.value) : null;
+  userControlledCamera.value = true;
+  void nextTick(() => document.getElementById("map-trip-picker-cancel")?.focus({ preventScroll: true }));
+}
+function setTripPickMode(mode: MapPickMode): void {
+  if (!tripPickerOpen.value) return;
+  tripPickMode.value = mode;
+  tripPickError.value = null;
+  tripCenterPreview.value = mode === "center" ? centerPinPoint(map.value) : null;
+}
+function cancelTripPicker(): void {
+  tripPickerOpen.value = false;
+  tripCenterPreview.value = null;
+  tripPickError.value = null;
+  void nextTick(() => document.getElementById("map-trip-picker-open")?.focus({ preventScroll: true }));
+}
+function confirmTripCenter(): void {
+  if (!tripPickerOpen.value || tripPickMode.value !== "center" || !auth.user?.id || mode.value !== "trips" ||
+    missionActive.value || journey.navigating.value || journey.navigationPending.value ||
+    (auth.user.role === "user" && !missionShare.verified)) return;
+  const instance = map.value;
+  const point = centerPinPoint(instance);
+  if (!instance || !point) {
+    tripPickError.value = "نقشه را متوقف کنید و محل معتبر زیر پین را دوباره تأیید کنید.";
+    return;
+  }
+  userControlledCamera.value = true;
+  removeSelectedCompanion();
+  routeChoicesOpen.value = false;
+  closeNearbyResults();
+  placeSearch.deselect();
+  journey.select(point);
+  if (!journey.point.value) return;
+  tripPickerOpen.value = false;
+  tripCenterPreview.value = null;
+  void nextTick(() => document.getElementById("map-point-route-sheet")?.focus({ preventScroll: true }));
+}
 function chooseMode(next: MapMode): void {
   if (!modeAvailability.value[next] || (next === "missions" && auth.user?.role !== "user")) return;
   if (next === mode.value) {
@@ -427,6 +501,7 @@ function chooseMode(next: MapMode): void {
   void router.push({ path: "/_user/map", query: workspaceTabQuery(route.query, next) });
 }
 watch(mode, (next) => {
+  if (next !== "trips") { tripPickerOpen.value = false; tripCenterPreview.value = null; }
   if (next !== "sharing") shareSuccess.value = null;
   if (next === "missions") {
     if (mapTripSession.navigating.value) clearPointRoute();
@@ -820,6 +895,14 @@ const journey = usePointRoute(computed(() => auth.user?.id ?? null), own.positio
 // Proposals are App-owned; register only a revocable, synchronous stop callback.
 // A pending Start with weak GPS is still a trip and must be ended before acceptance.
 const unregisterTrip = mapTripSession.register(clearPointRoute);
+watch([() => auth.user?.id, missionActive, () => missionShare.verified,
+  () => journey.navigating.value, () => journey.navigationPending.value, () => journey.point.value], () => {
+  if (auth.user?.id && !missionActive.value &&
+    (auth.user.role !== "user" || missionShare.verified) &&
+    !journey.navigating.value && !journey.navigationPending.value && !journey.point.value) return;
+  tripPickerOpen.value = false;
+  tripCenterPreview.value = null;
+}, { flush: "sync" });
 watch(missionActive, (active) => {
   if (!active) return;
   // Another device may accept an offer while this tab is navigating. Private
@@ -1978,6 +2061,7 @@ function attachHold(instance: MapLibreMap): () => void {
     if (!auth.user?.id || missionActive.value || mode.value !== "trips" ||
       (auth.user.role === "user" && !missionShare.verified) ||
       journey.navigating.value || journey.navigationPending.value || map.value !== instance) return;
+    if (tripPickerOpen.value && tripPickMode.value === "center") return;
     const rect = canvas.getBoundingClientRect();
     const location = instance.unproject([x - rect.left, y - rect.top]);
     const bounds = instance.getMaxBounds();
@@ -1991,6 +2075,8 @@ function attachHold(instance: MapLibreMap): () => void {
     closeNearbyResults(); // A maximum-zoom chooser must not cover the new point's route sheet.
     placeSearch.deselect();
     journey.select({ lat: location.lat, lon: location.lng });
+    tripPickerOpen.value = false;
+    tripCenterPreview.value = null;
     const point = journey.point.value;
     instance.easeTo({ center: [location.lng, location.lat], duration: 450 }, { placeSearchSelection: true });
     if (point) void nextTick(() => {
@@ -2110,6 +2196,7 @@ watch(() => journey.navigating.value, (active) => {
 });
 
 function markUserCameraMove(event: MapMovementEvent): void {
+  if (tripPickerOpen.value && tripPickMode.value === "center") tripCenterPreview.value = null;
   // MapLibre forwards originalEvent from drag/wheel/keyboard gestures and its zoom controls,
   // but not from our fitBounds/easeTo. Mark intent at movestart so a history read that finishes
   // while the user is still dragging cannot snap the camera back to the track.
@@ -2129,6 +2216,7 @@ function onMapMoving(event: MapMovementEvent): void {
 function onMapMoveEnd(event: MapMovementEvent): void {
   if (map.value) positionVisiblePointLabelsAfterMapMove(map.value);
   markUserCameraMove(event); // Also cover gestures whose start preceded this listener.
+  if (tripPickerOpen.value && tripPickMode.value === "center") tripCenterPreview.value = centerPinPoint(map.value);
   // Screen-space collisions change with zoom, pan, fitBounds and flyTo, even
   // when the search snapshot itself did not change.
   syncResultMarkers();
@@ -2154,6 +2242,7 @@ function onMapCoverageChanged(instance: MapLibreMap): void {
 }
 
 function onMapResize(): void {
+  if (tripPickerOpen.value && tripPickMode.value === "center") tripCenterPreview.value = centerPinPoint(map.value);
   if (map.value) positionVisiblePointLabelsAfterMapMove(map.value);
   syncResultMarkers();
   positionSelectedPlaceLabels();
@@ -2182,6 +2271,7 @@ function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
   }
   markerConstructor = MarkerClass;
   map.value = instance;
+  tripCenterPreview.value = tripPickerOpen.value && tripPickMode.value === "center" ? centerPinPoint(instance) : null;
   workspaceMarker.value = MarkerClass;
   // A theme change calls `setStyle`, whose diff drops layers the new style does not declare — so every
   // `ready` (and every `styledata`/`idle` after an async style reload) re-ensures the overlay instead
@@ -2291,6 +2381,30 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   isolation: isolate;
 }
 
+.user-map-view__point-picker {
+  position: absolute; z-index: 9; top: calc(4.5rem + env(safe-area-inset-top, 0px)); right: .75rem;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; direction: rtl;
+  /* Keep the actual center pin unobscured even on narrow tablets. */
+  width: fit-content; max-width: min(26rem, calc(50% - 2.25rem)); padding: .4rem;
+  border: 1px solid var(--bb-color-outline); border-radius: 1rem;
+  background: rgb(var(--v-theme-surface)); color: rgb(var(--v-theme-on-surface));
+  box-shadow: var(--bb-shadow-overlay);
+}
+.user-map-view__point-picker p { flex: 1 1 100%; margin: 0; font-size: .875rem; line-height: 1.5; }
+.user-map-view__point-picker [role="alert"] { color: rgb(var(--v-theme-error)); }
+.user-map-view__point-modes { display: flex; flex-wrap: wrap; gap: .35rem; width: 100%; }
+.user-map-view__point-picker button {
+  min-height: 44px; padding: .4rem .7rem; border: 1px solid var(--bb-color-outline);
+  border-radius: .7rem; background: var(--bb-color-inset); color: rgb(var(--v-theme-on-surface));
+  font: inherit; font-weight: 700; cursor: pointer;
+}
+.user-map-view__point-picker button[aria-pressed="true"],
+.user-map-view__point-picker #map-trip-picker-confirm,
+.user-map-view__point-picker #map-trip-picker-open {
+  background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary));
+}
+.user-map-view__point-picker button:disabled { opacity: .55; cursor: not-allowed; }
+.user-map-view__point-picker button:focus-visible { outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
 .user-map-view__modes {
   position: absolute; z-index: 10; top: calc(.75rem + env(safe-area-inset-top, 0px));
   left: 50%; transform: translateX(-50%); display: flex; gap: .2rem;
@@ -2863,6 +2977,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 /* Phone map: edge-to-edge behind a single top-left menu launcher, not a bar or
  * stacked cards. Fullscreen tools keep their own scrolling content and close actions. */
 @media (max-width: 599px) {
+  .user-map-view__point-picker { left: .75rem; right: auto; max-height: min(38dvh, 15rem); overflow-y: auto; }
   /* Leave the journey label a full row even on narrow phones; the controls wrap separately. */
   .user-map-view__reroute-status { top: calc(12.5rem + env(safe-area-inset-top, 0px)); }
   /* Guidance is a bottom dock on phones, not a floating card with a strip of

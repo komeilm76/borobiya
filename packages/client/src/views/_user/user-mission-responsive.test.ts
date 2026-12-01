@@ -66,7 +66,7 @@ describe("rescuer route phone controls (source-pinned; no Vue mount)", () => {
     expect(view).toContain('v-show="!pickingWaypoint && activeTool !== \'status\' && activeTool !== \'team\'"');
     expect(view).toContain('aria-label="نمایش محل حادثه و مسیر مأموریت"');
     expect(view).toContain('routing.selectedRoute.value ? routeSnapshot.value.bounds : null');
-    expect(view).toContain('if (!navigation.active.value) frameMissionRoute();');
+    expect(view).toContain('if (!navigation.active.value && !pickingWaypoint.value) frameMissionRoute();');
     expect(view).toContain('map.on("movestart", onMissionMapMove);');
     expect(view).toContain('map.off("movestart", onMissionMapMove);');
     expect(view).toContain('if (props.visible && event.originalEvent) pauseGuidanceFollow();');
@@ -135,7 +135,10 @@ describe("rescuer route phone controls (source-pinned; no Vue mount)", () => {
     expect(view).toContain('missionRouteStop(incident, routing.from.value, routing.via.value,');
     expect(view).toContain('highlightRouteStop();');
     expect(view).toContain(':disabled="navigation.active.value"');
-    expect(view).toContain('if (!routing.addWaypoint({ lat: event.lngLat.lat, lon: normalizedLon }))');
+    expect(view).toContain('if (waypointPickMode.value !== "direct") return;');
+    expect(view).toContain('addPickedWaypoint(event.lngLat.lat, event.lngLat.lng);');
+    expect(view).toContain('if (!routing.addWaypoint({ lat, lon: normalizedLon }))');
+    expect(view).toContain('addPickedWaypoint(point.lat, point.lon);');
     expect(view).toContain('id="mission-cancel-waypoint"');
     expect(view).toContain('pickingWaypoint.value ? "mission-cancel-waypoint" : "mission-route-panel"');
     expect(view).toContain('@sharing-change="teamSharing = $event"');

@@ -61,7 +61,7 @@ describe("mission map style restoration", () => {
     expect(view).toContain('watch(() => [routing.visible.value, routing.target.value,');
     expect(view).toContain('() => syncRouteMap(), { flush: "sync" });');
     expect(view).toContain('if (next && next !== previous) void routing.open();');
-    expect(view).toContain('if (!navigation.active.value) frameMissionRoute();');
+    expect(view).toContain('if (!navigation.active.value && !pickingWaypoint.value) frameMissionRoute();');
     expect(view).toContain('else releaseRouteMap(); // The mission panel is about to unmount.');
   });
   it("does not call GeoJSON setData on every map idle when the route layer is already present", () => {

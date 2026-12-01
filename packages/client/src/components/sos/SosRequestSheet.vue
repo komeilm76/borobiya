@@ -233,7 +233,7 @@
                 :disabled="sos.submitting.value"
                 aria-describedby="sos-location-help"
                 data-test="sos-gps-btn"
-                @click="sos.requestGpsLocation()"
+                @click="setPickerMode('direct'); sos.requestGpsLocation()"
               >
                 دریافت موقعیت فعلی (GPS)
               </v-btn>
@@ -259,16 +259,34 @@
               </template>
             </p>
 
+            <div class="sos-sheet__pick-modes" role="group" aria-label="روش انتخاب موقعیت حادثه">
+              <button type="button" :aria-pressed="pickerMode === 'direct'" :disabled="sos.submitting.value"
+                @click="setPickerMode('direct')">لمس نقشه</button>
+              <button id="sos-pick-center" type="button" :aria-pressed="pickerMode === 'center'" :disabled="sos.submitting.value"
+                @click="setPickerMode('center')">پین وسط نقشه</button>
+            </div>
             <div class="sos-sheet__map-wrap" :class="{ 'pointer-events-none': sos.submitting.value }">
               <MapCanvas
                 :style-url="mapStyleUrl"
                 :constrain-bounds="false"
-                aria-label="نقشهٔ انتخاب محل حادثه؛ برای تعیین دستی نقطه روی نقشه ضربه بزنید"
+                :aria-label="pickerMode === 'center' ? 'نقشهٔ محل حادثه؛ نقشه را زیر پین ثابت جابه‌جا کنید و سپس تأیید کنید' : 'نقشهٔ انتخاب محل حادثه؛ برای تعیین دستی نقطه روی نقشه ضربه بزنید'"
                 @ready="onPickerMapReady"
               />
+              <MapCenterPin v-if="pickerMode === 'center'" />
+            </div>
+            <div v-if="pickerMode === 'center'" class="sos-sheet__center-actions">
+              <p role="status">{{ centerPreview
+                ? `زیر پین: ${centerPreview.lat.toFixed(6)}, ${centerPreview.lon.toFixed(6)}`
+                : 'نقشه را جابه‌جا کنید؛ پس از توقف، مختصات زیر پین نمایش داده می‌شود.' }}
+                {{ centerConfirmed ? 'موقعیت زیر پین تأیید شد.' : 'برای ثبت موقعیت، پین را تأیید کنید.' }}</p>
+              <button type="button" :disabled="!mapInstance || sos.submitting.value"
+                @click="mapInstance?.getCanvas().focus({ preventScroll: true })">حرکت نقشه با صفحه‌کلید</button>
+              <button id="sos-center-confirm" type="button" :disabled="!centerPreview || sos.submitting.value"
+                @click="confirmCenterLocation">تأیید محل زیر پین</button>
+              <p v-if="centerPickerError" role="alert">{{ centerPickerError }}</p>
             </div>
             <p id="sos-location-help" class="sos-sheet__help mt-1">
-              موقعیت برای ارسال لازم است. در صورت خطای GPS، روی نقشه ضربه بزنید یا مختصات را در کادرهای زیر وارد کنید.
+              موقعیت برای ارسال لازم است. در حالت لمس، روی نقشه ضربه بزنید؛ در حالت پین، نقشه را جابه‌جا و محل زیر پین را تأیید کنید. ورود مختصات در کادرهای زیر نیز ممکن است.
             </p>
 
             <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -389,6 +407,8 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import type { Map as MapLibreMap, MapMouseEvent, Marker } from "maplibre-gl";
 import MapCanvas from "@/components/map/MapCanvas.vue";
+import MapCenterPin from "@/components/map/MapCenterPin.vue";
+import { centerPinPoint, type MapPickMode, type PickedMapPoint } from "@/map/center-pin";
 import { mapStyleForTheme } from "@/components/map/map-canvas-options";
 import { useSosRequest } from "@/composables/use-sos-request";
 import { useSosCancellation } from "@/composables/use-sos-cancellation";
@@ -428,11 +448,21 @@ function submitFromSheet(): void {
   if (sos.issues.value.length) {
     // Do not create a partial emergency request. Make the first missing input actionable.
     const first = sos.issues.value[0]!.field;
+    if (first === "location" && pickerMode.value === "center")
+      centerPickerError.value = "محل زیر پین را تأیید کنید یا از موقعیت GPS استفاده کنید.";
     const selector = first === "incidentTypeId"
       ? sos.catalogError.value ? '[data-test="sos-catalog-retry"]' : '[data-test="sos-incident-type"] input'
       : first === "description" ? '[data-test="sos-description"] textarea'
-      : first === "location" ? '[data-test="sos-gps-btn"]' : null;
+      : first === "location" ? pickerMode.value === "center"
+        ? centerPreview.value ? '#sos-center-confirm' : '#sos-pick-center'
+        : '[data-test="sos-gps-btn"]' : null;
     if (selector) formElement.value?.querySelector<HTMLElement>(selector)?.focus();
+    return;
+  }
+  // A prior GPS/tap location is not the draft under a moved center pin.
+  if (pickerMode.value === "center" && !centerConfirmed.value) {
+    centerPickerError.value = "ابتدا محل زیر پین را تأیید کنید یا به حالت لمس نقشه برگردید.";
+    formElement.value?.querySelector<HTMLElement>("#sos-center-confirm")?.focus();
     return;
   }
   void sos.submit();
@@ -443,13 +473,39 @@ const galleryInput = ref<HTMLInputElement | null>(null);
 
 const mapInstance = shallowRef<MapLibreMap | null>(null);
 const pinMarker = shallowRef<Marker | null>(null);
+const pickerMode = ref<MapPickMode>("direct");
+const centerPreview = ref<PickedMapPoint | null>(null);
+const centerConfirmed = ref(false);
+const centerPickerError = ref<string | null>(null);
 let markerConstructor: typeof Marker | null = null;
+let detachPickerEvents: (() => void) | null = null;
 
-function syncPinMarker(): void {
+function setPickerMode(mode: MapPickMode): void {
+  if (sos.submitting.value || pickerMode.value === mode) return;
+  pickerMode.value = mode;
+  centerConfirmed.value = false;
+  centerPickerError.value = null;
+  centerPreview.value = mode === "center" ? centerPinPoint(mapInstance.value) : null;
+  syncPinMarker(false); // A mode switch must not pull the map away from the point being inspected.
+}
+function confirmCenterLocation(): void {
+  if (pickerMode.value !== "center" || sos.submitting.value) return;
+  const point = centerPinPoint(mapInstance.value);
+  if (!point || !sos.setManualLocation(point.lat, point.lon)) {
+    centerConfirmed.value = false;
+    centerPickerError.value = "محل زیر پین معتبر نیست؛ نقشه را متوقف کنید و دوباره تلاش کنید.";
+    return;
+  }
+  centerPreview.value = point;
+  centerConfirmed.value = true;
+  centerPickerError.value = null;
+}
+
+function syncPinMarker(recenter = true): void {
   const map = mapInstance.value;
   const MarkerClass = markerConstructor;
   const current = sos.location.value;
-  if (!map || !MarkerClass || !current) {
+  if (!map || !MarkerClass || !current || pickerMode.value === "center") {
     pinMarker.value?.remove();
     pinMarker.value = null;
     return;
@@ -468,7 +524,7 @@ function syncPinMarker(): void {
   } else {
     pinMarker.value.setLngLat([current.lon, current.lat]);
   }
-  map.easeTo({
+  if (recenter) map.easeTo({
     center: [current.lon, current.lat],
     zoom: Math.max(map.getZoom(), 14),
     duration: 250
@@ -476,20 +532,41 @@ function syncPinMarker(): void {
 }
 
 function onPickerMapReady(map: MapLibreMap, MarkerClass: typeof Marker): void {
+  detachPickerEvents?.();
   mapInstance.value = map;
   markerConstructor = MarkerClass;
-  map.on("click", (event: MapMouseEvent) => {
-    sos.setManualLocation(event.lngLat.lat, event.lngLat.lng);
-  });
+  const onClick = (event: MapMouseEvent) => {
+    if (pickerMode.value === "direct" && !sos.submitting.value)
+      sos.setManualLocation(event.lngLat.lat, event.lngLat.lng);
+  };
+  const onMoveStart = () => {
+    if (pickerMode.value !== "center") return;
+    centerConfirmed.value = false;
+    centerPreview.value = null;
+  };
+  const onMoveEnd = () => {
+    if (pickerMode.value === "center") centerPreview.value = centerPinPoint(map);
+  };
+  map.on("click", onClick);
+  map.on("movestart", onMoveStart);
+  map.on("moveend", onMoveEnd);
+  detachPickerEvents = () => {
+    map.off("click", onClick);
+    map.off("movestart", onMoveStart);
+    map.off("moveend", onMoveEnd);
+  };
+  centerPreview.value = pickerMode.value === "center" ? centerPinPoint(map) : null;
   syncPinMarker();
 }
 
 function onLatTyped(value: unknown): void {
   sos.setCoordinateInputs(typeof value === "string" ? value : "", sos.lonInput.value);
+  setPickerMode("direct");
 }
 
 function onLonTyped(value: unknown): void {
   sos.setCoordinateInputs(sos.latInput.value, typeof value === "string" ? value : "");
+  setPickerMode("direct");
 }
 
 function onFilePicked(event: Event): void {
@@ -504,6 +581,7 @@ function startFresh(): void {
   showValidation.value = false;
   cancellation.reset();
   sos.reset();
+  setPickerMode("direct");
   sos.prepareForOpen();
 }
 
@@ -535,6 +613,12 @@ watch(
     if (cancellation.submitting.value) return;
     showValidation.value = false;
     cancellation.dismiss();
+    detachPickerEvents?.();
+    detachPickerEvents = null;
+    pickerMode.value = "direct";
+    centerPreview.value = null;
+    centerConfirmed.value = false;
+    centerPickerError.value = null;
     pinMarker.value?.remove();
     pinMarker.value = null;
     mapInstance.value = null;
@@ -552,6 +636,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
+  detachPickerEvents?.();
   pinMarker.value?.remove();
   pinMarker.value = null;
   mapInstance.value = null;
@@ -693,7 +778,24 @@ onBeforeUnmount(() => {
   line-height: var(--bb-rescue-leading-caption);
 }
 
+.sos-sheet__pick-modes { display: flex; gap: .5rem; flex-wrap: wrap; margin: .4rem 0; }
+.sos-sheet__pick-modes button, .sos-sheet__center-actions button {
+  min-height: 44px; padding: .4rem .85rem; border: 1px solid var(--bb-rescue-sosMapEdge);
+  border-radius: 12px; background: rgb(var(--v-theme-surface)); color: rgb(var(--v-theme-on-surface));
+  font: inherit; font-weight: 700; cursor: pointer;
+}
+.sos-sheet__pick-modes button[aria-pressed="true"], .sos-sheet__center-actions #sos-center-confirm:not(:disabled) {
+  border-color: rgb(var(--v-theme-primary)); background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary));
+}
+.sos-sheet__pick-modes button:focus-visible, .sos-sheet__center-actions button:focus-visible {
+  outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px;
+}
+.sos-sheet__pick-modes button:disabled, .sos-sheet__center-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.sos-sheet__center-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.sos-sheet__center-actions p { margin: 0; font-size: .875rem; line-height: 1.5; }
+.sos-sheet__center-actions p[role="alert"] { color: rgb(var(--v-theme-error)); width: 100%; }
 .sos-sheet__map-wrap {
+  position: relative;
   height: 15.5rem;
   border-radius: var(--bb-radius-nested, 16px);
   overflow: hidden;

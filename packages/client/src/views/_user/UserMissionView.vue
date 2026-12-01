@@ -65,8 +65,21 @@
           @close-room="closeTool('team')" @sharing-change="teamSharing = $event"
           @mission-ended="onMissionEnded" @camera-selected="pauseGuidanceFollow">
           <template #map-actions>
-            <div v-if="pickingWaypoint" class="mission-desk__map-hint" role="status">
-              برای افزودن ایستگاه روی نقشه بزنید.
+            <MapCenterPin v-if="pickingWaypoint && waypointPickMode === 'center'" />
+            <div v-if="pickingWaypoint" class="mission-desk__map-hint"
+              :class="{ 'mission-desk__map-hint--center': waypointPickMode === 'center' }"
+              role="group" aria-label="انتخاب ایستگاه روی نقشه">
+              <span>{{ waypointPickMode === 'center' ? 'نقشه را زیر پین ثابت جابه‌جا کنید.' : 'برای افزودن ایستگاه روی نقشه بزنید.' }}</span>
+              <div class="mission-desk__pick-modes" role="group" aria-label="روش انتخاب ایستگاه">
+                <button type="button" :aria-pressed="waypointPickMode === 'direct'" @click="setWaypointPickMode('direct')">لمس نقشه</button>
+                <button type="button" :aria-pressed="waypointPickMode === 'center'" @click="setWaypointPickMode('center')">پین وسط نقشه</button>
+              </div>
+              <span v-if="waypointPickMode === 'center'" role="status">{{ waypointCenterPreview
+                ? `${waypointCenterPreview.lat.toFixed(6)}, ${waypointCenterPreview.lon.toFixed(6)}` : 'در انتظار توقف نقشه' }}</span>
+              <button v-if="waypointPickMode === 'center'" type="button" :disabled="!mapReady"
+                @click="focusWaypointMap">حرکت نقشه با صفحه‌کلید</button>
+              <button v-if="waypointPickMode === 'center'" id="mission-confirm-waypoint" type="button"
+                :disabled="!waypointCenterPreview" @click="confirmWaypointCenter">تأیید ایستگاه زیر پین</button>
               <span v-if="waypointError" role="alert" class="text-error">{{ waypointError }}</span>
               <button id="mission-cancel-waypoint" type="button" @click="cancelWaypointPick">لغو انتخاب</button>
             </div>
@@ -417,6 +430,8 @@ import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent, MapMovementEvent
 import { createMapPointElement, positionMapPointLabels } from "@/components/map/map-point";
 import { spreadCoincidentPoints } from "@/components/map/coincident-points";
 import MapPointKey from "@/components/map/MapPointKey.vue";
+import MapCenterPin from "@/components/map/MapCenterPin.vue";
+import { centerPinPoint, type MapPickMode, type PickedMapPoint } from "@/map/center-pin";
 import MissionLivePanel from "@/components/mission/MissionLivePanel.vue";
 import MissionStatusPanel from "@/components/mission/MissionStatusPanel.vue";
 import MissionMapCards from "@/components/mission/MissionMapCards.vue";
@@ -485,6 +500,8 @@ const followingGps = ref(true);
 const teamSharing = ref(false);
 const activeTool = ref<"status" | "route" | "team" | null>(null);
 const pickingWaypoint = ref(false);
+const waypointPickMode = ref<MapPickMode>("direct");
+const waypointCenterPreview = ref<PickedMapPoint | null>(null);
 const legendOpen = ref(false);
 function toggleLegend(): void {
   legendOpen.value = !legendOpen.value;
@@ -696,13 +713,21 @@ function stopGuidance(): void {
 }
 function cancelWaypointPick(): void {
   pickingWaypoint.value = false;
+  waypointCenterPreview.value = null;
   activeTool.value = "route";
   void nextTick(() => document.getElementById("mission-route-panel")?.focus({ preventScroll: true }));
+}
+function setWaypointPickMode(mode: MapPickMode): void {
+  if (!pickingWaypoint.value) return;
+  waypointPickMode.value = mode;
+  waypointCenterPreview.value = mode === "center" ? centerPinPoint(routeMap) : null;
+  waypointError.value = "";
 }
 function toggleWaypointPick(): void {
   pickingWaypoint.value = !pickingWaypoint.value;
   if (pickingWaypoint.value) legendOpen.value = false;
   waypointError.value = "";
+  waypointCenterPreview.value = pickingWaypoint.value && waypointPickMode.value === "center" ? centerPinPoint(routeMap) : null;
   activeTool.value = pickingWaypoint.value ? null : "route";
   const focusId = pickingWaypoint.value ? "mission-cancel-waypoint" : "mission-route-panel";
   void nextTick(() => document.getElementById(focusId)?.focus({ preventScroll: true }));
@@ -720,23 +745,43 @@ watch(() => props.visible, (visible) => {
   if (!visible) legendOpen.value = false;
   if (!visible && pickingWaypoint.value) {
     pickingWaypoint.value = false;
+    waypointCenterPreview.value = null;
     activeTool.value = "route"; // Hidden map taps cannot add a private stop.
   }
 }, { flush: "sync" });
-function onRouteMapClick(event: MapMouseEvent): void {
+function addPickedWaypoint(lat: number, lon: number): void {
   if (!props.visible || !pickingWaypoint.value || navigation.active.value) return;
-  // Unbounded MapLibre maps repeat world copies; normalize the longitude before
-  // validating the stop, without allowing an invalid click to dismiss pick mode.
-  const lon = event.lngLat.lng;
+  // MapLibre repeats world copies; both selection modes use the same route
+  // validation and keep the picker open if the stop is invalid or at capacity.
   const normalizedLon = Number.isFinite(lon) ? ((lon + 180) % 360 + 360) % 360 - 180 : lon;
-  if (!routing.addWaypoint({ lat: event.lngLat.lat, lon: normalizedLon })) {
+  if (!routing.addWaypoint({ lat, lon: normalizedLon })) {
     waypointError.value = "این نقطه معتبر نیست یا ایستگاه‌ها به سقف ۶ مورد رسیده‌اند؛ نقطهٔ دیگری را انتخاب کنید.";
     return;
   }
   pickingWaypoint.value = false;
+  waypointCenterPreview.value = null;
   activeTool.value = "route";
   waypointError.value = "";
-  void nextTick(() => document.getElementById("mission-route-panel")?.focus({ preventScroll: true }));
+  void nextTick(() => {
+    frameMissionRoute();
+    document.getElementById("mission-route-panel")?.focus({ preventScroll: true });
+  });
+}
+function onRouteMapClick(event: MapMouseEvent): void {
+  if (waypointPickMode.value !== "direct") return;
+  addPickedWaypoint(event.lngLat.lat, event.lngLat.lng);
+}
+function focusWaypointMap(): void {
+  routeMap?.getCanvas().focus({ preventScroll: true });
+}
+function confirmWaypointCenter(): void {
+  if (!props.visible || !pickingWaypoint.value || waypointPickMode.value !== "center") return;
+  const point = centerPinPoint(routeMap);
+  if (!point) {
+    waypointError.value = "نقشه را متوقف کنید و محل معتبر زیر پین را دوباره تأیید کنید.";
+    return;
+  }
+  addPickedWaypoint(point.lat, point.lon);
 }
 
 const navigation = useRouteNavigation(computed(() => auth.user?.id ?? null),
@@ -867,7 +912,7 @@ function syncRouteMap(): void {
   positionMapPointLabels(map, [rescuerMarker, ...waypointMarkers, incidentMarker]);
   highlightRouteStop();
   // Route changes frame the plan, but updates must not interrupt active GPS guidance.
-  if (!navigation.active.value) frameMissionRoute();
+  if (!navigation.active.value && !pickingWaypoint.value) frameMissionRoute();
   applyRouteLayer();
 }
 watch(() => props.visible, (visible) => {
@@ -902,6 +947,14 @@ function onRouteMapReady(map: MapLibreMap, MarkerClass: typeof Marker): void {
     map.on("idle", onStyleReady);
     map.on("click", onRouteMapClick);
     map.on("movestart", onMissionMapMove);
+    const onPickMoveStart = () => {
+      if (pickingWaypoint.value && waypointPickMode.value === "center") waypointCenterPreview.value = null;
+    };
+    const onPickMoveEnd = () => {
+      if (pickingWaypoint.value && waypointPickMode.value === "center") waypointCenterPreview.value = centerPinPoint(map);
+    };
+    map.on("movestart", onPickMoveStart);
+    map.on("moveend", onPickMoveEnd);
     const onCameraFrame = () => queueMicrotask(() => {
       if (props.visible && routeMap === map)
         positionMapPointLabels(map, [rescuerMarker, ...waypointMarkers, incidentMarker]);
@@ -916,11 +969,14 @@ function onRouteMapReady(map: MapLibreMap, MarkerClass: typeof Marker): void {
       map.off("idle", onStyleReady);
       map.off("click", onRouteMapClick);
       map.off("movestart", onMissionMapMove);
+      map.off("movestart", onPickMoveStart);
+      map.off("moveend", onPickMoveEnd);
     };
   }
   markerConstructor = MarkerClass;
   routeMap = map;
   mapReady.value = true;
+  waypointCenterPreview.value = pickingWaypoint.value && waypointPickMode.value === "center" ? centerPinPoint(map) : null;
   syncRouteMap();
 }
 function onMissionEnded(id: string): void {
@@ -937,6 +993,8 @@ function closeRoutes(): void {
   routing.reset();
   activeTool.value = null;
   pickingWaypoint.value = false;
+  waypointPickMode.value = "direct";
+  waypointCenterPreview.value = null;
   waypointError.value = "";
   draggingWaypoint = null;
   clearRouteOverlays();
@@ -957,7 +1015,7 @@ watch(pickingWaypoint, (picking) => {
   incidentMarker?.getElement().setAttribute("aria-disabled", String(picking));
 }, { flush: "sync" });
 watch(() => navigation.active.value, (active) => {
-  if (active) pickingWaypoint.value = false;
+  if (active) { pickingWaypoint.value = false; waypointCenterPreview.value = null; }
   else followingGps.value = true; // Never carry a paused camera into another mission/watch.
 }, { flush: "sync" });
 // An automatic private target read can fail before any tool is open: show its
@@ -1029,6 +1087,11 @@ onBeforeUnmount(() => {
 .mission-desk__map-hint button { position: sticky; top: 0; min-height: 44px; padding: .35rem .65rem;
   border: 0; border-radius: 12px; background: var(--bb-color-inset); color: rgb(var(--v-theme-primary));
   cursor: pointer; font: inherit; font-weight: 800; }
+.mission-desk__pick-modes { display: flex; flex-wrap: wrap; gap: .35rem; grid-column: 1 / -1; }
+.mission-desk__pick-modes button[aria-pressed="true"] { background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary)); }
+.mission-desk__map-hint > [role="status"] { grid-column: 1 / -1; }
+.mission-desk__map-hint #mission-confirm-waypoint { white-space: normal; background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary)); }
+.mission-desk__map-hint #mission-confirm-waypoint:disabled { opacity: .55; cursor: not-allowed; }
 .mission-desk__map-hint [role="alert"] { grid-column: 1 / -1; }
 :global(.mission-desk__incident-pin[aria-disabled="true"]) { cursor: default; }
 .mission-route__header { position: relative; z-index: 1; top: auto; display: flex; align-items: center;
@@ -1637,6 +1700,13 @@ onBeforeUnmount(() => {
 .mission-desk--active .mission-desk__map-hint {
   bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   inset-inline: 50% auto; transform: translateX(50%);
+}
+/* An expanded center-picker toolbar must stay to one side of the geographic
+   pin. Its buttons scroll on short phones instead of covering the target. */
+.mission-desk--active .mission-desk__map-hint.mission-desk__map-hint--center {
+  inset-inline: auto; left: 12px; right: auto; transform: none;
+  width: min(10rem, calc(50% - 2.25rem)); max-height: min(45dvh, 15rem);
+  overflow-y: auto; overscroll-behavior: contain;
 }
 @media (max-width: 599px) {
   .mission-desk--active { padding: 0; }
