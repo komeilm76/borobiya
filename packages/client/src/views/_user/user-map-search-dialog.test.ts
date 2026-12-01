@@ -17,7 +17,8 @@ describe("map place search handoff", () => {
     const choices = readFileSync(new URL("../../components/map/PointRouteChoicesSheet.vue", import.meta.url), "utf8");
     expect(view).toContain('v-show="!isPhone || activeTool === \'search\'"'); // Persistent tablet/desktop widget.
     expect(view).toContain('<PointRouteSheet v-show="mode === \'trips\' && !missionActive" ref="pointSheetRef" :api="journey"');
-    expect(view).toContain(':choices-open="routeChoicesOpen || transportChoicesOpen" :show-search="false"');
+    expect(view).toContain(':choices-open="routeChoicesOpen || transportChoicesOpen" :picking-origin="originPickerOpen"');
+    expect(view).toContain(':can-choose-origin="!!map && !!auth.user?.id && (auth.user?.role !== \'user\' || missionShare.verified)" :show-search="false"');
     expect(view).toContain('<PointRouteChoicesSheet :api="journey" :open="routeChoicesOpen && mode === \'trips\' && !missionActive" :show-search="false"');
     expect(point).toContain('<v-btn v-if="showSearch" icon="mdi-magnify"');
     expect(choices).toContain('<v-btn v-if="showSearch" icon="mdi-magnify"');

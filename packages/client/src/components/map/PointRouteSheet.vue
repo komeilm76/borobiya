@@ -1,6 +1,6 @@
 <template>
   <!-- The same nonmodal point -> travel flow on phones, tablets and desktops. -->
-  <section v-if="api.point.value && api.sheetOpen.value && !choicesOpen"
+  <section v-if="api.point.value && api.sheetOpen.value && !choicesOpen && !pickingOrigin"
     class="point-route-shell" :class="{ 'point-route-shell--expanded': step === 'plan', 'point-route-shell--search-place': !!searchPlace && step === 'point' }"
     role="region" aria-label="مقصد و برنامه‌ریزی سفر" @keydown.esc.stop.prevent="onEscape">
     <v-card id="map-point-route-sheet" class="point-route bb-floating-card bb-map-navigation-card" elevation="3" rounded="xl" dir="rtl" tabindex="-1">
@@ -19,7 +19,7 @@
       <div class="point-route__content">
         <div class="point-route__endpoints" aria-label="مبدأ و مقصد مسیر">
           <div class="point-route__endpoint">
-            <span class="point-route__endpoint-name">{{ api.provisionalRoute.value ? 'مبدأ تقریبی' : 'مبدأ' }}</span>
+            <span class="point-route__endpoint-name">{{ api.manualOrigin.value ? 'مبدأ دستی' : api.provisionalRoute.value ? 'مبدأ تقریبی' : 'مبدأ' }}</span>
             <bdi class="point-route__endpoint-address" dir="auto" :title="originAddress">{{ originAddress }}</bdi>
           </div>
           <div class="point-route__endpoint">
@@ -27,6 +27,18 @@
             <bdi class="point-route__endpoint-address" dir="auto" :title="destinationAddress">{{ destinationAddress }}</bdi>
           </div>
         </div>
+        <div class="point-route__origin-actions" role="group" aria-label="تنظیم مبدأ سفر">
+          <button id="map-origin-picker-open" type="button" :disabled="!canChooseOrigin" @click="emit('choose-origin')">
+            <v-icon icon="mdi-map-marker-plus-outline" size="19" aria-hidden="true" />
+            {{ api.manualOrigin.value ? 'تغییر مبدأ روی نقشه' : 'انتخاب مبدأ روی نقشه' }}
+          </button>
+          <button v-if="api.manualOrigin.value" type="button" @click="emit('use-gps-origin')">
+            <v-icon icon="mdi-crosshairs-gps" size="19" aria-hidden="true" /> بازگشت به مبدأ GPS
+          </button>
+        </div>
+        <p v-if="api.manualOrigin.value && step === 'plan'" class="point-route__origin-note">
+          مبدأ دستی برای پیش‌نمایش مسیر است. با شروع راهبری، مسیر از موقعیت واقعی GPS محاسبه می‌شود.
+        </p>
 
         <template v-if="step === 'point'">
           <p v-if="shareFeedback" role="status" class="point-route__message">{{ shareFeedback }}</p>
@@ -109,10 +121,12 @@ const props = defineProps<{
   originReverse: ReturnType<typeof useReversePlace>;
   ownPosition: OwnMapFix | null;
   choicesOpen: boolean;
+  pickingOrigin?: boolean;
+  canChooseOrigin?: boolean;
   showSearch: boolean;
   searchPlace?: GeocodeResult | null;
 }>();
-const emit = defineEmits<{ start: []; dismiss: []; search: []; 'choose-route': []; 'choose-transport': []; 'layout-change': [] }>();
+const emit = defineEmits<{ start: []; dismiss: []; search: []; 'choose-route': []; 'choose-transport': []; 'choose-origin': []; 'use-gps-origin': []; 'layout-change': [] }>();
 const confirmDeleteOpen = defineModel<boolean>("confirmDeleteOpen", { default: false });
 const step = ref<"point" | "plan">("point");
 const shareFeedback = ref("");
@@ -204,11 +218,11 @@ const modeLabel = computed(() => transportLabel(props.api.profile.value));
 // Never substitute a snapped route vertex for the origin. Before routing,
 // the live fix is approximate and we show coordinates rather than invent an address.
 const originAddress = computed(() => {
-  const from = props.api.plannedFrom.value ?? props.ownPosition;
+  const from = props.api.manualOrigin.value ?? props.api.plannedFrom.value ?? props.ownPosition;
   if (!from) return "در انتظار موقعیت مبدأ";
-  if (props.api.plannedFrom.value && props.originReverse.address.value?.formattedAddress)
+  if ((props.api.manualOrigin.value || props.api.plannedFrom.value) && props.originReverse.address.value?.formattedAddress)
     return props.originReverse.address.value.formattedAddress;
-  if (props.api.plannedFrom.value && props.originReverse.loading.value) return "در حال یافتن نشانی مبدأ…";
+  if ((props.api.manualOrigin.value || props.api.plannedFrom.value) && props.originReverse.loading.value) return "در حال یافتن نشانی مبدأ…";
   return `${from.lat.toFixed(5)}, ${from.lon.toFixed(5)} (نشانی در دسترس نیست)`;
 });
 const destinationAddress = computed(() => {
@@ -252,6 +266,13 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
    containing trip card scrolls when either address grows beyond the viewport. */
 .point-route__endpoint-address { display: block; min-width: 0; white-space: normal;
   overflow-wrap: anywhere; text-align: start; font-size: .82rem; line-height: 1.5; }
+.point-route__origin-actions { display: flex; flex-wrap: wrap; gap: .35rem; padding: .4rem .85rem; }
+.point-route__origin-actions button { display: inline-flex; align-items: center; justify-content: center; gap: .3rem;
+  min-height: 44px; padding: .4rem .7rem; border: 1px solid rgba(var(--v-theme-primary), .4);
+  border-radius: 12px; background: rgba(var(--v-theme-primary), .08); color: rgb(var(--v-theme-primary));
+  font: 700 .85rem/1.4 var(--bb-font-family, sans-serif); cursor: pointer; }
+.point-route__origin-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.point-route__origin-note { margin: .2rem .85rem .5rem; font-size: .82rem; line-height: 1.5; }
 .point-route__choices { display: grid; gap: .45rem; padding: .65rem .85rem; }
 .point-route__choice { display: flex; align-items: center; gap: .55rem; width: 100%; min-height: 56px; padding: .5rem .7rem;
   border: 1px solid rgba(var(--v-theme-on-surface), .12); border-radius: var(--bb-radius-nested, 16px);

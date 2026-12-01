@@ -1,0 +1,53 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { parse } from "vue/compiler-sfc";
+
+const map = readFileSync(new URL("../views/_user/UserMapView.vue", import.meta.url), "utf8");
+const sheet = readFileSync(new URL("../components/map/PointRouteSheet.vue", import.meta.url), "utf8");
+
+describe("manual travel origin map picker", () => {
+  it("separates origin controls and routing from the destination picker", () => {
+    expect(sheet).toContain('id="map-origin-picker-open" type="button" :disabled="!canChooseOrigin"');
+    expect(sheet).toContain("emit('choose-origin')");
+    expect(sheet).toContain("emit('use-gps-origin')");
+    expect(sheet).toContain("api.manualOrigin.value ? 'مبدأ دستی'");
+    expect(sheet).toContain("مبدأ دستی برای پیش‌نمایش مسیر است.");
+    expect(map).toContain('role="group" aria-label="انتخاب مبدأ سفر روی نقشه"');
+    expect(map).toContain('<MapPointPickerControls overlay place="مبدأ سفر"');
+    expect(map).toContain('confirm-id="map-origin-picker-confirm" cancel-id="map-origin-picker-cancel"');
+    expect(map).toContain('@choose-origin="openOriginPicker" @use-gps-origin="useGpsOrigin"');
+    expect(map).toContain('journey.setManualOrigin(selected)');
+    expect(map).toContain('journey.setManualOrigin(null)');
+    expect(map).toContain('if (originPickerOpen.value) { chooseOrigin({ lat: location.lat, lon: location.lng }); return; }');
+    expect(map).toContain('instance.on("click", onOriginMapClick)');
+    expect(map).toContain('instance.off("click", onOriginMapClick)');
+    // Vue evaluates watched sources during setup, so journey must exist first.
+    expect(map.indexOf('watch(() => journey.sheetOpen.value, (open) => {'))
+      .toBeGreaterThan(map.indexOf('const journey = usePointRoute('));
+    expect(map).toContain('if (originPickerOpen.value) return;\n  if (!routeChoicesOpen.value) openRouteChoices();');
+  });
+
+  it("preserves cancellation, mobile map room, map bounds and location labeling", () => {
+    expect(map).toContain('originPickerOpen.value && originPickMode.value === "center") originCenterPreview.value = null');
+    expect(map).toContain('originCenterPreview.value = centerPinPoint(map.value)');
+    expect(map).toContain('if (!point) { originPickError.value =');
+    expect(map).toContain('bounds && !bounds.contains([lon, selected.lat])');
+    expect(map).toContain('@keydown.esc="onOriginPickerEscape"');
+    expect(map).toContain('else if (originPickerOpen.value) cancelOriginPicker()');
+    expect(map).toContain('if (!open) cancelOriginPicker(false)');
+    expect(map).toContain('if (next !== "trips") { tripPickerOpen.value = false;');
+    expect(map).toContain('cancelOriginPicker(false);\n  journey.clear()');
+    expect(map).toContain('journey.manualOrigin.value ?? journey.plannedFrom.value');
+    expect(map).toContain('originReverse.select(origin.lat, origin.lon)');
+    expect(map).toContain("{ caption: journey.manualOrigin.value ? \"مبدأ دستی\" : \"مبدأ\" }");
+    expect(map).toContain('!journey.point.value && !originPickerOpen');
+  });
+
+  it("compiles both templates", () => {
+    for (const [source, name] of [[map, "UserMapView"], [sheet, "PointRouteSheet"]]) {
+      const parsed = parse(source, { filename: `${name}.vue` });
+      expect(parsed.errors).toEqual([]);
+      expect(parsed.descriptor.template).not.toBeNull();
+    }
+  });
+});

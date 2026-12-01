@@ -20,14 +20,14 @@ const css = (source: string, filename: string) => {
 
 describe("progressive trip planning and editing", () => {
   it("uses one nonmodal responsive sheet for point and travel, with full-size controls", () => {
-    expect(sheet).toContain('<section v-if="api.point.value && api.sheetOpen.value && !choicesOpen"');
+    expect(sheet).toContain('<section v-if="api.point.value && api.sheetOpen.value && !choicesOpen && !pickingOrigin"');
     expect(sheet).toContain('role="region" aria-label="مقصد و برنامه‌ریزی سفر"');
     expect(sheet).not.toContain('<v-bottom-sheet');
     expect(sheet).toContain('id="map-point-route-sheet"');
     expect(sheet).toContain('class="point-route__endpoints"');
     expect(sheet).toContain('originAddress');
     expect(sheet).toContain('destinationAddress');
-    expect(sheet).toContain('props.api.plannedFrom.value ?? props.ownPosition');
+    expect(sheet).toContain('props.api.manualOrigin.value ?? props.api.plannedFrom.value ?? props.ownPosition');
     expect(sheet).toContain('originReverse.address.value');
     expect(sheet).toContain('نشانی در دسترس نیست');
     expect(sheet).toContain("step === 'point'");
@@ -274,7 +274,7 @@ describe("progressive trip planning and editing", () => {
     expect(mapLine).toContain('if (!routeChoicesOpen.value) openRouteChoices();\n  selectPointRoute(index);');
     expect(mapLine).not.toContain('journey.choose(index)');
     expect(map).toContain("document.getElementById('map-point-route-sheet')?.focus({ preventScroll: true })");
-    expect(map).toContain('routeChoicesOpen.value = false;\n  transportChoicesOpen.value = false;\n  routeChoiceSnapshot = null;\n  journey.clear();');
+    expect(map).toContain('routeChoicesOpen.value = false;\n  transportChoicesOpen.value = false;\n  routeChoiceSnapshot = null;\n  cancelOriginPicker(false);\n  journey.clear();');
     expect(map).toContain('watch([routeChoicesOpen, transportChoicesOpen], async () => { await nextTick(); fitPointRoute(); });');
     expect(map).toContain('function pointSheetId(): string {');
     expect(choices).toContain('<section v-if="open && api.point.value" class="point-route-choices-shell"');
@@ -325,7 +325,7 @@ describe("progressive trip planning and editing", () => {
     expect(accept).toContain('closeTransportChoices()');
     expect(map).toContain('if (transportChoicesOpen.value) { closeTransportChoices(); return false; }');
     expect(map).toContain('if (next !== previous) { routeChoicesOpen.value = false; transportChoicesOpen.value = false; routeChoiceSnapshot = null; }');
-    expect(map).toContain('transportChoicesOpen.value = false;\n  routeChoiceSnapshot = null;\n  journey.clear()');
+    expect(map).toContain('transportChoicesOpen.value = false;\n  routeChoiceSnapshot = null;\n  cancelOriginPicker(false);\n  journey.clear()');
     const styles = css(transport, "PointTransportChoicesSheet.vue");
     expect(styles).toContain('section.point-transport-choices-shell[data-v-route-panel] { left: calc(.75rem + env(safe-area-inset-left, 0px));');
     expect(styles).toContain('right: calc(.75rem + env(safe-area-inset-right, 0px));');

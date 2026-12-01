@@ -48,6 +48,109 @@ describe("private point-to-point route", () => {
       expect(journey.sheetOpen.value).toBe(true);
     } finally { scope.stop(); }
   });
+  it("plans from an explicit map origin without GPS and ignores moving GPS until reset", async () => {
+    const get = vi.fn(async () => [short]);
+    const { journey, fix, scope } = setup(get);
+    try {
+      fix.value = null;
+      journey.select({ lat: 40, lon: -120 });
+      expect(journey.setManualOrigin({ lat: 39, lon: -120.1 })).toBe(true);
+      await settle();
+      expect(get).toHaveBeenCalledWith({ lat: 39, lon: -120.1 }, { lat: 40, lon: -120 }, "car", expect.any(AbortSignal));
+      expect(journey.plannedFrom.value).toEqual({ lat: 39, lon: -120.1 });
+      expect(journey.provisionalRoute.value).toBe(false);
+      fix.value = { lat: 38.5, lon: -120.2, accuracy: 5 };
+      await settle();
+      expect(get).toHaveBeenCalledTimes(1);
+      expect(journey.manualOrigin.value).toEqual({ lat: 39, lon: -120.1 });
+      expect(journey.setManualOrigin(null)).toBe(true);
+      await settle();
+      expect(get).toHaveBeenCalledTimes(2);
+      expect(journey.plannedFrom.value).toEqual({ lat: 38.5, lon: -120.2 });
+      journey.clear(); expect(journey.manualOrigin.value).toBeNull();
+    } finally { scope.stop(); }
+  });
+
+  it("rejects invalid origins and fences old routing replies after origin changes", async () => {
+    const first = deferred<RouteChoice[]>();
+    const get = vi.fn().mockImplementationOnce(() => first.promise).mockResolvedValue([short]);
+    const { journey, scope } = setup(get);
+    try {
+      journey.select({ lat: 40, lon: -120 });
+      expect(journey.setManualOrigin({ lat: 91, lon: 20 })).toBe(false);
+      expect(journey.setManualOrigin({ lat: NaN, lon: 20 })).toBe(false);
+      expect(journey.setManualOrigin({ lat: 39, lon: -120.1 })).toBe(true);
+      await settle();
+      expect(journey.plannedFrom.value).toEqual({ lat: 39, lon: -120.1 });
+      first.resolve([fast]); await first.promise; await settle();
+      expect(journey.plannedFrom.value).toEqual({ lat: 39, lon: -120.1 });
+      expect(journey.selectedRoute.value).toEqual(short);
+    } finally { first.resolve([fast]); scope.stop(); }
+  });
+
+  it("does not replace an in-flight manual route when a new GPS sample arrives", async () => {
+    const pending = deferred<RouteChoice[]>();
+    const get = vi.fn(() => pending.promise);
+    const { journey, fix, scope } = setup(get);
+    try {
+      fix.value = null;
+      journey.select({ lat: 40, lon: -120 });
+      journey.setManualOrigin({ lat: 39, lon: -120.1 });
+      fix.value = { lat: 38.5, lon: -120.2, accuracy: 5 };
+      await settle();
+      expect(get).toHaveBeenCalledTimes(1);
+      expect(journey.loading.value).toBe(true);
+      pending.resolve([short]); await pending.promise; await settle();
+      expect(journey.plannedFrom.value).toEqual({ lat: 39, lon: -120.1 });
+      expect(journey.selectedRoute.value).toEqual(short);
+    } finally { pending.resolve([short]); scope.stop(); }
+  });
+
+  it("keeps a manually chosen origin across transport changes, but not a new destination or account", async () => {
+    const get = vi.fn(async () => [short]);
+    const { journey, owner, scope } = setup(get);
+    try {
+      journey.select({ lat: 40, lon: -120 });
+      journey.setManualOrigin({ lat: 39, lon: -120.1 }); await settle();
+      journey.changeProfile("foot"); await settle();
+      expect(get).toHaveBeenLastCalledWith({ lat: 39, lon: -120.1 }, { lat: 40, lon: -120 }, "foot", expect.any(AbortSignal));
+      expect(journey.manualOrigin.value).toEqual({ lat: 39, lon: -120.1 });
+      journey.select({ lat: 41, lon: -121 }); await settle();
+      expect(journey.manualOrigin.value).toBeNull();
+      expect(get).toHaveBeenLastCalledWith({ lat: 38.5, lon: -120.2 }, { lat: 41, lon: -121 }, "car", expect.any(AbortSignal));
+      journey.setManualOrigin({ lat: 39, lon: -120.1 });
+      owner.value = null;
+      expect(journey.manualOrigin.value).toBeNull();
+      expect(journey.point.value).toBeNull();
+    } finally { scope.stop(); }
+  });
+
+  it("never starts live guidance from a manually selected origin", async () => {
+    const get = vi.fn(async () => [short]);
+    const { journey, fix, scope, follow } = setup(get);
+    try {
+      journey.select({ lat: 40, lon: -120 });
+      journey.setManualOrigin({ lat: 39, lon: -120.1 }); await settle();
+      expect(journey.plannedFrom.value).toEqual({ lat: 39, lon: -120.1 });
+      expect(journey.start()).toBe(true);
+      expect(journey.manualOrigin.value).toBeNull();
+      expect(journey.navigationPending.value).toBe(true);
+      expect(journey.selectedRoute.value).toBeNull();
+      expect(follow).not.toHaveBeenCalled();
+      await settle();
+      expect(get).toHaveBeenLastCalledWith({ lat: 38.5, lon: -120.2 }, { lat: 40, lon: -120 }, "car", expect.any(AbortSignal));
+      expect(journey.plannedFrom.value).toEqual({ lat: 38.5, lon: -120.2 });
+      expect(journey.navigationPending.value).toBe(false);
+      // With no live fix, even a valid manual preview only records intent.
+      journey.clear(); fix.value = null; journey.select({ lat: 40, lon: -120 });
+      journey.setManualOrigin({ lat: 39, lon: -120.1 }); await settle();
+      journey.start();
+      expect(journey.selectedRoute.value).toBeNull();
+      expect(journey.navigationPending.value).toBe(true);
+      expect(journey.plannedFrom.value).toBeNull();
+    } finally { scope.stop(); }
+  });
+
   it("refreshes the current point's alternatives on reconnection without logging out", async () => {
     const browser = new EventTarget();
     vi.stubGlobal("window", browser);

@@ -7,8 +7,9 @@
     'user-map-view--mission-tool-open': mode === 'missions' && !!missionWorkspace?.hasOpenMapTool,
     'user-map-view--mission-steps': mode === 'missions' && !!missionWorkspace?.hasStepsSheet,
     'user-map-view--mission-docked': mode === 'missions' && !!missionWorkspace?.hasDockedToolSheet,
-    'user-map-view--route-preview': mode === 'trips' && journey.sheetOpen.value && !!journey.point.value,
-    'user-map-view--navigating': isPhone && journey.navigating.value && !journey.sheetOpen.value }" aria-label="نقشهٔ تعاملی همراهان">
+    'user-map-view--route-preview': mode === 'trips' && journey.sheetOpen.value && !!journey.point.value && !originPickerOpen,
+    'user-map-view--navigating': isPhone && journey.navigating.value && !journey.sheetOpen.value }"
+    aria-label="نقشهٔ تعاملی همراهان" @keydown.esc="onOriginPickerEscape">
     <MapCanvas
       class="user-map-view__canvas"
       :style-url="mapStyleUrl"
@@ -18,7 +19,8 @@
       @ready="onMapReady"
       @coverage-changed="onMapCoverageChanged"
     />
-    <MapCenterPin v-if="tripPickerOpen && tripPickMode === 'center' && mode === 'trips'" :marker-class="workspaceMarker" />
+    <MapCenterPin v-if="mode === 'trips' && (tripPickerOpen && tripPickMode === 'center' || originPickerOpen && originPickMode === 'center')"
+      :marker-class="workspaceMarker" />
     <div v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && !journey.point.value"
       :class="{ 'user-map-view__point-picker--open': tripPickerOpen }" class="user-map-view__point-picker" role="group" aria-label="انتخاب مقصد سفر روی نقشه">
       <button v-show="!tripPickerOpen" id="map-trip-picker-open" type="button"
@@ -29,6 +31,15 @@
         direct-label="لمس طولانی" direct-hint="برای تعیین مقصد، نقطهٔ دلخواه را روی نقشه نگه دارید."
         confirm-id="map-trip-picker-confirm" cancel-id="map-trip-picker-cancel" :can-focus-map="!!map"
         @mode="setTripPickMode" @confirm="confirmTripCenter" @cancel="cancelTripPicker"
+        @focus-map="map?.getCanvas().focus({ preventScroll: true })" />
+    </div>
+    <div v-if="originPickerOpen && mode === 'trips'" class="user-map-view__point-picker user-map-view__point-picker--open"
+      role="group" aria-label="انتخاب مبدأ سفر روی نقشه">
+      <MapPointPickerControls overlay place="مبدأ سفر" :mode="originPickMode" :preview="originCenterPreview"
+        :error="originPickError" direct-label="لمس نقشه"
+        direct-hint="برای تعیین مبدأ، نقطهٔ دلخواه را روی نقشه لمس کنید."
+        confirm-id="map-origin-picker-confirm" cancel-id="map-origin-picker-cancel" :can-focus-map="!!map"
+        @mode="setOriginPickMode" @confirm="confirmOriginCenter" @cancel="cancelOriginPicker"
         @focus-map="map?.getCanvas().focus({ preventScroll: true })" />
     </div>
     <nav class="user-map-view__modes" aria-label="بخش‌های نقشه" dir="rtl">
@@ -170,9 +181,11 @@
       </v-card>
     </div>
     <PointRouteSheet v-show="mode === 'trips' && !missionActive" ref="pointSheetRef" :api="journey" :reverse="reverse" :origin-reverse="originReverse" :own-position="own.position.value"
-      :choices-open="routeChoicesOpen || transportChoicesOpen" :show-search="false"
+      :choices-open="routeChoicesOpen || transportChoicesOpen" :picking-origin="originPickerOpen"
+      :can-choose-origin="!!map && !!auth.user?.id && (auth.user?.role !== 'user' || missionShare.verified)" :show-search="false"
       :search-place="isSelectedSearchDestination ? journey.knownPlace.value : null" v-model:confirm-delete-open="routeDeleteConfirmOpen"
       @start="startPointNavigation" @search="openRouteSearch" @choose-route="openRouteChoices" @choose-transport="openTransportChoices"
+      @choose-origin="openOriginPicker" @use-gps-origin="useGpsOrigin"
       @dismiss="focusDestinationMarker" @layout-change="onPointRouteLayoutChange" />
     <PointRouteChoicesSheet :api="journey" :open="routeChoicesOpen && mode === 'trips' && !missionActive" :show-search="false"
       @choose="selectPointRoute" @confirm="confirmPointRoute" @close="closeRouteChoices" @search="openRouteSearch" />
@@ -321,7 +334,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useMediaQuery } from "@vueuse/core";
 import { VDialog } from "vuetify/components";
-import type { Map as MapLibreMap, MapMovementEvent, Marker } from "maplibre-gl";
+import type { Map as MapLibreMap, MapMovementEvent, MapMouseEvent, Marker } from "maplibre-gl";
 import MapCanvas from "@/components/map/MapCanvas.vue";
 import MapCenterPin from "@/components/map/MapCenterPin.vue";
 import MapPointPickerControls from "@/components/map/MapPointPickerControls.vue";
@@ -433,6 +446,75 @@ const mode = computed<MapMode>(() => {
   if (modeAvailability.value.missions && auth.user?.role === "user") return "missions";
   return modeAvailability.value.trips ? "trips" : "sharing";
 });
+const originPickerOpen = ref(false);
+const originPickMode = ref<MapPickMode>("center");
+const originCenterPreview = ref<PickedMapPoint | null>(null);
+const originPickError = ref<string | null>(null);
+function openOriginPicker(): void {
+  if (!map.value || !auth.user?.id || mode.value !== "trips" || missionActive.value ||
+    !journey.point.value || !journey.sheetOpen.value || journey.navigating.value || journey.navigationPending.value ||
+    routeDeleteConfirmOpen.value || routeChoicesOpen.value || transportChoicesOpen.value ||
+    (auth.user.role === "user" && !missionShare.verified)) return;
+  closeNearbyResults();
+  map.value.stop(); // Do not confirm a camera still moving after fitting a route.
+  originPickerOpen.value = true;
+  originPickError.value = null;
+  originCenterPreview.value = originPickMode.value === "center" ? centerPinPoint(map.value) : null;
+  userControlledCamera.value = true;
+  void nextTick(() => document.getElementById("map-origin-picker-cancel")?.focus({ preventScroll: true }));
+}
+function setOriginPickMode(mode: MapPickMode): void {
+  if (!originPickerOpen.value) return;
+  originPickMode.value = mode;
+  originPickError.value = null;
+  originCenterPreview.value = mode === "center" ? centerPinPoint(map.value) : null;
+}
+function cancelOriginPicker(restoreFocus = true): void {
+  if (!originPickerOpen.value) return;
+  originPickerOpen.value = false;
+  originCenterPreview.value = null;
+  originPickError.value = null;
+  if (restoreFocus) void nextTick(() => document.getElementById("map-origin-picker-open")?.focus({ preventScroll: true }));
+}
+function onOriginPickerEscape(event: KeyboardEvent): void {
+  if (!originPickerOpen.value) return;
+  event.preventDefault(); event.stopPropagation();
+  cancelOriginPicker();
+}
+function chooseOrigin(point: PickedMapPoint): void {
+  const instance = map.value;
+  if (!originPickerOpen.value || !instance || !auth.user?.id || mode.value !== "trips" ||
+    missionActive.value || !journey.point.value || !journey.sheetOpen.value ||
+    journey.navigating.value || journey.navigationPending.value ||
+    (auth.user.role === "user" && !missionShare.verified)) return;
+  const lon = Number.isFinite(point.lon) ? ((point.lon + 180) % 360 + 360) % 360 - 180 : NaN;
+  const selected = { lat: point.lat, lon };
+  const bounds = instance.getMaxBounds();
+  if (!Number.isFinite(selected.lat) || Math.abs(selected.lat) > 90 || !Number.isFinite(lon) ||
+    bounds && !bounds.contains([lon, selected.lat]) || !journey.setManualOrigin(selected)) {
+    originPickError.value = "این نقطه خارج از محدودهٔ نقشه است؛ مبدأ دیگری انتخاب کنید.";
+    return;
+  }
+  cancelOriginPicker();
+}
+function confirmOriginCenter(): void {
+  if (!originPickerOpen.value || originPickMode.value !== "center") return;
+  const point = centerPinPoint(map.value);
+  if (!point) { originPickError.value = "نقشه را متوقف کنید و محل معتبر زیر پین را دوباره تأیید کنید."; return; }
+  chooseOrigin(point);
+}
+function onOriginMapClick(event: MapMouseEvent): void {
+  if (!originPickerOpen.value || originPickMode.value !== "direct") return;
+  const target = event.originalEvent.target;
+  if (target instanceof Element && target.closest(".maplibregl-marker, .maplibregl-ctrl")) return;
+  chooseOrigin({ lat: event.lngLat.lat, lon: event.lngLat.lng });
+}
+function useGpsOrigin(): void {
+  if (!journey.point.value || !journey.sheetOpen.value || originPickerOpen.value ||
+    journey.navigating.value || missionActive.value) return;
+  journey.setManualOrigin(null);
+  void nextTick(() => document.getElementById("map-origin-picker-open")?.focus({ preventScroll: true }));
+}
 const tripPickerOpen = ref(false);
 const tripPickMode = ref<MapPickMode>("center");
 const tripCenterPreview = ref<PickedMapPoint | null>(null);
@@ -492,7 +574,7 @@ function chooseMode(next: MapMode): void {
   void router.push({ path: "/_user/map", query: workspaceTabQuery(route.query, next) });
 }
 watch(mode, (next) => {
-  if (next !== "trips") { tripPickerOpen.value = false; tripCenterPreview.value = null; }
+  if (next !== "trips") { tripPickerOpen.value = false; tripCenterPreview.value = null; cancelOriginPicker(false); }
   if (next !== "sharing") shareSuccess.value = null;
   if (next === "missions") {
     if (mapTripSession.navigating.value) clearPointRoute();
@@ -563,12 +645,13 @@ onBeforeRouteLeave(() => {
   if (transportChoicesOpen.value) { closeTransportChoices(); return false; }
   const position: unknown = window.history.state?.position;
   if (isPhone.value &&
-    (arrivalDialogOpen.value || shareOpen.value || activeTool.value ||
+    (arrivalDialogOpen.value || shareOpen.value || activeTool.value || originPickerOpen.value ||
       selectedCompanionId.value || journey.sheetOpen.value) && typeof position === "number" &&
     mapEntryPosition !== undefined && position < mapEntryPosition) {
     if (arrivalDialogOpen.value) closeArrivalDialog();
     else if (shareOpen.value) shareOpen.value = false;
     else if (activeTool.value) closeTool();
+    else if (originPickerOpen.value) cancelOriginPicker();
     else if (journey.sheetOpen.value) {
       if (!pointSheetRef.value?.returnToPoint()) journey.sheetOpen.value = false;
     } else if (selectedCompanionId.value) removeSelectedCompanion();
@@ -883,6 +966,9 @@ function followNavigationCamera(camera: NavigationCamera): void {
 const journey = usePointRoute(computed(() => auth.user?.id ?? null), own.position, own.error, reverse,
   followNavigationCamera, undefined,
   () => map.value?.easeTo({ pitch: 0, bearing: 0, duration: 450 }), () => navigationAlert.play());
+watch(() => journey.sheetOpen.value, (open) => {
+  if (!open) cancelOriginPicker(false);
+}, { flush: "sync" });
 // Proposals are App-owned; register only a revocable, synchronous stop callback.
 // A pending Start with weak GPS is still a trip and must be ended before acceptance.
 const unregisterTrip = mapTripSession.register(clearPointRoute);
@@ -893,6 +979,9 @@ watch([() => auth.user?.id, missionActive, () => missionShare.verified,
     !journey.navigating.value && !journey.navigationPending.value && !journey.point.value) return;
   tripPickerOpen.value = false;
   tripCenterPreview.value = null;
+  if (originPickerOpen.value && (!auth.user?.id || missionActive.value ||
+    (auth.user?.role === "user" && !missionShare.verified) || journey.navigating.value ||
+    journey.navigationPending.value || !journey.point.value || !journey.sheetOpen.value)) cancelOriginPicker(false);
 }, { flush: "sync" });
 watch(missionActive, (active) => {
   if (!active) return;
@@ -1001,7 +1090,7 @@ const remainingSeconds = computed(() => {
 // Reverse-geocode the exact request origin only while its route details are open.
 // Cancel old reads on reroute, dismissal or account clear; never display a stale origin.
 const originReverse = useReversePlace();
-watch([() => journey.plannedFrom.value, () => journey.sheetOpen.value], ([origin, open]) => {
+watch([() => journey.manualOrigin.value ?? journey.plannedFrom.value, () => journey.sheetOpen.value], ([origin, open]) => {
   if (!open || !origin) { originReverse.close(); return; }
   const current = originReverse.point.value;
   if (current?.lat === origin.lat && current.lon === origin.lon) return;
@@ -1117,6 +1206,7 @@ function clearPointRoute(): void {
   routeChoicesOpen.value = false;
   transportChoicesOpen.value = false;
   routeChoiceSnapshot = null;
+  cancelOriginPicker(false);
   journey.clear(); // Also cancels any in-flight route/replan and removes both endpoint pins.
   focusDestinationMarker();
 }
@@ -1502,7 +1592,7 @@ watch(() => placeSearch.results.value, syncSelectedPlaceMarker, { flush: "sync" 
 
 function selectPlace(place: GeocodeResult, fromMap = false): void {
   const instance = map.value;
-  if (!instance) return;
+  if (!instance || originPickerOpen.value) return;
   // A map restricted to an installed region would silently clamp a hit outside that region.
   const bounds = instance.getMaxBounds();
   if (bounds && !bounds.contains([place.lon, place.lat])) return;
@@ -1970,13 +2060,15 @@ function syncDestinationMarker(): void {
   schedulePointSpread();
 }
 function syncRouteOriginMarker(): void {
-  const instance = map.value, origin = journey.plannedFrom.value;
-  if (!instance || !markerConstructor || !origin || mode.value === "missions" || missionActive.value || !journey.selectedRoute.value || !journey.routesVisible.value ||
+  const instance = map.value, origin = journey.manualOrigin.value ?? journey.plannedFrom.value;
+  if (!instance || !markerConstructor || !origin || mode.value === "missions" || missionActive.value || (!journey.manualOrigin.value && (!journey.selectedRoute.value || !journey.routesVisible.value)) ||
     journey.navigating.value || journey.navigationPending.value || journey.replanning.value || journey.rerouteWaitingForFix.value) {
     routeOriginMarker?.remove(); routeOriginMarker = null; schedulePointSpread(); return;
   }
   if (!routeOriginMarker) {
-    const element = createMapPointElement("start", "مبدأ مسیر انتخابی؛ نه موقعیت زنده", { caption: "مبدأ" });
+    const element = createMapPointElement("start", journey.manualOrigin.value
+      ? "مبدأ دستی مسیر؛ نه موقعیت زنده" : "مبدأ مسیر انتخابی؛ نه موقعیت زنده",
+    { caption: journey.manualOrigin.value ? "مبدأ دستی" : "مبدأ" });
     element.classList.add("user-map-view__route-origin");
     routeOriginMarker = new markerConstructor({ element, anchor: "center" })
       .setLngLat([origin.lon, origin.lat]).addTo(instance);
@@ -2034,6 +2126,7 @@ function onAlternativeRouteClick(event: { features?: Array<{ properties?: { inde
   if (!Number.isInteger(index) || !journey.routes.value[index]) return;
   // A map-line tap previews the alternative through the same explicit
   // confirmation flow as a card tap; it must not silently commit a new route.
+  if (originPickerOpen.value) return;
   if (!routeChoicesOpen.value) openRouteChoices();
   selectPointRoute(index);
 }
@@ -2052,9 +2145,11 @@ function attachHold(instance: MapLibreMap): () => void {
     if (!auth.user?.id || missionActive.value || mode.value !== "trips" ||
       (auth.user.role === "user" && !missionShare.verified) ||
       journey.navigating.value || journey.navigationPending.value || map.value !== instance) return;
-    if (tripPickerOpen.value && tripPickMode.value === "center") return;
+    if (originPickerOpen.value && originPickMode.value === "center" ||
+        tripPickerOpen.value && tripPickMode.value === "center") return;
     const rect = canvas.getBoundingClientRect();
     const location = instance.unproject([x - rect.left, y - rect.top]);
+    if (originPickerOpen.value) { chooseOrigin({ lat: location.lat, lon: location.lng }); return; }
     const bounds = instance.getMaxBounds();
     if (bounds && !bounds.contains(location)) return;
     if (isPhone.value && activeTool.value) closeTool(false);
@@ -2147,7 +2242,7 @@ function onPointRouteLayoutChange(): void {
 }
 function fitPointRoute(): void {
   const instance = map.value, to = journey.point.value;
-  if (!instance || !to || !journey.selectedRoute.value || !journey.routesVisible.value || journey.navigating.value) return;
+  if (!instance || originPickerOpen.value || !to || !journey.selectedRoute.value || !journey.routesVisible.value || journey.navigating.value) return;
   const from = journey.plannedFrom.value;
   const extent = pointRouteSelectionExtent(journey.routePoints.value,
     from ? [from.lon, from.lat] : null, [to.lon, to.lat]);
@@ -2161,6 +2256,11 @@ function fitPointRoute(): void {
   userControlledCamera.value = true;
 }
 watch([routeChoicesOpen, transportChoicesOpen], async () => { await nextTick(); fitPointRoute(); });
+watch(() => journey.manualOrigin.value, () => {
+  // The manual and GPS pins have different captions; rebuild when the source changes.
+  routeOriginMarker?.remove(); routeOriginMarker = null;
+  syncRouteOriginMarker();
+});
 watch(() => journey.selectedRoute.value, () => { syncOwnMarker(); syncRouteOriginMarker(); updateRouteProgress(); paintPointRoute(); void nextTick(fitPointRoute); });
 watch(() => journey.routesVisible.value, () => { syncRouteOriginMarker(); paintPointRoute(); void nextTick(fitPointRoute); });
 watch([() => journey.navigationPending.value, () => journey.replanning.value, () => journey.rerouteWaitingForFix.value],
@@ -2188,6 +2288,7 @@ watch(() => journey.navigating.value, (active) => {
 
 function markUserCameraMove(event: MapMovementEvent): void {
   if (tripPickerOpen.value && tripPickMode.value === "center") tripCenterPreview.value = null;
+  if (originPickerOpen.value && originPickMode.value === "center") originCenterPreview.value = null;
   // MapLibre forwards originalEvent from drag/wheel/keyboard gestures and its zoom controls,
   // but not from our fitBounds/easeTo. Mark intent at movestart so a history read that finishes
   // while the user is still dragging cannot snap the camera back to the track.
@@ -2208,6 +2309,7 @@ function onMapMoveEnd(event: MapMovementEvent): void {
   if (map.value) positionVisiblePointLabelsAfterMapMove(map.value);
   markUserCameraMove(event); // Also cover gestures whose start preceded this listener.
   if (tripPickerOpen.value && tripPickMode.value === "center") tripCenterPreview.value = centerPinPoint(map.value);
+  if (originPickerOpen.value && originPickMode.value === "center") originCenterPreview.value = centerPinPoint(map.value);
   // Screen-space collisions change with zoom, pan, fitBounds and flyTo, even
   // when the search snapshot itself did not change.
   syncResultMarkers();
@@ -2234,6 +2336,7 @@ function onMapCoverageChanged(instance: MapLibreMap): void {
 
 function onMapResize(): void {
   if (tripPickerOpen.value && tripPickMode.value === "center") tripCenterPreview.value = centerPinPoint(map.value);
+  if (originPickerOpen.value && originPickMode.value === "center") originCenterPreview.value = centerPinPoint(map.value);
   if (map.value) positionVisiblePointLabelsAfterMapMove(map.value);
   syncResultMarkers();
   positionSelectedPlaceLabels();
@@ -2249,6 +2352,7 @@ function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
     userControlledCamera.value = false; // A gesture on the old instance cannot control the new one.
     map.value?.off("click", ROUTE_ALT_LAYER, onAlternativeRouteClick);
     detachHold?.(); detachHold = null;
+    map.value?.off("click", onOriginMapClick);
     ownMarkerMotion.reset(); ownMarker?.remove(); ownMarker = null;
     destinationMarker?.remove(); destinationMarker = null;
     routeOriginMarker?.remove(); routeOriginMarker = null;
@@ -2263,6 +2367,7 @@ function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
   markerConstructor = MarkerClass;
   map.value = instance;
   tripCenterPreview.value = tripPickerOpen.value && tripPickMode.value === "center" ? centerPinPoint(instance) : null;
+  originCenterPreview.value = originPickerOpen.value && originPickMode.value === "center" ? centerPinPoint(instance) : null;
   workspaceMarker.value = MarkerClass;
   // A theme change calls `setStyle`, whose diff drops layers the new style does not declare — so every
   // `ready` (and every `styledata`/`idle` after an async style reload) re-ensures the overlay instead
@@ -2274,6 +2379,7 @@ function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
   instance.on("move", onMapMoving);
   instance.on("moveend", onMapMoveEnd);
   instance.on("resize", onMapResize);
+  instance.on("click", onOriginMapClick);
   paintLive();
   paintPlayback();
   paintPointRoute();
@@ -2352,6 +2458,7 @@ onBeforeUnmount(() => {
     instance.off("move", onMapMoving);
     instance.off("moveend", onMapMoveEnd);
     instance.off("resize", onMapResize);
+    instance.off("click", onOriginMapClick);
     for (const op of planPlaybackRemoval(mapState(instance), playbackStyle.value)) applyOp(instance, op);
     for (const op of planOverlayRemoval(mapState(instance), liveStyle.value)) applyOp(instance, op);
   }

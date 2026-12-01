@@ -18,7 +18,8 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(sos).toContain(':position="pickerMode === \'direct\' ? directPinPixel : null"');
     expect(sos).toContain('.sos-sheet__map-wrap {\n  position: relative;');
     expect(mission).toContain("<MapCenterPin v-if=\"pickingWaypoint && waypointPickMode === 'center'\" :marker-class=\"mapReady ? markerConstructor : null\" />");
-    expect(trips).toContain("<MapCenterPin v-if=\"tripPickerOpen && tripPickMode === 'center' && mode === 'trips'\" :marker-class=\"workspaceMarker\" />");
+    expect(trips).toContain("tripPickerOpen && tripPickMode === 'center' || originPickerOpen && originPickMode === 'center'");
+    expect(trips).toContain(':marker-class="workspaceMarker" />');
   });
 
   it("keeps SOS's draggable and stationary pointers the same color, shape and halo", () => {
@@ -76,7 +77,8 @@ describe("two explicit, switchable map point selection modes", () => {
 
   it("retains trip long-press, but never selects a center-mode gesture without confirmation or mission clearance", () => {
     expect(trips).toContain('journey.select({ lat: location.lat, lon: location.lng });');
-    expect(trips).toContain('if (tripPickerOpen.value && tripPickMode.value === "center") return;');
+    expect(trips).toContain('tripPickerOpen.value && tripPickMode.value === "center") return;');
+    expect(trips).toContain('if (originPickerOpen.value) { chooseOrigin({ lat: location.lat, lon: location.lng }); return; }');
     expect(trips).toContain('function confirmTripCenter(): void {');
     expect(trips).toContain('journey.select(point);');
     expect(trips).toContain('missionActive.value || journey.navigating.value || journey.navigationPending.value ||');

@@ -28,7 +28,7 @@ describe("on-map labels for each user-workspace point state", () => {
     expect(mission).toContain('{ caption: "مبدأ مسیر" }');
     expect(mission).toContain('positionMapPointLabels(map, [rescuerMarker, ...waypointMarkers, incidentMarker])');
     expect(userMap).toContain('gpsLabel.textContent = "GPS دستگاه"');
-    expect(userMap).toContain('caption: "مبدأ"');
+    expect(userMap).toContain('caption: journey.manualOrigin.value ? "مبدأ دستی" : "مبدأ"');
     expect(userMap).toContain('caption: "مقصد"');
     expect(userMap).toContain('element.classList.toggle("user-map-view__selected-place--named", namedSearch)');
     expect(css).toContain('.bb-map-point.user-map-view__selected-place--named .bb-map-point__caption { display: none; }');

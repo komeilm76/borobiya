@@ -67,6 +67,9 @@ export function usePointRoute(owner: Ref<string | null>, position: Ref<OwnMapFix
   // Its first reliable fix must be compared with that route's origin before following.
   let awaitingFirstPreciseFix = false;
   const plannedFrom = ref<RoutePoint | null>(null);
+  // Planning may start somewhere other than the live GPS fix. Never use this
+  // draft as evidence of a live position when guidance begins.
+  const manualOrigin = ref<RoutePoint | null>(null);
   // A route requested from coordinates with poor/unknown accuracy is only a preview.
   // Recalculate once from a precise fix before publishing live camera guidance.
   const provisionalRoute = ref(false);
@@ -75,7 +78,8 @@ export function usePointRoute(owner: Ref<string | null>, position: Ref<OwnMapFix
   let lastRerouteAt = Number.NEGATIVE_INFINITY;
   let statusTimer: ReturnType<typeof setTimeout> | null = null;
   const invalidate = () => { ++generation; controller?.abort(); controller = null; loading.value = false; };
-  function originIsStale(origin: RoutePoint, provisional = false): boolean {
+  function originIsStale(origin: RoutePoint, provisional = false, chosen: RoutePoint | null = null): boolean {
+    if (chosen) return manualOrigin.value !== chosen || navigating.value;
     const latest = position.value;
     if (!latest) return true;
     // Coarse fixes can drift hundreds of metres; retrying each noisy sample can loop
@@ -130,7 +134,7 @@ export function usePointRoute(owner: Ref<string | null>, position: Ref<OwnMapFix
     // clearing the point cannot briefly repaint a ghost route or origin marker.
     routesVisible.value = false; routes.value = []; index.value = 0;
     point.value = null; sheetOpen.value = false;
-    error.value = null; arrived.value = false; remaining.value = null; waitingForFix = false; plannedFrom.value = null; provisionalRoute.value = false;
+    error.value = null; arrived.value = false; remaining.value = null; waitingForFix = false; plannedFrom.value = null; provisionalRoute.value = false; manualOrigin.value = null;
     knownPlace.value = null; lastRerouteAt = Number.NEGATIVE_INFINITY;
   }
   function select(candidate: RoutePoint, place?: GeocodeResult): void {
@@ -142,18 +146,32 @@ export function usePointRoute(owner: Ref<string | null>, position: Ref<OwnMapFix
     } else reverse.select(candidate.lat, candidate.lon);
     void findRoutes();
   }
+  function setManualOrigin(candidate: RoutePoint | null): boolean {
+    if (!owner.value || !point.value || navigating.value || navigationPending.value ||
+      candidate && (!Number.isFinite(candidate.lat) || Math.abs(candidate.lat) > 90 ||
+        !Number.isFinite(candidate.lon) || Math.abs(candidate.lon) > 180)) return false;
+    const next = candidate ? { lat: candidate.lat, lon: candidate.lon } : null;
+    if (manualOrigin.value?.lat === next?.lat && manualOrigin.value?.lon === next?.lon) return true;
+    invalidate();
+    routes.value = []; index.value = 0; plannedFrom.value = null; provisionalRoute.value = false;
+    manualOrigin.value = next;
+    error.value = null; waitingForFix = false;
+    void findRoutes();
+    return true;
+  }
   async function findRoutes(): Promise<void> {
     const to = point.value, fix = position.value, account = owner.value;
+    const chosen = navigating.value ? null : manualOrigin.value;
     if (!to || !account || loading.value || (navigating.value && !navigationPending.value)) return;
     invalidate(); routes.value = []; index.value = 0; arrived.value = false; plannedFrom.value = null; provisionalRoute.value = false;
-    if (!fix) {
+    if (!fix && !chosen) {
       waitingForFix = true;
       error.value = navigating.value ? null : (gpsError.value ?? "برای محاسبهٔ مسیر، موقعیت GPS خود را فعال کنید.");
       return;
     }
     waitingForFix = false;
-    const origin = { lat: fix.lat, lon: fix.lon };
-    const provisional = fix.accuracy === null || fix.accuracy > 80;
+    const origin = chosen ? { ...chosen } : { lat: fix!.lat, lon: fix!.lon };
+    const provisional = !chosen && (fix!.accuracy === null || fix!.accuracy > 80);
     const current = generation, transport = profile.value;
     const requestController = (controller = new AbortController()), signal = requestController.signal;
     loading.value = true; error.value = null;
@@ -161,7 +179,7 @@ export function usePointRoute(owner: Ref<string | null>, position: Ref<OwnMapFix
     try {
       const choices = await requestChoices(origin, to, transport, requestController);
       if (current !== generation || owner.value !== account || point.value !== to || profile.value !== transport) return;
-      if (originIsStale(origin, provisional)) {
+      if (originIsStale(origin, provisional, chosen)) {
         // The reply belongs to an old GPS origin or an imprecise fix superseded by a precise one.
         retryFromLatestFix = true;
       } else {
@@ -176,7 +194,7 @@ export function usePointRoute(owner: Ref<string | null>, position: Ref<OwnMapFix
       }
     } catch (reason) {
       if (current !== generation || (signal.aborted && (reason as Error)?.message !== "ROUTE_TIMEOUT")) return;
-      if (originIsStale(origin, provisional)) retryFromLatestFix = true;
+      if (originIsStale(origin, provisional, chosen)) retryFromLatestFix = true;
       else error.value = (reason as Error)?.message === "NO_ROUTE"
         ? "برای این وسیله در شبکهٔ محلی مسیری پیدا نشد. وسیلهٔ دیگری را امتحان کنید."
         : (reason as Error)?.message === "ROUTE_TIMEOUT"
@@ -212,6 +230,13 @@ export function usePointRoute(owner: Ref<string | null>, position: Ref<OwnMapFix
     if (!owner.value || !point.value) return false;
     if (navigating.value) return true;
     const fix = position.value;
+    const hadManualOrigin = !!manualOrigin.value;
+    // A planned route from a manual location cannot become live guidance. Drop
+    // that preview before awaiting/recalculating a route from actual GPS.
+    if (hadManualOrigin) {
+      invalidate(); routes.value = []; index.value = 0;
+      plannedFrom.value = null; provisionalRoute.value = false; manualOrigin.value = null;
+    }
     // Starting is a user intent, not proof of a valid GPS route. Never follow a
     // lost/stale origin, but do not trap the user behind a disabled Start button.
     const usable = !loading.value && !!selectedRoute.value && routePoints.value.length >= 2 &&
@@ -342,7 +367,7 @@ export function usePointRoute(owner: Ref<string | null>, position: Ref<OwnMapFix
       }
       updateFix(fix);
     } else if (waitingForFix && point.value && fix) void findRoutes();
-    else if (point.value && plannedFrom.value && !loading.value && fix &&
+    else if (point.value && plannedFrom.value && !manualOrigin.value && !loading.value && fix &&
              (provisionalRoute.value && fix.accuracy !== null && fix.accuracy <= 80 ||
               fix.accuracy !== null && fix.accuracy <= 150 && pointDistance(fix, plannedFrom.value) > 150)) {
       void findRoutes(); // Keep the planned distance/time tied to the user's actual origin.
@@ -357,7 +382,7 @@ export function usePointRoute(owner: Ref<string | null>, position: Ref<OwnMapFix
   // Recalculate only the current owner's unplanned point; never resume guidance,
   // replay a write, or reuse a result from before the outage.
   const onOnline = () => {
-    if (!owner.value || !point.value || !position.value || navigating.value || selectedRoute.value ||
+    if (!owner.value || !point.value || (!position.value && !manualOrigin.value) || navigating.value || selectedRoute.value ||
         (!loading.value && !error.value)) return;
     invalidate();
     void findRoutes();
@@ -374,7 +399,7 @@ export function usePointRoute(owner: Ref<string | null>, position: Ref<OwnMapFix
   });
   return { point, sheetOpen, routesVisible, profile, routes, index, loading, error, navigating, navigationPending, gpsWarning, arrived,
     replanning, rerouteWaitingForFix, rerouteMessage,
-    remaining, selectedRoute, routePoints, plannedFrom, provisionalRoute, title, address, knownPlace, select, findRoutes, changeProfile, choose, start, stop, focus, editNavigation, clear,
+    remaining, selectedRoute, routePoints, plannedFrom, manualOrigin, setManualOrigin, provisionalRoute, title, address, knownPlace, select, findRoutes, changeProfile, choose, start, stop, focus, editNavigation, clear,
     distanceLabel: computed(() => selectedRoute.value ? formatRouteDistance(selectedRoute.value.distance_m) : "—"),
     durationLabel: computed(() => selectedRoute.value ? formatRouteDuration(selectedRoute.value.duration_s) : "—") };
 }
