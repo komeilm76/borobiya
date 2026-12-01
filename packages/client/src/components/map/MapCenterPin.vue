@@ -44,14 +44,17 @@ watch([() => props.markerClass, symbol], ([MarkerClass, host]) => {
 }
 :global(.sos-sheet__map-wrap--direct-pin .sos-selection-marker > svg) { opacity: 0; }
 .map-center-pin__symbol :deep(svg) { position: relative; z-index: 1; }
-.map-center-pin__symbol { position: absolute; z-index: 1; width: 27px; height: 41px;
+/* Keep the native pin above the center dot: when settled, its pointed tip is
+   the visible selected point, not a dot painted over the marker. While lifted,
+   the dot remains exposed at the exact camera-center coordinate. */
+.map-center-pin__symbol { position: absolute; z-index: 2; width: 27px; height: 41px;
   left: var(--map-pin-x, 50%); top: var(--map-pin-y, 50%);
   /* MapLibre's native tip is 34.5px below its top. At rest it lands exactly
      on the target; while panning it hovers 20px above the stationary crosshair. */
   transform: translate(-50%, calc(-100% + 6.5px));
   transition: transform 160ms ease-out; }
 .map-center-pin--moving .map-center-pin__symbol { transform: translate(-50%, calc(-100% + 6.5px - 20px)); }
-.map-center-pin__dot { position: absolute; z-index: 2; left: var(--map-pin-x, 50%); top: var(--map-pin-y, 50%);
+.map-center-pin__dot { position: absolute; z-index: 1; left: var(--map-pin-x, 50%); top: var(--map-pin-y, 50%);
   width: 9px; height: 9px; transform: translate(-50%, -50%); border: 2px solid #fff;
   border-radius: 50%; background: currentColor; box-shadow: 0 0 0 1px currentColor;
   pointer-events: none; }

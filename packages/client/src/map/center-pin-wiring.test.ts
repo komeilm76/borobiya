@@ -28,7 +28,7 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(pin).toContain('transform: translate(-50%, calc(-100% + 6.5px));');
     expect(pin).toContain('.map-center-pin--moving .map-center-pin__symbol { transform: translate(-50%, calc(-100% + 6.5px - 20px)); }');
     expect(pin).toContain('transition: transform 160ms ease-out;');
-    expect(pin).toContain('.map-center-pin__dot { position: absolute; z-index: 2; left: var(--map-pin-x, 50%); top: var(--map-pin-y, 50%);');
+    expect(pin).toContain('.map-center-pin__dot { position: absolute; z-index: 1; left: var(--map-pin-x, 50%); top: var(--map-pin-y, 50%);');
     expect(pin).toContain('pointer-events: none;');
     expect(pin).toContain('@media (prefers-reduced-motion: reduce)');
     expect(pin).toContain('@media (forced-colors: active)');
@@ -44,6 +44,20 @@ describe("two explicit, switchable map point selection modes", () => {
     // Geometry is independent of preview validity: a moving camera may be outside map bounds.
     expect(sos).toContain('if (pickerMode.value !== "center") return;\n    centerConfirmed.value = false;');
     expect(trips).toContain('if (tripPickerOpen.value && tripPickMode.value === "center") tripCenterPreview.value = centerPinPoint(map.value);');
+  });
+
+  it("paints the settled marker tip in front of the target dot without moving either anchor", () => {
+    const style = parse(pin).descriptor.styles[0]!.content;
+    const target = style.match(/:global\(\.map-selection-pin__target\) \{[^}]*\}/)?.[0];
+    const symbol = style.match(/\.map-center-pin__symbol \{[^}]*\}/)?.[0];
+    const dot = style.match(/\.map-center-pin__dot \{[^}]*\}/)?.[0];
+    expect(target).toContain('z-index: 0;');
+    expect(dot).toContain('z-index: 1;');
+    expect(symbol).toContain('z-index: 2;');
+    expect(dot).toContain('left: var(--map-pin-x, 50%); top: var(--map-pin-y, 50%);');
+    expect(symbol).toContain('left: var(--map-pin-x, 50%); top: var(--map-pin-y, 50%);');
+    expect(symbol).toContain('transform: translate(-50%, calc(-100% + 6.5px));');
+    expect(pin).toContain('<span v-if="!position" class="map-center-pin__dot" />');
   });
 
   it("keeps SOS's draggable and stationary pointers the same color, shape and halo", () => {
