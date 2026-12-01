@@ -36,9 +36,10 @@
             <v-icon icon="mdi-crosshairs-gps" size="19" aria-hidden="true" /> بازگشت به مبدأ GPS
           </button>
         </div>
-        <p v-if="api.manualOrigin.value && step === 'plan'" class="point-route__origin-note">
-          مبدأ دستی برای پیش‌نمایش مسیر است. با شروع راهبری، مسیر از موقعیت واقعی GPS محاسبه می‌شود.
-        </p>
+        <div v-if="api.manualOrigin.value && step === 'plan'" class="point-route__origin-note" role="note">
+          <v-icon icon="mdi-information-outline" size="19" aria-hidden="true" />
+          <p><strong>مسیر پیش‌نمایش</strong> از مبدأ دستی شماست. شروع راهبری، مسیری تازه از GPS دستگاه محاسبه می‌کند.</p>
+        </div>
 
         <template v-if="step === 'point'">
           <p v-if="shareFeedback" role="status" class="point-route__message">{{ shareFeedback }}</p>
@@ -76,7 +77,7 @@
           </div>
           <div class="point-route__actions point-route__actions--plan">
             <v-btn class="point-route__start" color="primary" variant="flat" rounded="lg" prepend-icon="mdi-navigation-variant"
-              :disabled="!api.point.value" @click="emit('start')">شروع سفر</v-btn>
+              :disabled="!api.point.value" @click="emit('start')">{{ !ownPosition ? 'شروع و انتظار برای GPS' : api.manualOrigin.value ? 'شروع راهبری از GPS' : 'شروع سفر' }}</v-btn>
             <v-btn variant="text" color="primary" rounded="lg" @click="backToPoint" class="point-route__cancel">انصراف</v-btn>
             <v-btn v-if="api.error.value || (!api.routes.value.length && !api.loading.value)"
               class="point-route__retry" icon="mdi-refresh" variant="tonal" color="primary" rounded="lg"
@@ -272,7 +273,11 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
   border-radius: 12px; background: rgba(var(--v-theme-primary), .08); color: rgb(var(--v-theme-primary));
   font: 700 .85rem/1.4 var(--bb-font-family, sans-serif); cursor: pointer; }
 .point-route__origin-actions button:disabled { opacity: .5; cursor: not-allowed; }
-.point-route__origin-note { margin: .2rem .85rem .5rem; font-size: .82rem; line-height: 1.5; }
+.point-route__origin-note { display: flex; align-items: flex-start; gap: .45rem; margin: .15rem .85rem .5rem;
+  padding: .55rem .7rem; border: 1px solid rgba(var(--v-theme-primary), .24); border-radius: 12px;
+  background: rgba(var(--v-theme-primary), .07); font-size: .82rem; line-height: 1.5; }
+.point-route__origin-note .v-icon { flex: none; color: rgb(var(--v-theme-primary)); }
+.point-route__origin-note p { margin: 0; }
 .point-route__choices { display: grid; gap: .45rem; padding: .65rem .85rem; }
 .point-route__choice { display: flex; align-items: center; gap: .55rem; width: 100%; min-height: 56px; padding: .5rem .7rem;
   border: 1px solid rgba(var(--v-theme-on-surface), .12); border-radius: var(--bb-radius-nested, 16px);

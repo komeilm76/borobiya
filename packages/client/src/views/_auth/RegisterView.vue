@@ -35,7 +35,7 @@
           <v-alert v-if="questionError" class="auth-alert" type="warning" variant="tonal" density="comfortable">
             {{ questionError }}
             <template #append>
-              <v-btn size="small" variant="text" @click="loadCatalog">تلاش دوباره</v-btn>
+              <v-btn size="small" variant="text" :loading="loadingQuestions" :disabled="loadingQuestions" @click="loadCatalog">تلاش دوباره</v-btn>
             </template>
           </v-alert>
 
@@ -163,7 +163,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { registerSchema, type SecurityQuestion } from "@shared/index";
 import { ApiError, authApiRoutes, requestJson } from "../../api/http";
@@ -186,7 +186,11 @@ const loadingQuestions = ref(true);
 const submitting = ref(false);
 const formError = ref("");
 const questionError = ref("");
+watch([username, password, confirmPassword, answers], () => {
+  if (!submitting.value) formError.value = "";
+}, { deep: true });
 const selectedCount = computed(() => answers.value.filter(({ questionId }) => questionId).length);
+let catalogPending = false;
 
 function faNumber(value: number): string {
   return new Intl.NumberFormat("fa-IR").format(value);
@@ -200,6 +204,8 @@ function availableQuestions(index: number): SecurityQuestion[] {
 }
 
 async function loadCatalog(): Promise<void> {
+  if (catalogPending) return;
+  catalogPending = true;
   loadingQuestions.value = true;
   questionError.value = "";
   try {
@@ -209,10 +215,12 @@ async function loadCatalog(): Promise<void> {
     questionError.value = friendlyErrorMessage(error, "بارگذاری پرسش‌ها انجام نشد.");
   } finally {
     loadingQuestions.value = false;
+    catalogPending = false;
   }
 }
 
 async function submitRegistration(): Promise<void> {
+  if (submitting.value) return;
   formError.value = "";
   const parsed = registerSchema.safeParse({
     username: username.value.trim().toLowerCase(),

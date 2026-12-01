@@ -115,7 +115,9 @@ describe("client route records", () => {
       expect(mapSection, `map manual: ${label}`).toContain(`**${label}**`);
     expect(planner).toContain('@click="sendPoint">ارسال</v-btn>');
     expect(planner).toContain('@click="showPlan">سفر</v-btn>');
-    expect(planner).toContain('@click="emit(\'start\')">شروع سفر</v-btn>');
+    expect(planner).toContain("@click=\"emit('start')\">{{ !ownPosition ? 'شروع و انتظار برای GPS' : api.manualOrigin.value ? 'شروع راهبری از GPS' : 'شروع سفر' }}</v-btn>");
+    expect(mapSection).toContain('**انتخاب مبدأ روی نقشه**');
+    expect(mapSection).toContain('**شروع راهبری از GPS**');
     expect(planner).toContain('@click="emit(\'choose-transport\')"');
     expect(planner).toContain('@click="emit(\'choose-route\')"');
     expect(routes).toContain('@click="emit(\'choose\', index)"');
@@ -134,7 +136,8 @@ describe("client route records", () => {
     expect(mapView).toContain('aria-label="توقف و پایان سفر؛ مقصد و مسیر حذف می‌شود"');
     expect(mapView).toContain('@click="clearPointRoute">پایان سفر</v-btn>');
     expect(journey).toContain("navigationPending.value = !usable;");
-    expect(mapSection).toContain("weak or unavailable GPS fix does not disable **شروع سفر**");
+    expect(mapSection).toContain('the preview is discarded and a new route is calculated from your real position');
+    expect(mapSection).toContain('waits for positioning/routing before following a route');
     expect(mapSection).not.toContain("**جزئیات و وسیلهٔ حرکت**");
     expect(mapSection).not.toContain("tap a card to select it and return to the planner");
   });

@@ -11,7 +11,9 @@ describe("manual travel origin map picker", () => {
     expect(sheet).toContain("emit('choose-origin')");
     expect(sheet).toContain("emit('use-gps-origin')");
     expect(sheet).toContain("api.manualOrigin.value ? 'مبدأ دستی'");
-    expect(sheet).toContain("مبدأ دستی برای پیش‌نمایش مسیر است.");
+    expect(sheet).toContain("مسیر پیش‌نمایش");
+    expect(sheet).toContain("شروع راهبری از GPS");
+    expect(sheet).toContain("شروع و انتظار برای GPS");
     expect(map).toContain('role="group" aria-label="انتخاب مبدأ سفر روی نقشه"');
     expect(map).toContain('<MapPointPickerControls overlay place="مبدأ سفر"');
     expect(map).toContain('confirm-id="map-origin-picker-confirm" cancel-id="map-origin-picker-cancel"');
@@ -34,6 +36,12 @@ describe("manual travel origin map picker", () => {
     expect(map).toContain('bounds && !bounds.contains([lon, selected.lat])');
     expect(map).toContain('@keydown.esc="onOriginPickerEscape"');
     expect(map).toContain('else if (originPickerOpen.value) cancelOriginPicker()');
+    expect(map).toContain('if ((isPhone.value || originPickerOpen.value) &&');
+    expect(map.indexOf('else if (originPickerOpen.value) cancelOriginPicker()'))
+      .toBeLessThan(map.indexOf('else if (activeTool.value) closeTool()'));
+    expect(map).toContain('v-show="!originPickerOpen"');
+    expect(map).toContain('.user-map-view--picking-origin .user-map-view__search { display: none !important; }');
+    expect(map).toContain('if (activeTool.value === "search") closeTool(false)');
     expect(map).toContain('if (!open) cancelOriginPicker(false)');
     expect(map).toContain('if (next !== "trips") { tripPickerOpen.value = false;');
     expect(map).toContain('cancelOriginPicker(false);\n  journey.clear()');

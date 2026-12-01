@@ -8,6 +8,7 @@
     'user-map-view--mission-steps': mode === 'missions' && !!missionWorkspace?.hasStepsSheet,
     'user-map-view--mission-docked': mode === 'missions' && !!missionWorkspace?.hasDockedToolSheet,
     'user-map-view--route-preview': mode === 'trips' && journey.sheetOpen.value && !!journey.point.value && !originPickerOpen,
+    'user-map-view--picking-origin': originPickerOpen,
     'user-map-view--navigating': isPhone && journey.navigating.value && !journey.sheetOpen.value }"
     aria-label="نقشهٔ تعاملی همراهان" @keydown.esc="onOriginPickerEscape">
     <MapCanvas
@@ -107,7 +108,7 @@
 
     <!-- One phone Search action in every workspace tab. SOS is an App sibling;
          its offset is paired with this button's offset in the map shell styles. -->
-    <v-btn v-if="isPhone" id="map-tool-search" class="user-map-view__search-action"
+    <v-btn v-if="isPhone" id="map-tool-search" class="user-map-view__search-action" v-show="!originPickerOpen"
       icon="mdi-magnify" variant="flat" color="primary" aria-label="جست‌وجوی مکان"
       title="جست‌وجوی مکان" aria-controls="map-search-panel"
       :aria-expanded="activeTool === 'search'" @click="selectTool('search')" />
@@ -456,6 +457,7 @@ function openOriginPicker(): void {
     routeDeleteConfirmOpen.value || routeChoicesOpen.value || transportChoicesOpen.value ||
     (auth.user.role === "user" && !missionShare.verified)) return;
   closeNearbyResults();
+  if (activeTool.value === "search") closeTool(false);
   map.value.stop(); // Do not confirm a camera still moving after fitting a route.
   originPickerOpen.value = true;
   originPickError.value = null;
@@ -644,14 +646,14 @@ onBeforeRouteLeave(() => {
   if (routeChoicesOpen.value) { closeRouteChoices(); return false; }
   if (transportChoicesOpen.value) { closeTransportChoices(); return false; }
   const position: unknown = window.history.state?.position;
-  if (isPhone.value &&
+  if ((isPhone.value || originPickerOpen.value) &&
     (arrivalDialogOpen.value || shareOpen.value || activeTool.value || originPickerOpen.value ||
       selectedCompanionId.value || journey.sheetOpen.value) && typeof position === "number" &&
     mapEntryPosition !== undefined && position < mapEntryPosition) {
     if (arrivalDialogOpen.value) closeArrivalDialog();
     else if (shareOpen.value) shareOpen.value = false;
-    else if (activeTool.value) closeTool();
     else if (originPickerOpen.value) cancelOriginPicker();
+    else if (activeTool.value) closeTool();
     else if (journey.sheetOpen.value) {
       if (!pointSheetRef.value?.returnToPoint()) journey.sheetOpen.value = false;
     } else if (selectedCompanionId.value) removeSelectedCompanion();
@@ -3432,6 +3434,9 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 @media (min-width: 600px) {
   .user-map-view--mission-offer-preview .user-map-view__search { display: none !important; }
 }
+/* On wide maps the persistent Search card otherwise covers the origin picker
+   and keeps keyboard targets active while a map point is being chosen. */
+.user-map-view--picking-origin .user-map-view__search { display: none !important; }
 
 /* Only the user's *offscreen* captions adopt Dispatch's compact directional
    chip. The on-map signs, attached labels and geographic coordinates stay put. */

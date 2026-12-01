@@ -43,6 +43,7 @@
             <span v-if="user">{{ user.role === 'admin' ? 'مدیر سامانه' : 'کاربر' }}</span>
           </div>
         </section>
+        <NetworkStatusIcon v-if="open" class="map-sidebar__network-summary" expanded />
         <div v-if="categories.length" class="map-sidebar__categories" aria-label="گروه‌های امدادگری">
           <span v-for="category in categories" :key="category.id">{{ category.name }}</span>
         </div>
@@ -170,6 +171,7 @@ async function requestLogout(): Promise<void> {
 .map-sidebar__network {
   position: absolute; top: -3px; right: -3px; pointer-events: none;
 }
+.map-sidebar__network-summary { margin: .7rem 1rem 0; width: calc(100% - 2rem); }
 .map-sidebar__launcher--inline {
   position: relative; z-index: auto; top: auto; left: auto;
   width: 48px; height: 48px;

@@ -58,6 +58,7 @@
               density="comfortable"
               hide-details="auto"
               :disabled="submitting"
+              :error-messages="usernameError"
             />
             <v-text-field class="auth-password-field"
               v-model="password"
@@ -71,6 +72,7 @@
               density="comfortable"
               hide-details="auto"
               :disabled="submitting"
+              :error-messages="passwordError"
             >
               <template #append-inner>
                 <v-btn class="auth-password-reveal" type="button" variant="text"
@@ -116,7 +118,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { loginSchema } from "@shared/index";
 import { friendlyErrorMessage } from "../../api/error-message";
@@ -133,14 +135,26 @@ const password = ref("");
 const showPassword = ref(false);
 const submitting = ref(false);
 const formError = ref("");
+const usernameError = ref("");
+const passwordError = ref("");
+// Validation and server errors describe submitted values, not a corrected draft.
+watch([username, password], () => { if (!submitting.value) formError.value = ""; });
+watch(username, () => { usernameError.value = ""; });
+watch(password, () => { passwordError.value = ""; });
 const registered = computed(() => route.query.registered === "1");
 const resetComplete = computed(() => route.query.reset === "success");
 
 async function submitLogin(): Promise<void> {
-  formError.value = "";
+  if (submitting.value) return; // Enter can submit even when the button is disabled.
+  formError.value = ""; usernameError.value = ""; passwordError.value = "";
   const parsed = loginSchema.safeParse({ username: username.value.trim().toLowerCase(), password: password.value });
   if (!parsed.success) {
-    formError.value = "نام کاربری یا گذرواژه را بررسی کنید.";
+    if (parsed.error.issues.some(issue => issue.path[0] === "username"))
+      usernameError.value = "نام کاربری باید ۳ تا ۳۰ نویسهٔ انگلیسی کوچک، عدد یا زیرخط باشد.";
+    if (parsed.error.issues.some(issue => issue.path[0] === "password"))
+      passwordError.value = password.value ? "گذرواژه بیش از حد طولانی است." : "گذرواژه را وارد کنید.";
+    await nextTick();
+    document.querySelector<HTMLInputElement>(usernameError.value ? 'input[name="username"]' : 'input[name="password"]')?.focus();
     return;
   }
 

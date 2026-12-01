@@ -139,7 +139,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { z } from "zod";
 import {
@@ -169,6 +169,9 @@ const confirmPassword = ref("");
 const showPassword = ref(false);
 const submitting = ref(false);
 const formError = ref("");
+watch([username, challengeQuestions, newPassword, confirmPassword, step], () => {
+  if (!submitting.value) formError.value = "";
+}, { deep: true });
 const stepLabels = ["حساب", "پرسش‌ها", "گذرواژه"];
 const currentTitle = computed(() => step.value === 1 ? "حساب‌تان را پیدا کنید" : step.value === 2 ? "پاسخ پرسش‌ها" : "گذرواژهٔ تازه");
 
@@ -186,6 +189,7 @@ function restartRecovery(): void {
 }
 
 async function requestQuestions(): Promise<void> {
+  if (submitting.value) return;
   formError.value = "";
   const parsed = forgotPasswordRequestSchema.safeParse({ username: username.value.trim().toLowerCase() });
   if (!parsed.success) {
@@ -213,6 +217,7 @@ async function requestQuestions(): Promise<void> {
 }
 
 async function verifyAnswers(): Promise<void> {
+  if (submitting.value) return;
   formError.value = "";
   const parsed = forgotPasswordVerifySchema.safeParse({
     username: username.value.trim().toLowerCase(),
@@ -239,6 +244,7 @@ async function verifyAnswers(): Promise<void> {
 }
 
 async function resetPassword(): Promise<void> {
+  if (submitting.value) return;
   formError.value = "";
   const parsed = forgotPasswordResetSchema.safeParse({
     resetToken: resetToken.value,
