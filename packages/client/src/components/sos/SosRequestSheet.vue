@@ -280,7 +280,7 @@
                     :aria-label="pickerMode === 'center' ? 'نقشهٔ محل حادثه؛ نقشه را زیر پین ثابت جابه‌جا کنید و سپس تأیید کنید' : 'نقشهٔ انتخاب محل حادثه؛ برای تعیین دستی نقطه روی نقشه ضربه بزنید'"
                     @ready="onPickerMapReady"
                   />
-                  <MapCenterPin v-if="pickerMode === 'center'" />
+                  <MapCenterPin v-if="pickerMode === 'center'" :marker-class="mapInstance ? markerConstructor : null" />
                 </div>
               </template>
             </MapPointPickerControls>
@@ -553,8 +553,8 @@ function syncPinMarker(recenter = true): void {
 
 function onPickerMapReady(map: MapLibreMap, MarkerClass: typeof Marker): void {
   detachPickerEvents?.();
-  mapInstance.value = map;
   markerConstructor = MarkerClass;
+  mapInstance.value = map;
   const onClick = (event: MapMouseEvent) => {
     if (pickerMode.value === "direct" && !sos.submitting.value)
       sos.setManualLocation(event.lngLat.lat, event.lngLat.lng);

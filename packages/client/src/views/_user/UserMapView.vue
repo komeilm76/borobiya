@@ -18,7 +18,7 @@
       @ready="onMapReady"
       @coverage-changed="onMapCoverageChanged"
     />
-    <MapCenterPin v-if="tripPickerOpen && tripPickMode === 'center' && mode === 'trips'" />
+    <MapCenterPin v-if="tripPickerOpen && tripPickMode === 'center' && mode === 'trips'" :marker-class="workspaceMarker" />
     <div v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && !journey.point.value"
       :class="{ 'user-map-view__point-picker--open': tripPickerOpen }" class="user-map-view__point-picker" role="group" aria-label="انتخاب مقصد سفر روی نقشه">
       <button v-show="!tripPickerOpen" id="map-trip-picker-open" type="button"

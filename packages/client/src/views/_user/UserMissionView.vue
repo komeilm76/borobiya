@@ -65,7 +65,7 @@
           @close-room="closeTool('team')" @sharing-change="teamSharing = $event"
           @mission-ended="onMissionEnded" @camera-selected="pauseGuidanceFollow">
           <template #map-actions>
-            <MapCenterPin v-if="pickingWaypoint && waypointPickMode === 'center'" />
+            <MapCenterPin v-if="pickingWaypoint && waypointPickMode === 'center'" :marker-class="mapReady ? markerConstructor : null" />
             <MapPointPickerControls v-if="pickingWaypoint" class="mission-desk__map-hint" overlay
               place="ایستگاه میانی" :mode="waypointPickMode" :preview="waypointCenterPreview" :error="waypointError"
               direct-label="لمس نقشه" direct-hint="برای افزودن ایستگاه، نقطهٔ دلخواه را روی نقشه لمس کنید."
