@@ -57,10 +57,27 @@ describe("location-share mobile dialog (source-pinned; no Vue mount)", () => {
     expect(source).toContain('if (!value) invalidateSubmission();'); // Route/session teardown still fences late replies.
   });
 
-  it("shows a failed device-pinned retry in the chooser, not only behind its persistent overlay", () => {
+  it("locks the draft before an async session refresh so repeat clicks cannot start competing grants", () => {
+    const submit = source.split('async function submit(): Promise<void> {')[1]?.split('\nfunction issueText(')[0];
+    expect(submit).toBeDefined();
+    expect(submit).toContain('if (submitting.value) return;');
+    const validation = submit!.indexOf('if (found.length > 0) {');
+    const lock = submit!.indexOf('submitting.value = true;');
+    const refresh = submit!.indexOf('await auth.ensureSession();');
+    expect(validation).toBeGreaterThan(-1);
+    expect(lock).toBeGreaterThan(validation);
+    expect(refresh).toBeGreaterThan(lock);
+    expect(submit!.match(/submitting\.value = true;/g)).toHaveLength(1);
+    // isActive also unlocks when ensureSession returns without a bearer, so the sign-in error is actionable.
+    expect(submit).toContain('if (submissionFence.isActive(submission)) submitting.value = false;');
+  });
+
+  it("clears a draft-specific refusal after an edit, and a failed device retry after a different choice", () => {
+    expect(source).toContain('watch(draft, () => { if (!submitting.value) formError.value = null; });');
+    expect(source).toContain('watch(chosenDeviceId, () => { if (deviceChooserOpen.value && !submitting.value) formError.value = null; });');
+    expect(source).toContain('v-if="formError && !deviceChooserOpen"');
     const chooser = source.split('<v-dialog v-model="deviceChooserOpen"')[1]?.split('</v-dialog>')[0];
     expect(chooser).toBeDefined();
-    expect(source).toContain('v-if="formError && !deviceChooserOpen"');
     expect(chooser).toContain('v-if="formError"');
     expect(chooser).toContain('role="alert"');
     expect(chooser).toContain('{{ formError }}');

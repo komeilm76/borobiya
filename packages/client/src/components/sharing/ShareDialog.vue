@@ -629,6 +629,10 @@ const draft = computed<ShareDraft>(() => {
     historyMaxPoints: parsedHistoryMaxPoints.value
   };
 });
+// A refusal belongs to the submitted draft, not a later correction. Keep it
+// visible while waiting for the server so a pending request cannot appear fixed.
+watch(draft, () => { if (!submitting.value) formError.value = null; });
+watch(chosenDeviceId, () => { if (deviceChooserOpen.value && !submitting.value) formError.value = null; });
 
 function applyHistoryPreset(hours: number): void {
   historyCustomOpen.value = false;
@@ -706,6 +710,9 @@ async function submit(): Promise<void> {
     return;
   }
 
+  // Lock the form before the async session refresh. Otherwise a second click can
+  // start a second submit while both requests are waiting for the same refresh.
+  submitting.value = true;
   try {
     await auth.ensureSession();
     if (!submissionFence.isActive(submission)) return;
@@ -715,7 +722,6 @@ async function submit(): Promise<void> {
       return;
     }
     if (!submissionFence.isCurrent(submission)) return;
-    submitting.value = true;
     if (current.mode === "history") {
       const historyBody = buildHistorySharePayload(current, {
         from: current.historyFrom!,
@@ -775,7 +781,9 @@ async function submit(): Promise<void> {
         ? issueText(issues.value[0].code)
         : friendlyErrorMessage(error, "اشتراک ثبت نشد. دوباره تلاش کنید."));
   } finally {
-    if (submissionFence.isCurrent(submission)) submitting.value = false;
+    // A missing bearer is still the same open attempt: unlock after showing the
+    // sign-in error. Session/close invalidation already unlocked separately.
+    if (submissionFence.isActive(submission)) submitting.value = false;
   }
 }
 
