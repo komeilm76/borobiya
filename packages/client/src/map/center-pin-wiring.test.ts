@@ -7,6 +7,7 @@ const mission = readFileSync(new URL("../views/_user/UserMissionView.vue", impor
 const trips = readFileSync(new URL("../views/_user/UserMapView.vue", import.meta.url), "utf8");
 const pin = readFileSync(new URL("../components/map/MapCenterPin.vue", import.meta.url), "utf8");
 const controls = readFileSync(new URL("../components/map/MapPointPickerControls.vue", import.meta.url), "utf8");
+const selectionPin = readFileSync(new URL("./selection-pin.ts", import.meta.url), "utf8");
 
 describe("two explicit, switchable map point selection modes", () => {
   it("pins a non-interactive marker tip to the actual viewport center in every flow", () => {
@@ -16,6 +17,22 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(sos).toContain('.sos-sheet__map-wrap {\n  position: relative;');
     expect(mission).toContain("<MapCenterPin v-if=\"pickingWaypoint && waypointPickMode === 'center'\" />");
     expect(trips).toContain("<MapCenterPin v-if=\"tripPickerOpen && tripPickMode === 'center' && mode === 'trips'\" />");
+  });
+
+  it("keeps SOS's draggable and stationary pointers the same color, shape and halo", () => {
+    expect(selectionPin).toContain('MAP_SELECTION_PIN_COLOR = "#075e60"');
+    expect(sos).toContain('new MarkerClass({ color: MAP_SELECTION_PIN_COLOR, draggable: true, className: "sos-selection-marker" })');
+    expect(sos).toContain('markerElement.style.color = MAP_SELECTION_PIN_COLOR;');
+    expect(sos).toContain('markerElement.prepend(target);');
+    expect(sos).toContain('target.className = "map-selection-pin__target";');
+    expect(sos).toContain('markerElement.setAttribute("aria-label"');
+    expect(pin).toContain(':style="{ color: MAP_SELECTION_PIN_COLOR }"');
+    expect(pin).toContain('viewBox="0 0 27 41"'); // Match MapLibre's native 27 × 41 default pin.
+    expect(pin).toContain('M27,13.5 C27,19.074644');
+    expect(pin).toContain(':global(.map-selection-pin__target)');
+    expect(pin).toContain(':global(.sos-selection-marker .map-selection-pin__target)');
+    expect(pin).toContain('top: 34.5px;'); // Default marker's centered offset puts its tip here.
+    expect(sos).not.toContain('color: "#dc2626"');
   });
 
   it("requires deliberate confirmation for SOS; direct taps, dragging and coordinate fields still work", () => {

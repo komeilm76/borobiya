@@ -410,6 +410,7 @@ import MapCanvas from "@/components/map/MapCanvas.vue";
 import MapCenterPin from "@/components/map/MapCenterPin.vue";
 import MapPointPickerControls from "@/components/map/MapPointPickerControls.vue";
 import { centerPinPoint, type MapPickMode, type PickedMapPoint } from "@/map/center-pin";
+import { MAP_SELECTION_PIN_COLOR } from "@/map/selection-pin";
 import { mapStyleForTheme } from "@/components/map/map-canvas-options";
 import { useSosRequest } from "@/composables/use-sos-request";
 import { useSosCancellation } from "@/composables/use-sos-cancellation";
@@ -523,9 +524,18 @@ function syncPinMarker(recenter = true): void {
 
   if (!pinMarker.value) {
     // MapCanvas already loaded MapLibre before emitting ready; do not import it again here.
-    const marker = new MarkerClass({ color: "#dc2626", draggable: true })
+    // Keep MapLibre's default marker: custom marker elements lose its native
+    // arrow-key dragging. Match the center overlay's silhouette, color and halo.
+    const marker = new MarkerClass({ color: MAP_SELECTION_PIN_COLOR, draggable: true, className: "sos-selection-marker" })
       .setLngLat([current.lon, current.lat])
       .addTo(map);
+    const markerElement = marker.getElement();
+    markerElement.style.color = MAP_SELECTION_PIN_COLOR;
+    markerElement.setAttribute("aria-label", "موقعیت انتخاب‌شدهٔ حادثه؛ برای جابه‌جایی، پین را بکشید یا از کلیدهای جهت‌دار استفاده کنید");
+    const target = document.createElement("span");
+    target.className = "map-selection-pin__target";
+    target.setAttribute("aria-hidden", "true");
+    markerElement.prepend(target);
     marker.on("dragend", () => {
       const point = marker.getLngLat();
       sos.setManualLocation(point.lat, point.lng);
