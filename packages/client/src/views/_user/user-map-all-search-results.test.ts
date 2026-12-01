@@ -13,18 +13,29 @@ function body(name: string): string {
 }
 
 describe("show all current POIs on the map", () => {
-  it("puts an accessible action beside the input, enabled only for current results", () => {
-    expect(panel).toContain('class="place-search__show-all"');
-    expect(panel).toContain('aria-label="نمایش همهٔ نتایج روی نقشه"');
-    expect(panel).toContain(':disabled="!ready || (!api.mapResults.value.length && (api.loading.value || !api.results.value.length))"');
-    expect(panel).toContain('@click="$emit(\'show-all\')"');
+  it("puts a compact map-results action inside the search field, away from Clear", () => {
+    const field = panel.split('<v-text-field')[1]?.split('</v-text-field>')[0];
+    expect(field).toBeDefined();
+    const prepend = field!.split('<template #prepend-inner>')[1]?.split('</template>')[0];
+    const append = field!.split('<template #append-inner>')[1]?.split('</template>')[0];
+    expect(prepend).toContain('class="place-search__show-all"');
+    expect(prepend).toContain('type="button"'); // Never submit the text search when viewing map results.
+    expect(prepend).toContain('icon="mdi-map-marker-multiple"');
+    expect(prepend).toContain('aria-label="نمایش همهٔ نتایج روی نقشه"');
+    expect(prepend).toContain(':disabled="!ready || (!api.mapResults.value.length && (api.loading.value || !api.results.value.length))"');
+    expect(prepend).toContain('@click="$emit(\'show-all\')"');
+    expect(append).toContain('aria-label="پاک کردن جست‌وجو"');
+    expect(append).not.toContain('place-search__show-all');
+    expect(panel.split('</v-text-field>')[1]?.split('</form>')[0]).not.toContain('place-search__show-all');
+    expect(panel).not.toContain('place-search__show-all-label');
     expect(panel).toContain("'show-all': []");
     expect(view).toContain('@show-all="showAllSearchResults"');
     const { descriptor } = parse(panel, { filename: "PlaceSearchPanel.vue" });
     const css = compileStyle({ source: descriptor.styles[0]!.content, filename: "PlaceSearchPanel.vue", id: "data-v-results", scoped: true });
     expect(css.errors).toEqual([]);
     expect(css.code).toContain(".place-search__show-all");
-    expect(css.code).toContain("min-height: 44px");
+    expect(css.code).toContain("min-width: 40px; width: 40px; min-height: 40px; height: 40px");
+    expect(css.code).toContain(".place-search__show-all[data-v-results] .v-icon { font-size: 18px;");
   });
   it("shows compact category-colored, keyboard-reachable pins and a persistent selected name", () => {
     const sync = body("syncResultMarkers");
