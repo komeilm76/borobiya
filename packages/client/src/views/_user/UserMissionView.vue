@@ -66,23 +66,12 @@
           @mission-ended="onMissionEnded" @camera-selected="pauseGuidanceFollow">
           <template #map-actions>
             <MapCenterPin v-if="pickingWaypoint && waypointPickMode === 'center'" />
-            <div v-if="pickingWaypoint" class="mission-desk__map-hint"
-              :class="{ 'mission-desk__map-hint--center': waypointPickMode === 'center' }"
-              role="group" aria-label="انتخاب ایستگاه روی نقشه">
-              <span>{{ waypointPickMode === 'center' ? 'نقشه را زیر پین ثابت جابه‌جا کنید.' : 'برای افزودن ایستگاه روی نقشه بزنید.' }}</span>
-              <div class="mission-desk__pick-modes" role="group" aria-label="روش انتخاب ایستگاه">
-                <button type="button" :aria-pressed="waypointPickMode === 'direct'" @click="setWaypointPickMode('direct')">لمس نقشه</button>
-                <button type="button" :aria-pressed="waypointPickMode === 'center'" @click="setWaypointPickMode('center')">پین وسط نقشه</button>
-              </div>
-              <span v-if="waypointPickMode === 'center'" role="status">{{ waypointCenterPreview
-                ? `${waypointCenterPreview.lat.toFixed(6)}, ${waypointCenterPreview.lon.toFixed(6)}` : 'در انتظار توقف نقشه' }}</span>
-              <button v-if="waypointPickMode === 'center'" type="button" :disabled="!mapReady"
-                @click="focusWaypointMap">حرکت نقشه با صفحه‌کلید</button>
-              <button v-if="waypointPickMode === 'center'" id="mission-confirm-waypoint" type="button"
-                :disabled="!waypointCenterPreview" @click="confirmWaypointCenter">تأیید ایستگاه زیر پین</button>
-              <span v-if="waypointError" role="alert" class="text-error">{{ waypointError }}</span>
-              <button id="mission-cancel-waypoint" type="button" @click="cancelWaypointPick">لغو انتخاب</button>
-            </div>
+            <MapPointPickerControls v-if="pickingWaypoint" class="mission-desk__map-hint" overlay
+              place="ایستگاه میانی" :mode="waypointPickMode" :preview="waypointCenterPreview" :error="waypointError"
+              direct-label="لمس نقشه" direct-hint="برای افزودن ایستگاه، نقطهٔ دلخواه را روی نقشه لمس کنید."
+              confirm-id="mission-confirm-waypoint" cancel-id="mission-cancel-waypoint" :can-focus-map="mapReady"
+              @mode="setWaypointPickMode" @confirm="confirmWaypointCenter" @cancel="cancelWaypointPick"
+              @focus-map="focusWaypointMap" />
           </template>
           <template #route-planner>
             <v-card v-show="routing.visible.value && activeTool === 'route' && routeSection !== 'transport'" id="mission-route-panel"
@@ -431,6 +420,7 @@ import { createMapPointElement, positionMapPointLabels } from "@/components/map/
 import { spreadCoincidentPoints } from "@/components/map/coincident-points";
 import MapPointKey from "@/components/map/MapPointKey.vue";
 import MapCenterPin from "@/components/map/MapCenterPin.vue";
+import MapPointPickerControls from "@/components/map/MapPointPickerControls.vue";
 import { centerPinPoint, type MapPickMode, type PickedMapPoint } from "@/map/center-pin";
 import MissionLivePanel from "@/components/mission/MissionLivePanel.vue";
 import MissionStatusPanel from "@/components/mission/MissionStatusPanel.vue";
@@ -1078,21 +1068,8 @@ onBeforeUnmount(() => {
 .mission-desk { min-height: calc(100vh - 130px); padding: clamp(18px, 4vw, 52px) 18px 100px; color: rgb(var(--v-theme-on-background)); background: radial-gradient(ellipse at 86% 4%, rgba(33,130,113,.10), transparent 52%), rgb(var(--v-theme-background)); }
 .mission-desk__workspace { scroll-margin-top: 16px; }
 .mission-route { margin-top: 12px; padding: clamp(14px, 2vw, 22px); border: 1px solid rgba(var(--v-theme-on-surface), .1); border-radius: var(--bb-radius-card, 24px); }
-.mission-desk__map-hint { position: absolute; z-index: 2; inset-inline: 12px; bottom: 32px;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .35rem .6rem;
-  width: fit-content; max-width: calc(100% - 24px); padding: .45rem .6rem;
-  border: 1px solid var(--bb-color-outline); border-radius: var(--bb-radius-nested, 16px);
-  background: rgb(var(--v-theme-surface)); color: rgb(var(--v-theme-on-surface));
-  box-shadow: var(--bb-shadow-overlay); font-size: .875rem; line-height: 1.45; }
-.mission-desk__map-hint button { position: sticky; top: 0; min-height: 44px; padding: .35rem .65rem;
-  border: 0; border-radius: 12px; background: var(--bb-color-inset); color: rgb(var(--v-theme-primary));
-  cursor: pointer; font: inherit; font-weight: 800; }
-.mission-desk__pick-modes { display: flex; flex-wrap: wrap; gap: .35rem; grid-column: 1 / -1; }
-.mission-desk__pick-modes button[aria-pressed="true"] { background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary)); }
-.mission-desk__map-hint > [role="status"] { grid-column: 1 / -1; }
-.mission-desk__map-hint #mission-confirm-waypoint { white-space: normal; background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary)); }
-.mission-desk__map-hint #mission-confirm-waypoint:disabled { opacity: .55; cursor: not-allowed; }
-.mission-desk__map-hint [role="alert"] { grid-column: 1 / -1; }
+.mission-desk__map-hint { position: absolute; z-index: 8; width: min(19rem, calc(50% - 1.5rem));
+  max-height: min(55dvh, 25rem); overflow-y: auto; }
 :global(.mission-desk__incident-pin[aria-disabled="true"]) { cursor: default; }
 .mission-route__header { position: relative; z-index: 1; top: auto; display: flex; align-items: center;
   gap: .5rem; margin: -.85rem -.85rem .75rem; padding: .5rem .85rem;
@@ -1698,23 +1675,16 @@ onBeforeUnmount(() => {
   }
 }
 .mission-desk--active .mission-desk__map-hint {
-  bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
-  inset-inline: 50% auto; transform: translateX(50%);
-}
-/* An expanded center-picker toolbar must stay to one side of the geographic
-   pin. Its buttons scroll on short phones instead of covering the target. */
-.mission-desk--active .mission-desk__map-hint.mission-desk__map-hint--center {
-  inset-inline: auto; left: 12px; right: auto; transform: none;
-  width: min(10rem, calc(50% - 2.25rem)); max-height: min(45dvh, 15rem);
-  overflow-y: auto; overscroll-behavior: contain;
+  top: calc(5rem + env(safe-area-inset-top, 0px)); bottom: auto;
+  left: calc(12px + env(safe-area-inset-left, 0px)); right: auto; transform: none;
 }
 @media (max-width: 599px) {
   .mission-desk--active { padding: 0; }
   /* Picking replaces the stage dock with one map hint; leave SOS and the
      lower camera rail uncovered, even on a landscape/zoomed phone. */
   .mission-desk--active .mission-desk__map-hint {
-    bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
-    max-height: max(4rem, calc(100dvh - 16rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+    top: auto; left: .75rem; right: .75rem; bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
+    width: auto; max-height: max(7rem, calc(50dvh - 10.5rem - env(safe-area-inset-bottom, 0px)));
     overflow-y: auto; overscroll-behavior: contain;
   }
   /* The shared map owns the idle action rail above this panel. Do not shrink
@@ -1952,6 +1922,16 @@ onBeforeUnmount(() => {
   .mission-desk--active.mission-desk--steps-visible :deep(.map-canvas--action-compass .maplibregl-ctrl-top-right) {
     top: auto; bottom: calc(var(--bb-map-mission-sheet-height, 15rem) + 4rem);
     right: calc(4.25rem + env(safe-area-inset-right, 0px));
+  }
+}
+/* Short landscape screens cannot fit a full-width dock below the geographic
+   center. Switch to a narrow edge rail so the pin remains physically visible. */
+@media (max-width: 599px) and (max-height: 450px) {
+  .mission-desk--active .mission-desk__map-hint {
+    top: calc(4rem + env(safe-area-inset-top, 0px)); bottom: auto;
+    left: calc(.5rem + env(safe-area-inset-left, 0px)); right: auto;
+    width: min(18rem, calc(50% - 1rem));
+    max-height: calc(100dvh - 5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   }
 }
 @media (max-width: 599px) and (max-height: 400px) {

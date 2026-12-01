@@ -114,6 +114,9 @@
             <ul><li v-for="issue in sos.issues.value" :key="issue.field">{{ sosIssueMessage(issue.code) }}</li></ul>
             <small>درخواست تا تکمیل موارد بالا ارسال نمی‌شود؛ برای دیدن خطاهای هر فیلد می‌توانید ارسال را بزنید.</small>
           </div>
+          <p v-else-if="pickerMode === 'center' && !centerConfirmed" id="sos-readiness" class="sos-sheet__readiness" role="status">
+            موقعیت قبلی حفظ شده است، اما محل زیر پین هنوز تأیید نشده؛ پیش از ارسال آن را تأیید کنید یا به روش لمس برگردید.
+          </p>
           <p v-else id="sos-readiness" class="sos-sheet__ready">اطلاعات لازم کامل است؛ موقعیت و شرح حادثه را پیش از ارسال بررسی کنید.</p>
           <v-alert
             v-if="sos.submitError.value"
@@ -246,7 +249,10 @@
               {{ sosIssueMessage(locationIssue.code) }}
             </p>
             <p v-else-if="sos.location.value" class="mb-2 text-xs opacity-80" role="status">
-              <template v-if="sos.location.value.isManual">
+              <template v-if="pickerMode === 'center' && !centerConfirmed">موقعیت قبلی (هنوز محل زیر پین نیست):
+                <bdi dir="ltr">{{ sos.location.value.lat }}, {{ sos.location.value.lon }}</bdi>
+              </template>
+              <template v-else-if="sos.location.value.isManual">
                 موقعیت دستی انتخاب شد:
                 <bdi dir="ltr">{{ sos.location.value.lat }}, {{ sos.location.value.lon }}</bdi>
               </template>
@@ -259,34 +265,28 @@
               </template>
             </p>
 
-            <div class="sos-sheet__pick-modes" role="group" aria-label="روش انتخاب موقعیت حادثه">
-              <button type="button" :aria-pressed="pickerMode === 'direct'" :disabled="sos.submitting.value"
-                @click="setPickerMode('direct')">لمس نقشه</button>
-              <button id="sos-pick-center" type="button" :aria-pressed="pickerMode === 'center'" :disabled="sos.submitting.value"
-                @click="setPickerMode('center')">پین وسط نقشه</button>
-            </div>
-            <div class="sos-sheet__map-wrap" :class="{ 'pointer-events-none': sos.submitting.value }">
-              <MapCanvas
-                :style-url="mapStyleUrl"
-                :constrain-bounds="false"
-                :aria-label="pickerMode === 'center' ? 'نقشهٔ محل حادثه؛ نقشه را زیر پین ثابت جابه‌جا کنید و سپس تأیید کنید' : 'نقشهٔ انتخاب محل حادثه؛ برای تعیین دستی نقطه روی نقشه ضربه بزنید'"
-                @ready="onPickerMapReady"
-              />
-              <MapCenterPin v-if="pickerMode === 'center'" />
-            </div>
-            <div v-if="pickerMode === 'center'" class="sos-sheet__center-actions">
-              <p role="status">{{ centerPreview
-                ? `زیر پین: ${centerPreview.lat.toFixed(6)}, ${centerPreview.lon.toFixed(6)}`
-                : 'نقشه را جابه‌جا کنید؛ پس از توقف، مختصات زیر پین نمایش داده می‌شود.' }}
-                {{ centerConfirmed ? 'موقعیت زیر پین تأیید شد.' : 'برای ثبت موقعیت، پین را تأیید کنید.' }}</p>
-              <button type="button" :disabled="!mapInstance || sos.submitting.value"
-                @click="mapInstance?.getCanvas().focus({ preventScroll: true })">حرکت نقشه با صفحه‌کلید</button>
-              <button id="sos-center-confirm" type="button" :disabled="!centerPreview || sos.submitting.value"
-                @click="confirmCenterLocation">تأیید محل زیر پین</button>
-              <p v-if="centerPickerError" role="alert">{{ centerPickerError }}</p>
-            </div>
-            <p id="sos-location-help" class="sos-sheet__help mt-1">
-              موقعیت برای ارسال لازم است. در حالت لمس، روی نقشه ضربه بزنید؛ در حالت پین، نقشه را جابه‌جا و محل زیر پین را تأیید کنید. ورود مختصات در کادرهای زیر نیز ممکن است.
+            <MapPointPickerControls class="sos-sheet__picker" place="محل حادثه" :mode="pickerMode"
+              :preview="centerPreview" :confirmed="centerConfirmed" :error="centerPickerError"
+              direct-label="لمس نقشه" direct-hint="برای ثبت محل، نقطهٔ حادثه را روی نقشه لمس کنید؛ پین را هم می‌توانید جابه‌جا کنید."
+              center-id="sos-pick-center" confirm-id="sos-center-confirm"
+              :disabled="sos.submitting.value" :can-focus-map="!!mapInstance"
+              @mode="setPickerMode" @confirm="confirmCenterLocation"
+              @focus-map="mapInstance?.getCanvas().focus({ preventScroll: true })">
+              <template #map>
+                <div class="sos-sheet__map-wrap" :class="{ 'pointer-events-none': sos.submitting.value }">
+                  <MapCanvas
+                    :style-url="mapStyleUrl"
+                    :constrain-bounds="false"
+                    :aria-label="pickerMode === 'center' ? 'نقشهٔ محل حادثه؛ نقشه را زیر پین ثابت جابه‌جا کنید و سپس تأیید کنید' : 'نقشهٔ انتخاب محل حادثه؛ برای تعیین دستی نقطه روی نقشه ضربه بزنید'"
+                    @ready="onPickerMapReady"
+                  />
+                  <MapCenterPin v-if="pickerMode === 'center'" />
+                </div>
+              </template>
+            </MapPointPickerControls>
+            <p id="sos-location-help" class="sos-sheet__help mt-2">
+              موقعیت برای ارسال لازم است. می‌توانید از GPS، نقشه یا کادرهای مختصات زیر استفاده کنید.
+              در روش پین ثابت، حرکت نقشه به‌تنهایی محل حادثه را ثبت نمی‌کند.
             </p>
 
             <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -408,6 +408,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import type { Map as MapLibreMap, MapMouseEvent, Marker } from "maplibre-gl";
 import MapCanvas from "@/components/map/MapCanvas.vue";
 import MapCenterPin from "@/components/map/MapCenterPin.vue";
+import MapPointPickerControls from "@/components/map/MapPointPickerControls.vue";
 import { centerPinPoint, type MapPickMode, type PickedMapPoint } from "@/map/center-pin";
 import { mapStyleForTheme } from "@/components/map/map-canvas-options";
 import { useSosRequest } from "@/composables/use-sos-request";
@@ -456,13 +457,15 @@ function submitFromSheet(): void {
       : first === "location" ? pickerMode.value === "center"
         ? centerPreview.value ? '#sos-center-confirm' : '#sos-pick-center'
         : '[data-test="sos-gps-btn"]' : null;
-    if (selector) formElement.value?.querySelector<HTMLElement>(selector)?.focus();
+    if (first === "location" && pickerMode.value === "center" && !centerPreview.value) focusCenterPickerMap();
+    else if (selector) formElement.value?.querySelector<HTMLElement>(selector)?.focus();
     return;
   }
   // A prior GPS/tap location is not the draft under a moved center pin.
   if (pickerMode.value === "center" && !centerConfirmed.value) {
     centerPickerError.value = "ابتدا محل زیر پین را تأیید کنید یا به حالت لمس نقشه برگردید.";
-    formElement.value?.querySelector<HTMLElement>("#sos-center-confirm")?.focus();
+    if (centerPreview.value) formElement.value?.querySelector<HTMLElement>("#sos-center-confirm")?.focus();
+    else focusCenterPickerMap();
     return;
   }
   void sos.submit();
@@ -477,6 +480,13 @@ const pickerMode = ref<MapPickMode>("direct");
 const centerPreview = ref<PickedMapPoint | null>(null);
 const centerConfirmed = ref(false);
 const centerPickerError = ref<string | null>(null);
+function focusCenterPickerMap(): void {
+  const canvas = mapInstance.value?.getCanvas();
+  if (canvas) {
+    canvas.scrollIntoView({ block: "center" });
+    canvas.focus({ preventScroll: true });
+  } else formElement.value?.querySelector<HTMLElement>("#sos-pick-center")?.focus();
+}
 let markerConstructor: typeof Marker | null = null;
 let detachPickerEvents: (() => void) | null = null;
 
@@ -778,25 +788,11 @@ onBeforeUnmount(() => {
   line-height: var(--bb-rescue-leading-caption);
 }
 
-.sos-sheet__pick-modes { display: flex; gap: .5rem; flex-wrap: wrap; margin: .4rem 0; }
-.sos-sheet__pick-modes button, .sos-sheet__center-actions button {
-  min-height: 44px; padding: .4rem .85rem; border: 1px solid var(--bb-rescue-sosMapEdge);
-  border-radius: 12px; background: rgb(var(--v-theme-surface)); color: rgb(var(--v-theme-on-surface));
-  font: inherit; font-weight: 700; cursor: pointer;
-}
-.sos-sheet__pick-modes button[aria-pressed="true"], .sos-sheet__center-actions #sos-center-confirm:not(:disabled) {
-  border-color: rgb(var(--v-theme-primary)); background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary));
-}
-.sos-sheet__pick-modes button:focus-visible, .sos-sheet__center-actions button:focus-visible {
-  outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px;
-}
-.sos-sheet__pick-modes button:disabled, .sos-sheet__center-actions button:disabled { opacity: .55; cursor: not-allowed; }
-.sos-sheet__center-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
-.sos-sheet__center-actions p { margin: 0; font-size: .875rem; line-height: 1.5; }
-.sos-sheet__center-actions p[role="alert"] { color: rgb(var(--v-theme-error)); width: 100%; }
+.sos-sheet__picker { margin-top: .65rem; }
 .sos-sheet__map-wrap {
   position: relative;
-  height: 15.5rem;
+  margin-top: .65rem;
+  height: clamp(16rem, 38dvh, 20rem);
   border-radius: var(--bb-radius-nested, 16px);
   overflow: hidden;
   border: 1px solid var(--bb-rescue-sosMapEdge);

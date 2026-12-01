@@ -33,7 +33,7 @@ describe("rescue flow type scale", () => {
     expect(sources[0]).toContain("font-size: var(--bb-rescue-font-requesterHero)");
     expect(sources[1]).toContain("font-size: var(--bb-rescue-font-rescuerHero)");
     expect(sources[2]).toContain("min-width: 44px;");
-    expect(sources[2]).toContain("height: 15.5rem;");
+    expect(sources[2]).toContain("height: clamp(16rem, 38dvh, 20rem);");
     expect(sources[4]).toContain("width: 48px; height: 48px;");
   });
 });

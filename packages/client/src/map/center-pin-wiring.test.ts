@@ -6,6 +6,7 @@ const sos = readFileSync(new URL("../components/sos/SosRequestSheet.vue", import
 const mission = readFileSync(new URL("../views/_user/UserMissionView.vue", import.meta.url), "utf8");
 const trips = readFileSync(new URL("../views/_user/UserMapView.vue", import.meta.url), "utf8");
 const pin = readFileSync(new URL("../components/map/MapCenterPin.vue", import.meta.url), "utf8");
+const controls = readFileSync(new URL("../components/map/MapPointPickerControls.vue", import.meta.url), "utf8");
 
 describe("two explicit, switchable map point selection modes", () => {
   it("pins a non-interactive marker tip to the actual viewport center in every flow", () => {
@@ -19,7 +20,8 @@ describe("two explicit, switchable map point selection modes", () => {
 
   it("requires deliberate confirmation for SOS; direct taps, dragging and coordinate fields still work", () => {
     expect(sos).toContain("setPickerMode('direct')");
-    expect(sos).toContain("setPickerMode('center')");
+    expect(sos).toContain('@mode="setPickerMode"');
+    expect(sos).toContain("pickerMode === 'center' && !centerConfirmed");
     expect(sos).toContain('pickerMode.value === "direct" && !sos.submitting.value');
     expect(sos).toContain('marker.on("dragend", () => {');
     expect(sos).toContain('const point = centerPinPoint(mapInstance.value);');
@@ -41,8 +43,8 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(mission).toContain('if (!navigation.active.value && !pickingWaypoint.value) frameMissionRoute();');
     expect(mission).toContain('map.off("moveend", onPickMoveEnd);');
     expect(mission).toContain('id="mission-confirm-waypoint"');
-    expect(mission).toContain('.mission-desk__map-hint.mission-desk__map-hint--center {');
-    expect(mission).toContain('width: min(10rem, calc(50% - 2.25rem));');
+    expect(mission).toContain('@mode="setWaypointPickMode"');
+    expect(mission).toContain('max-height: max(7rem, calc(50dvh - 10.5rem');
     expect(mission).toContain('routeMap?.getCanvas().focus({ preventScroll: true })');
     expect(mission).toContain('waypointCenterPreview.value = null;');
   });
@@ -56,13 +58,28 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(trips).toContain('auth.user.role === "user" && !missionShare.verified');
     expect(trips).toContain('tripCenterPreview.value = centerPinPoint(map.value);');
     expect(trips).toContain('id="map-trip-picker-cancel"');
-    expect(trips).toContain('max-width: min(26rem, calc(50% - 2.25rem));');
+    expect(trips).toContain('@mode="setTripPickMode"');
+    expect(trips).toContain('bottom: calc(6rem + env(safe-area-inset-bottom, 0px));');
     expect(trips).toContain('map?.getCanvas().focus({ preventScroll: true })');
     expect(trips).toContain('tripPickerOpen.value = false;\n  tripCenterPreview.value = null;');
   });
 
-  it("compiles the three templates and pin CSS", () => {
-    for (const [name, source] of [["SosRequestSheet", sos], ["UserMissionView", mission], ["UserMapView", trips], ["MapCenterPin", pin]]) {
+  it("shares an accessible two-method chooser and separates moving from confirming", () => {
+    for (const source of [sos, mission, trips]) expect(source).toContain("<MapPointPickerControls");
+    expect(sos.indexOf('<MapPointPickerControls')).toBeLessThan(sos.indexOf('<MapCanvas'));
+    expect(sos).toContain('<template #map>'); // SOS shows the method before the map, then confirmation after it.
+    expect(controls.indexOf('<slot name="map" />')).toBeLessThan(controls.indexOf('class="point-picker__center"'));
+    expect(controls).toContain(":aria-pressed=\"mode === 'direct'\"");
+    expect(controls).toContain(":aria-pressed=\"mode === 'center'\"");
+    expect(controls).toContain(':disabled="!preview || disabled"');
+    expect(controls).toContain("$emit('confirm')");
+    expect(controls).toContain("$emit('focus-map')");
+    expect(controls).toContain('dir="ltr" class="point-picker__coordinates"');
+    expect(controls).toContain('role="alert"');
+  });
+
+  it("compiles the three templates and shared picker CSS", () => {
+    for (const [name, source] of [["SosRequestSheet", sos], ["UserMissionView", mission], ["UserMapView", trips], ["MapCenterPin", pin], ["MapPointPickerControls", controls]]) {
       const { template, styles } = parse(source, { filename: `${name}.vue` }).descriptor;
       expect(compileTemplate({ filename: `${name}.vue`, id: name, source: template!.content }).errors).toEqual([]);
       for (const style of styles) expect(compileStyle({ filename: `${name}.vue`, id: name, source: style.content, scoped: true }).errors).toEqual([]);

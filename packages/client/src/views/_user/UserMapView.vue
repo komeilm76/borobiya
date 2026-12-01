@@ -20,26 +20,16 @@
     />
     <MapCenterPin v-if="tripPickerOpen && tripPickMode === 'center' && mode === 'trips'" />
     <div v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && !journey.point.value"
-      class="user-map-view__point-picker" role="group" aria-label="انتخاب مقصد سفر روی نقشه">
+      :class="{ 'user-map-view__point-picker--open': tripPickerOpen }" class="user-map-view__point-picker" role="group" aria-label="انتخاب مقصد سفر روی نقشه">
       <button v-show="!tripPickerOpen" id="map-trip-picker-open" type="button"
         :disabled="!map || !auth.user || (auth.user.role === 'user' && !missionShare.verified)"
         @click="openTripPicker">انتخاب دقیق مقصد</button>
-      <template v-if="tripPickerOpen">
-        <p>روش انتخاب مقصد</p>
-        <div class="user-map-view__point-modes" role="group" aria-label="روش انتخاب مقصد">
-          <button type="button" :aria-pressed="tripPickMode === 'direct'" @click="setTripPickMode('direct')">لمس طولانی نقشه</button>
-          <button type="button" :aria-pressed="tripPickMode === 'center'" @click="setTripPickMode('center')">پین وسط نقشه</button>
-        </div>
-        <p role="status">{{ tripPickMode === 'center'
-          ? tripCenterPreview ? `زیر پین: ${tripCenterPreview.lat.toFixed(6)}, ${tripCenterPreview.lon.toFixed(6)}` : 'در انتظار توقف نقشه'
-          : 'برای انتخاب مقصد، نقطهٔ دلخواه را روی نقشه نگه دارید.' }}</p>
-        <button v-if="tripPickMode === 'center'" type="button" :disabled="!map"
-          @click="map?.getCanvas().focus({ preventScroll: true })">حرکت نقشه با صفحه‌کلید</button>
-        <button v-if="tripPickMode === 'center'" id="map-trip-picker-confirm" type="button"
-          :disabled="!tripCenterPreview" @click="confirmTripCenter">تأیید مقصد زیر پین</button>
-        <p v-if="tripPickError" role="alert">{{ tripPickError }}</p>
-        <button id="map-trip-picker-cancel" type="button" @click="cancelTripPicker">لغو انتخاب</button>
-      </template>
+      <MapPointPickerControls v-if="tripPickerOpen" overlay place="مقصد سفر"
+        :mode="tripPickMode" :preview="tripCenterPreview" :error="tripPickError"
+        direct-label="لمس طولانی" direct-hint="برای تعیین مقصد، نقطهٔ دلخواه را روی نقشه نگه دارید."
+        confirm-id="map-trip-picker-confirm" cancel-id="map-trip-picker-cancel" :can-focus-map="!!map"
+        @mode="setTripPickMode" @confirm="confirmTripCenter" @cancel="cancelTripPicker"
+        @focus-map="map?.getCanvas().focus({ preventScroll: true })" />
     </div>
     <nav class="user-map-view__modes" aria-label="بخش‌های نقشه" dir="rtl">
       <button v-for="item in workspaceModes" :key="item.id" :id="`map-mode-${item.id}`" type="button"
@@ -334,6 +324,7 @@ import { VDialog } from "vuetify/components";
 import type { Map as MapLibreMap, MapMovementEvent, Marker } from "maplibre-gl";
 import MapCanvas from "@/components/map/MapCanvas.vue";
 import MapCenterPin from "@/components/map/MapCenterPin.vue";
+import MapPointPickerControls from "@/components/map/MapPointPickerControls.vue";
 import { centerPinPoint, type MapPickMode, type PickedMapPoint } from "@/map/center-pin";
 import UserMissionView from "./UserMissionView.vue";
 import { mapModeAvailability, type MapMode } from "@/map/map-mode-policy";
@@ -2382,29 +2373,18 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 }
 
 .user-map-view__point-picker {
-  position: absolute; z-index: 9; top: calc(4.5rem + env(safe-area-inset-top, 0px)); right: .75rem;
-  display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; direction: rtl;
-  /* Keep the actual center pin unobscured even on narrow tablets. */
-  width: fit-content; max-width: min(26rem, calc(50% - 2.25rem)); padding: .4rem;
-  border: 1px solid var(--bb-color-outline); border-radius: 1rem;
-  background: rgb(var(--v-theme-surface)); color: rgb(var(--v-theme-on-surface));
-  box-shadow: var(--bb-shadow-overlay);
+  position: absolute; z-index: 9; top: calc(4.5rem + env(safe-area-inset-top, 0px));
+  left: calc(.75rem + env(safe-area-inset-left, 0px)); direction: rtl;
 }
-.user-map-view__point-picker p { flex: 1 1 100%; margin: 0; font-size: .875rem; line-height: 1.5; }
-.user-map-view__point-picker [role="alert"] { color: rgb(var(--v-theme-error)); }
-.user-map-view__point-modes { display: flex; flex-wrap: wrap; gap: .35rem; width: 100%; }
-.user-map-view__point-picker button {
-  min-height: 44px; padding: .4rem .7rem; border: 1px solid var(--bb-color-outline);
-  border-radius: .7rem; background: var(--bb-color-inset); color: rgb(var(--v-theme-on-surface));
-  font: inherit; font-weight: 700; cursor: pointer;
+.user-map-view__point-picker--open { width: min(19rem, calc(50% - 1.5rem)); max-height: min(55dvh, 25rem); }
+.user-map-view__point-picker > #map-trip-picker-open {
+  min-height: 44px; padding: .5rem .9rem; border: 1px solid var(--bb-color-outline);
+  border-radius: 12px; background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary));
+  box-shadow: var(--bb-shadow-overlay); font: 700 .875rem/1.4 var(--bb-font-family, "Vazirmatn", sans-serif); cursor: pointer;
 }
-.user-map-view__point-picker button[aria-pressed="true"],
-.user-map-view__point-picker #map-trip-picker-confirm,
-.user-map-view__point-picker #map-trip-picker-open {
-  background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary));
-}
-.user-map-view__point-picker button:disabled { opacity: .55; cursor: not-allowed; }
-.user-map-view__point-picker button:focus-visible { outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
+.user-map-view__point-picker > #map-trip-picker-open:disabled { opacity: .55; cursor: not-allowed; }
+.user-map-view__point-picker > #map-trip-picker-open:focus-visible { outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
+.user-map-view__point-picker .point-picker { max-height: inherit; }
 .user-map-view__modes {
   position: absolute; z-index: 10; top: calc(.75rem + env(safe-area-inset-top, 0px));
   left: 50%; transform: translateX(-50%); display: flex; gap: .2rem;
@@ -2977,7 +2957,11 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 /* Phone map: edge-to-edge behind a single top-left menu launcher, not a bar or
  * stacked cards. Fullscreen tools keep their own scrolling content and close actions. */
 @media (max-width: 599px) {
-  .user-map-view__point-picker { left: .75rem; right: auto; max-height: min(38dvh, 15rem); overflow-y: auto; }
+  .user-map-view__point-picker--open {
+    top: auto; left: .75rem; right: .75rem;
+    bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+    width: auto; max-height: max(8rem, calc(50dvh - 7rem - env(safe-area-inset-bottom, 0px)));
+  }
   /* Leave the journey label a full row even on narrow phones; the controls wrap separately. */
   .user-map-view__reroute-status { top: calc(12.5rem + env(safe-area-inset-top, 0px)); }
   /* Guidance is a bottom dock on phones, not a floating card with a strip of
@@ -3401,5 +3385,15 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   }
   :global(.user-map-view [data-bb-point-edge] :is(.bb-map-point__caption, .user-map-view__selected-place-label:not([hidden]))::before) { background: CanvasText; }
   :global(.user-map-view [data-bb-point-edge] :is(.bb-map-point__caption, .user-map-view__selected-place-label:not([hidden]))::after) { background: Canvas; }
+}
+/* On a short landscape screen, a bottom dock would cover the stationary pin.
+   Keep the controls scrollable on the left half instead. */
+@media (max-width: 599px) and (max-height: 450px) {
+  .user-map-view__point-picker--open {
+    top: calc(4rem + env(safe-area-inset-top, 0px)); bottom: auto;
+    left: calc(.5rem + env(safe-area-inset-left, 0px)); right: auto;
+    width: min(18rem, calc(50% - 1rem));
+    max-height: calc(100dvh - 5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
 }
 </style>
