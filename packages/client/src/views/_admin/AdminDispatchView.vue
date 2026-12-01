@@ -590,7 +590,7 @@
           <div class="admin-dispatch__sender-group" role="group" aria-label="ارسال‌کنندهٔ درخواست">
             <button id="dispatch-action-19" type="button" class="admin-dispatch__sender"
               aria-label="مشاهدهٔ پروفایل ارسال‌کننده" aria-haspopup="dialog" title="مشاهدهٔ پروفایل ارسال‌کننده"
-              @click="collapseSheetForIncident(); profileUserId = null; senderProfileOpen = true">
+              @click="collapseSheetForIncident(); mapProfileReturn = null; profileUserId = null; senderProfileOpen = true">
               <span class="admin-dispatch__sender-avatar" aria-hidden="true">
                 <v-icon icon="mdi-account-circle-outline" size="26" />
               </span>
@@ -769,7 +769,7 @@
       </v-card>
     </v-dialog>
     <AdminUserProfileDialog v-model="senderProfileOpen" :user-id="profileUserId ?? adminSos.selectedRequest?.requesterId ?? null"
-      title="پروفایل ارسال‌کننده" />
+      title="پروفایل ارسال‌کننده" @closed="restoreMapSearchProfileFocus" />
   </main>
 </template>
 
@@ -873,6 +873,9 @@ const dispatchFilters = [
 const auth = useAuthStore(pinia);
 const senderProfileOpen = ref(false);
 const profileUserId = ref<string | null>(null);
+// A map-search account has no confirmed coordinates: its profile is the
+// destination. Keep its result available for focus when the dialog closes.
+const mapProfileReturn = ref<{ userId: string; selectedId: string | null; query: string; session: string | null } | null>(null);
 const requesterName = ref<string | null>(null);
 const requesterLoading = ref(false);
 const requesterFailed = ref(false);
@@ -933,6 +936,7 @@ const photoOpenError = ref<string | null>(null);
 let photoOpenGeneration = 0;
 watch(() => adminSos.selectedRequest?.id, () => {
   senderProfileOpen.value = false;
+  mapProfileReturn.value = null;
   profileUserId.value = null;
   photoDialogOpen.value = false;
   photoOpenError.value = null;
@@ -1124,10 +1128,28 @@ function focusSearchUser(user: UserProfile): void {
   else {
     // A user account is not a map coordinate. Only incident and verified
     // responder positions can be mapped; otherwise open the exact profile.
+    mapProfileReturn.value = compactDispatch.value
+      ? { userId: user.id, selectedId: adminSos.selectedId, query: mapSearch.value, session: adminSession.value }
+      : null;
     profileUserId.value = user.id;
     senderProfileOpen.value = true;
-    mapSearch.value = "";
   }
+}
+function restoreMapSearchProfileFocus(): void {
+  const origin = mapProfileReturn.value;
+  mapProfileReturn.value = null;
+  if (!origin || !compactDispatch.value || adminSos.selectedId !== origin.selectedId ||
+    mapSearch.value !== origin.query || hideDispatchSearch.value || adminSession.value !== origin.session) return;
+  void nextTick(() => {
+    if (senderProfileOpen.value || !compactDispatch.value || adminSos.selectedId !== origin.selectedId ||
+      mapSearch.value !== origin.query || hideDispatchSearch.value || adminSession.value !== origin.session) return;
+    // If the operator has already moved elsewhere, do not take focus back.
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== document.body && active.isConnected &&
+      !active.closest('.admin-profile')) return;
+    (document.getElementById(`dispatch-search-account-${origin.userId}`) ??
+      document.getElementById("dispatch-search-input"))?.focus({ preventScroll: true });
+  });
 }
 function searchUsernameOnMap(): void {
   responderSearchInput.value = searchQuery.value.replace(/^@/, "");

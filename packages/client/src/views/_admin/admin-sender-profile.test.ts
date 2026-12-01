@@ -16,7 +16,7 @@ describe("admin sender identity and profile access", () => {
     const card = incident.slice(incident.indexOf('<button id="dispatch-action-19"'), incident.indexOf('</button>', incident.indexOf('<button id="dispatch-action-19"')));
     expect(card).toContain('type="button" class="admin-dispatch__sender"');
     expect(card).toContain('aria-label="مشاهدهٔ پروفایل ارسال‌کننده" aria-haspopup="dialog"');
-    expect(card).toContain('@click="collapseSheetForIncident(); profileUserId = null; senderProfileOpen = true"');
+    expect(card).toContain('@click="collapseSheetForIncident(); mapProfileReturn = null; profileUserId = null; senderProfileOpen = true"');
     expect(card).toContain('class="admin-dispatch__sender-avatar" aria-hidden="true"');
     expect(card).toContain('class="admin-dispatch__sender-name"');
     expect(card.match(/<button/g)).toHaveLength(1); // No nested retry action inside the profile trigger.
@@ -24,7 +24,7 @@ describe("admin sender identity and profile access", () => {
     expect(card).not.toContain('>پروفایل<');
     expect(incident).not.toContain('class="admin-dispatch__sender-action"');
     expect(dispatch).toContain(':user-id="profileUserId ?? adminSos.selectedRequest?.requesterId ?? null"');
-    expect(dispatch).toMatch(/watch\(\(\) => adminSos\.selectedRequest\?\.id, \(\) => \{\s*senderProfileOpen\.value = false;\s*profileUserId\.value = null;\s*photoDialogOpen\.value = false;[\s\S]*?\}, \{ flush: "sync" \}\);/);
+    expect(dispatch).toMatch(/watch\(\(\) => adminSos\.selectedRequest\?\.id, \(\) => \{\s*senderProfileOpen\.value = false;\s*mapProfileReturn\.value = null;\s*profileUserId\.value = null;\s*photoDialogOpen\.value = false;[\s\S]*?\}, \{ flush: "sync" \}\);/);
     expect(dispatch).toContain('title="پروفایل ارسال‌کننده"');
     expect(dispatch).toContain('@click="requestDispatch"');
     expect(dispatch).toContain('class="admin-dispatch__map-and-actions"');

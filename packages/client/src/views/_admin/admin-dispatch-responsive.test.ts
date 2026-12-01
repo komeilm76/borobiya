@@ -92,6 +92,21 @@ describe("fullscreen dispatch workspace (source-pinned; no Vue mount)", () => {
     expect(handoff).toContain('document.getElementById(targetId)?.focus({ preventScroll: true });');
   });
 
+  it("returns mobile focus to the account search result after its profile closes", () => {
+    const profileBranch = source.slice(source.indexOf('function focusSearchUser(user: UserProfile): void {'),
+      source.indexOf('function searchUsernameOnMap(): void {'));
+    expect(profileBranch).toContain('mapProfileReturn.value = compactDispatch.value');
+    expect(profileBranch).toContain('profileUserId.value = user.id;');
+    expect(profileBranch).not.toContain('mapSearch.value = "";'); // Preserve the result during the dialog.
+    expect(template).toContain('@closed="restoreMapSearchProfileFocus"');
+    expect(source).toContain('function restoreMapSearchProfileFocus(): void {');
+    expect(source).toContain('if (!origin || !compactDispatch.value || adminSos.selectedId !== origin.selectedId ||');
+    expect(source).toContain('mapSearch.value !== origin.query || hideDispatchSearch.value || adminSession.value !== origin.session) return;');
+    expect(source).toContain('document.getElementById(`dispatch-search-account-${origin.userId}`)');
+    expect(template).toContain('mapProfileReturn = null; profileUserId = null; senderProfileOpen = true');
+    expect(source).toContain('if (active instanceof HTMLElement && active !== document.body && active.isConnected &&');
+  });
+
   it("assigns CSS IDs to every dispatch button, card and input widget", () => {
     type Node = { type: number; tag?: string; props?: { type: number; name?: string;
       arg?: { content?: string }; value?: { content?: string } }[]; children?: Node[] };
