@@ -83,6 +83,7 @@
               <v-text-field class="auth-password-field"
                 v-model="newPassword"
                 label="گذرواژهٔ تازه"
+                name="new-password"
                 autocomplete="new-password"
                 :type="showPassword ? 'text' : 'password'"
                 prepend-inner-icon="mdi-lock-outline"
@@ -91,22 +92,25 @@
                 density="comfortable"
                 hint="حداقل ۸ نویسه، شامل دست‌کم یک حرف و یک عدد"
                 persistent-hint
+                :error-messages="passwordError"
                 :disabled="submitting"
               />
               <v-text-field class="auth-password-field"
                 v-model="confirmPassword"
                 label="تکرار گذرواژهٔ تازه"
+                name="confirm-new-password"
                 autocomplete="new-password"
                 :type="showPassword ? 'text' : 'password'"
                 prepend-inner-icon="mdi-lock-check-outline"
                 variant="outlined"
                 rounded="lg"
                 density="comfortable"
+                :error-messages="confirmationError"
                 :disabled="submitting"
               />
               <v-checkbox v-model="showPassword" class="auth-show-password" label="نمایش گذرواژه‌ها" color="primary" density="compact" hide-details />
               <div class="auth-button-row">
-                <v-btn class="auth-back" variant="tonal" size="large" rounded="lg" :disabled="submitting" @click="restartRecovery">شروع دوباره</v-btn>
+                <v-btn id="recovery-restart" class="auth-back" variant="tonal" size="large" rounded="lg" :disabled="submitting" @click="restartRecovery">شروع دوباره</v-btn>
                 <v-btn class="auth-submit auth-submit-inline" color="primary" type="submit" size="large" rounded="lg" :loading="submitting">
                   تغییر گذرواژه <v-icon class="ms-2" icon="mdi-arrow-left" />
                 </v-btn>
@@ -139,18 +143,18 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { z } from "zod";
 import {
   forgotPasswordRequestSchema,
   forgotPasswordQuestionsResponseSchema,
-  forgotPasswordResetSchema,
   forgotPasswordVerifySchema,
   resetPasswordResponseSchema
 } from "@shared/index";
 import { authApiRoutes, requestJson } from "../../api/http";
 import { friendlyErrorMessage } from "../../api/error-message";
+import { recoveryResetErrors } from "./recovery-reset-validation";
 
 interface ChallengeQuestion {
   id: string;
@@ -169,9 +173,13 @@ const confirmPassword = ref("");
 const showPassword = ref(false);
 const submitting = ref(false);
 const formError = ref("");
+const passwordError = ref("");
+const confirmationError = ref("");
 watch([username, challengeQuestions, newPassword, confirmPassword, step], () => {
   if (!submitting.value) formError.value = "";
 }, { deep: true });
+watch(newPassword, () => { passwordError.value = ""; confirmationError.value = ""; });
+watch(confirmPassword, () => { confirmationError.value = ""; });
 const stepLabels = ["حساب", "پرسش‌ها", "گذرواژه"];
 const currentTitle = computed(() => step.value === 1 ? "حساب‌تان را پیدا کنید" : step.value === 2 ? "پاسخ پرسش‌ها" : "گذرواژهٔ تازه");
 
@@ -186,6 +194,8 @@ function restartRecovery(): void {
   newPassword.value = "";
   confirmPassword.value = "";
   formError.value = "";
+  passwordError.value = "";
+  confirmationError.value = "";
 }
 
 async function requestQuestions(): Promise<void> {
@@ -246,14 +256,22 @@ async function verifyAnswers(): Promise<void> {
 async function resetPassword(): Promise<void> {
   if (submitting.value) return;
   formError.value = "";
-  const parsed = forgotPasswordResetSchema.safeParse({
+  passwordError.value = "";
+  confirmationError.value = "";
+  const checked = recoveryResetErrors({
     resetToken: resetToken.value,
     newPassword: newPassword.value,
     confirmPassword: confirmPassword.value
   });
-  if (!parsed.success) {
-    const mismatch = parsed.error.issues.some(({ path }) => path[0] === "confirmPassword");
-    formError.value = mismatch ? "گذرواژه و تکرار آن یکسان نیستند." : "گذرواژهٔ تازه را بررسی کنید.";
+  if (!checked.data) {
+    formError.value = checked.form;
+    passwordError.value = checked.password;
+    confirmationError.value = checked.confirmation;
+    await nextTick();
+    document.querySelector<HTMLElement>(
+      checked.form ? '#recovery-restart' : passwordError.value ? 'input[name="new-password"]' :
+        'input[name="confirm-new-password"]'
+    )?.focus();
     return;
   }
 
@@ -261,11 +279,13 @@ async function resetPassword(): Promise<void> {
   try {
     const response = await requestJson<unknown>(authApiRoutes.forgotPasswordReset.url, {
       method: "POST",
-      body: parsed.data
+      body: checked.data
     });
     resetPasswordResponseSchema.parse(response);
     step.value = 4;
     resetToken.value = "";
+    newPassword.value = "";
+    confirmPassword.value = "";
   } catch (error) {
     formError.value = friendlyErrorMessage(error, "تغییر گذرواژه انجام نشد. دوباره تلاش کنید.");
   } finally {

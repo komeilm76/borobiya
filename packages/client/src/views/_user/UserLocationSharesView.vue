@@ -19,6 +19,9 @@
       </div>
     </header>
 
+    <v-alert v-if="shareSuccess && !shareOpen" id="shares-create-success" type="success" variant="tonal"
+      rounded="lg" role="status" aria-live="polite" tabindex="-1" closable
+      @click:close="shareSuccess = null">{{ shareSuccess }}</v-alert>
     <ShareLists ref="shareLists" :device-settings="deviceSettings" @create="shareOpen = true" @changed="onSharesChanged" />
 
     <ShareDialog v-model="shareOpen" @shared="onShared" />
@@ -26,9 +29,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useDeviceSettings } from "@/composables/use-device-settings";
 import { useAuthStore } from "@/stores/auth";
+import { shareCreatedMessage } from "@/sharing/share-feedback";
+import { shareSessionKey } from "@/sharing/share-submission-fence";
+import type { ShareCreatedResult } from "@/sharing/share-form";
 import ShareDialog from "@/components/sharing/ShareDialog.vue";
 import ShareLists from "@/components/sharing/ShareLists.vue";
 import { useBroadcastStore } from "@/stores/broadcast";
@@ -42,13 +48,23 @@ const deviceSettings = useDeviceSettings({
 onMounted(() => { void deviceSettings.refresh(); });
 const broadcast = useBroadcastStore();
 const shareOpen = ref(false);
+const shareSuccess = ref<string | null>(null);
 const shareLists = ref<{ refresh: () => Promise<void> } | null>(null);
 
-function onShared(): void {
+function onShared(result: ShareCreatedResult): void {
+  if (!shareOpen.value) return;
+  // A second tap on the still-filled form can extend a timed grant. Close after
+  // the confirmed write and show its outcome outside the modal instead.
+  shareSuccess.value = shareCreatedMessage(result);
+  shareOpen.value = false;
+  void nextTick(() => document.getElementById("shares-create-success")?.focus({ preventScroll: true }));
   void shareLists.value?.refresh();
   void deviceSettings.refresh();
   void broadcast.refreshPriority();
 }
+
+watch(shareOpen, (open) => { if (open) shareSuccess.value = null; });
+watch(() => shareSessionKey(auth.user?.id ?? null, auth.accessToken), () => { shareSuccess.value = null; }, { flush: "sync" });
 
 function onSharesChanged(): void {
   void deviceSettings.refresh();
