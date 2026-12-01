@@ -21,7 +21,7 @@
       @coverage-changed="onMapCoverageChanged"
     />
     <MapCenterPin v-if="mode === 'trips' && (tripPickerOpen && tripPickMode === 'center' || originPickerOpen && originPickMode === 'center')"
-      :marker-class="workspaceMarker" />
+      :marker-class="workspaceMarker" :moving="mapMoving" />
     <div v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && !journey.point.value"
       :class="{ 'user-map-view__point-picker--open': tripPickerOpen }" class="user-map-view__point-picker" role="group" aria-label="انتخاب مقصد سفر روی نقشه">
       <button v-show="!tripPickerOpen" id="map-trip-picker-open" type="button"
@@ -771,6 +771,7 @@ const playback = useHistoryPlayback({
   refreshSession: () => auth.refreshSession()
 });
 const map = shallowRef<MapLibreMap | null>(null);
+const mapMoving = ref(false);
 const workspaceMarker = shallowRef<typeof Marker | null>(null);
 const missionWorkspace = ref<InstanceType<typeof UserMissionView> | null>(null);
 const pendingMissionStop = shallowRef<GeocodeResult | null>(null);
@@ -2289,6 +2290,7 @@ watch(() => journey.navigating.value, (active) => {
 });
 
 function markUserCameraMove(event: MapMovementEvent): void {
+  mapMoving.value = true;
   if (tripPickerOpen.value && tripPickMode.value === "center") tripCenterPreview.value = null;
   if (originPickerOpen.value && originPickMode.value === "center") originCenterPreview.value = null;
   // MapLibre forwards originalEvent from drag/wheel/keyboard gestures and its zoom controls,
@@ -2310,6 +2312,7 @@ function onMapMoving(event: MapMovementEvent): void {
 function onMapMoveEnd(event: MapMovementEvent): void {
   if (map.value) positionVisiblePointLabelsAfterMapMove(map.value);
   markUserCameraMove(event); // Also cover gestures whose start preceded this listener.
+  mapMoving.value = false;
   if (tripPickerOpen.value && tripPickMode.value === "center") tripCenterPreview.value = centerPinPoint(map.value);
   if (originPickerOpen.value && originPickMode.value === "center") originCenterPreview.value = centerPinPoint(map.value);
   // Screen-space collisions change with zoom, pan, fitBounds and flyTo, even
@@ -2368,6 +2371,7 @@ function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
   }
   markerConstructor = MarkerClass;
   map.value = instance;
+  mapMoving.value = instance.isMoving();
   tripCenterPreview.value = tripPickerOpen.value && tripPickMode.value === "center" ? centerPinPoint(instance) : null;
   originCenterPreview.value = originPickerOpen.value && originPickMode.value === "center" ? centerPinPoint(instance) : null;
   workspaceMarker.value = MarkerClass;

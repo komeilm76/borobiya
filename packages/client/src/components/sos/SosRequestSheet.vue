@@ -285,7 +285,7 @@
                   />
                   <MapCenterPin v-if="pickerMode === 'center' || (pickerMode === 'direct' && !!directPinPixel)"
                     :marker-class="mapInstance ? markerConstructor : null"
-                    :position="pickerMode === 'direct' ? directPinPixel : null" />
+                    :position="pickerMode === 'direct' ? directPinPixel : null" :moving="pickerMapMoving" />
                 </div>
               </template>
             </MapPointPickerControls>
@@ -481,6 +481,7 @@ const cameraInput = ref<HTMLInputElement | null>(null);
 const galleryInput = ref<HTMLInputElement | null>(null);
 
 const mapInstance = shallowRef<MapLibreMap | null>(null);
+const pickerMapMoving = ref(false);
 const pickerMapWrap = ref<HTMLElement | null>(null);
 const pinMarker = shallowRef<Marker | null>(null);
 const directPinPixel = ref<{ x: number; y: number } | null>(null);
@@ -580,16 +581,21 @@ function onPickerMapReady(map: MapLibreMap, MarkerClass: typeof Marker): void {
   detachPickerEvents?.();
   markerConstructor = MarkerClass;
   mapInstance.value = map;
+  pickerMapMoving.value = map.isMoving();
   const onClick = (event: MapMouseEvent) => {
     if (pickerMode.value === "direct" && !sos.submitting.value)
       sos.setManualLocation(event.lngLat.lat, event.lngLat.lng);
   };
   const onMoveStart = () => {
+    if (mapInstance.value !== map) return;
+    pickerMapMoving.value = true;
     if (pickerMode.value !== "center") return;
     centerConfirmed.value = false;
     centerPreview.value = null;
   };
   const onMoveEnd = () => {
+    if (mapInstance.value !== map) return;
+    pickerMapMoving.value = false;
     if (pickerMode.value === "center") centerPreview.value = centerPinPoint(map);
     else queueDirectPinPixel();
   };
@@ -672,6 +678,7 @@ watch(
     centerPickerError.value = null;
     pinMarker.value?.remove();
     pinMarker.value = null;
+    pickerMapMoving.value = false;
     mapInstance.value = null;
     markerConstructor = null;
     if (shouldResetSosOnClose({
@@ -690,6 +697,7 @@ onBeforeUnmount(() => {
   detachPickerEvents?.();
   pinMarker.value?.remove();
   pinMarker.value = null;
+  pickerMapMoving.value = false;
   mapInstance.value = null;
   markerConstructor = null;
 });

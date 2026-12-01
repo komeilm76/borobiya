@@ -1,13 +1,14 @@
 <template>
   <!-- The graphic is an actual clone of MapLibre's draggable default marker.
        Its native 14px offset places the geographic tip at the camera center. -->
-  <div class="map-center-pin" :style="{
+  <div class="map-center-pin" :class="{ 'map-center-pin--moving': moving && !position }" :style="{
     color: MAP_SELECTION_PIN_COLOR,
     '--map-pin-x': position ? `${position.x}px` : '50%',
     '--map-pin-y': position ? `${position.y}px` : '50%'
   }" aria-hidden="true">
     <span class="map-selection-pin__target" />
     <span ref="symbol" class="map-center-pin__symbol" />
+    <span v-if="!position" class="map-center-pin__dot" />
   </div>
 </template>
 
@@ -16,7 +17,8 @@ import { ref, toRefs, watch } from "vue";
 import type { Marker } from "maplibre-gl";
 import { cloneSelectionPinSvg, MAP_SELECTION_PIN_COLOR } from "@/map/selection-pin";
 
-const props = defineProps<{ markerClass: typeof Marker | null; position?: { x: number; y: number } | null }>();
+const props = defineProps<{ markerClass: typeof Marker | null; position?: { x: number; y: number } | null; moving?: boolean }>();
+const { moving } = toRefs(props);
 const { position } = toRefs(props);
 const symbol = ref<HTMLElement | null>(null);
 watch([() => props.markerClass, symbol], ([MarkerClass, host]) => {
@@ -44,11 +46,23 @@ watch([() => props.markerClass, symbol], ([MarkerClass, host]) => {
 .map-center-pin__symbol :deep(svg) { position: relative; z-index: 1; }
 .map-center-pin__symbol { position: absolute; z-index: 1; width: 27px; height: 41px;
   left: var(--map-pin-x, 50%); top: var(--map-pin-y, 50%);
-  transform: translate(-50%, calc(-100% + 6.5px)); }
+  /* MapLibre's native tip is 34.5px below its top. At rest it lands exactly
+     on the target; while panning it hovers 20px above the stationary crosshair. */
+  transform: translate(-50%, calc(-100% + 6.5px));
+  transition: transform 160ms ease-out; }
+.map-center-pin--moving .map-center-pin__symbol { transform: translate(-50%, calc(-100% + 6.5px - 20px)); }
+.map-center-pin__dot { position: absolute; z-index: 2; left: var(--map-pin-x, 50%); top: var(--map-pin-y, 50%);
+  width: 9px; height: 9px; transform: translate(-50%, -50%); border: 2px solid #fff;
+  border-radius: 50%; background: currentColor; box-shadow: 0 0 0 1px currentColor;
+  pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .map-center-pin__symbol { transition: none; }
+}
 :global(.sos-sheet__map-wrap:has(.sos-selection-marker:focus-visible) .map-center-pin .map-selection-pin__target) {
   outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px;
 }
 @media (forced-colors: active) {
   :global(.map-selection-pin__target) { border-color: Canvas; background: Canvas; box-shadow: 0 0 0 2px Highlight; }
+  .map-center-pin__dot { border-color: Canvas; background: Highlight; box-shadow: 0 0 0 1px Canvas; }
 }
 </style>

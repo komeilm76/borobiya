@@ -17,9 +17,33 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(sos).toContain("<MapCenterPin v-if=\"pickerMode === 'center' || (pickerMode === 'direct' && !!directPinPixel)\"");
     expect(sos).toContain(':position="pickerMode === \'direct\' ? directPinPixel : null"');
     expect(sos).toContain('.sos-sheet__map-wrap {\n  position: relative;');
-    expect(mission).toContain("<MapCenterPin v-if=\"pickingWaypoint && waypointPickMode === 'center'\" :marker-class=\"mapReady ? markerConstructor : null\" />");
+    expect(mission).toContain("<MapCenterPin v-if=\"pickingWaypoint && waypointPickMode === 'center'\" :marker-class=\"mapReady ? markerConstructor : null\" :moving=\"waypointMapMoving\" />");
     expect(trips).toContain("tripPickerOpen && tripPickMode === 'center' || originPickerOpen && originPickMode === 'center'");
-    expect(trips).toContain(':marker-class="workspaceMarker" />');
+    expect(trips).toContain(':marker-class="workspaceMarker" :moving="mapMoving" />');
+  });
+
+  it("lifts only the fixed pin during camera motion; the center dot and selected coordinate never move", () => {
+    expect(pin).toContain("'map-center-pin--moving': moving && !position");
+    expect(pin).toContain('<span v-if="!position" class="map-center-pin__dot" />');
+    expect(pin).toContain('transform: translate(-50%, calc(-100% + 6.5px));');
+    expect(pin).toContain('.map-center-pin--moving .map-center-pin__symbol { transform: translate(-50%, calc(-100% + 6.5px - 20px)); }');
+    expect(pin).toContain('transition: transform 160ms ease-out;');
+    expect(pin).toContain('.map-center-pin__dot { position: absolute; z-index: 2; left: var(--map-pin-x, 50%); top: var(--map-pin-y, 50%);');
+    expect(pin).toContain('pointer-events: none;');
+    expect(pin).toContain('@media (prefers-reduced-motion: reduce)');
+    expect(pin).toContain('@media (forced-colors: active)');
+    for (const [source, name] of [[sos, 'pickerMapMoving'], [mission, 'waypointMapMoving'], [trips, 'mapMoving']] as const) {
+      expect(source).toContain(`:moving="${name}"`);
+      expect(source).toContain(`${name}.value = true;`);
+      expect(source).toContain(`${name}.value = false;`);
+    }
+    expect(sos).toContain('pickerMapMoving.value = map.isMoving();');
+    expect(mission).toContain('waypointMapMoving.value = map.isMoving();');
+    expect(trips).toContain('mapMoving.value = instance.isMoving();');
+    expect(trips).toContain('mapMoving.value = false;\n  if (tripPickerOpen.value');
+    // Geometry is independent of preview validity: a moving camera may be outside map bounds.
+    expect(sos).toContain('if (pickerMode.value !== "center") return;\n    centerConfirmed.value = false;');
+    expect(trips).toContain('if (tripPickerOpen.value && tripPickMode.value === "center") tripCenterPreview.value = centerPinPoint(map.value);');
   });
 
   it("keeps SOS's draggable and stationary pointers the same color, shape and halo", () => {

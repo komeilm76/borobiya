@@ -65,7 +65,7 @@
           @close-room="closeTool('team')" @sharing-change="teamSharing = $event"
           @mission-ended="onMissionEnded" @camera-selected="pauseGuidanceFollow">
           <template #map-actions>
-            <MapCenterPin v-if="pickingWaypoint && waypointPickMode === 'center'" :marker-class="mapReady ? markerConstructor : null" />
+            <MapCenterPin v-if="pickingWaypoint && waypointPickMode === 'center'" :marker-class="mapReady ? markerConstructor : null" :moving="waypointMapMoving" />
             <MapPointPickerControls v-if="pickingWaypoint" class="mission-desk__map-hint" overlay
               place="ایستگاه میانی" :mode="waypointPickMode" :preview="waypointCenterPreview" :error="waypointError"
               direct-label="لمس نقشه" direct-hint="برای افزودن ایستگاه، نقطهٔ دلخواه را روی نقشه لمس کنید."
@@ -486,6 +486,7 @@ const missionIntro = computed(() => {
   return "برای پذیرفتن مأموریت تازه، پیشنهادهای دریافتی را بررسی کنید.";
 });
 const mapReady = ref(false);
+const waypointMapMoving = ref(false);
 const followingGps = ref(true);
 const teamSharing = ref(false);
 const activeTool = ref<"status" | "route" | "team" | null>(null);
@@ -938,9 +939,13 @@ function onRouteMapReady(map: MapLibreMap, MarkerClass: typeof Marker): void {
     map.on("click", onRouteMapClick);
     map.on("movestart", onMissionMapMove);
     const onPickMoveStart = () => {
+      if (routeMap !== map) return;
+      waypointMapMoving.value = true;
       if (pickingWaypoint.value && waypointPickMode.value === "center") waypointCenterPreview.value = null;
     };
     const onPickMoveEnd = () => {
+      if (routeMap !== map) return;
+      waypointMapMoving.value = false;
       if (pickingWaypoint.value && waypointPickMode.value === "center") waypointCenterPreview.value = centerPinPoint(map);
     };
     map.on("movestart", onPickMoveStart);
@@ -966,6 +971,7 @@ function onRouteMapReady(map: MapLibreMap, MarkerClass: typeof Marker): void {
   markerConstructor = MarkerClass;
   routeMap = map;
   mapReady.value = true;
+  waypointMapMoving.value = map.isMoving();
   waypointCenterPreview.value = pickingWaypoint.value && waypointPickMode.value === "center" ? centerPinPoint(map) : null;
   syncRouteMap();
 }
@@ -996,6 +1002,7 @@ function releaseRouteMap(): void {
   detachRouteMap?.();
   detachRouteMap = null;
   mapReady.value = false;
+  waypointMapMoving.value = false;
   routeMap = null;
   markerConstructor = null;
 }
