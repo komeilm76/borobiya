@@ -9,7 +9,7 @@
         </p>
         <div class="auth-trust-row">
           <span class="trust-icon"><v-icon icon="mdi-shield-lock-outline" /></span>
-          <span><strong>فقط پاسخ رمزنگاری‌شده نگه‌داری می‌شود</strong><small>پاسخ‌های شما برای هیچ‌کس، حتی مدیران، قابل‌مشاهده نیست.</small></span>
+          <span><strong>پاسخ‌ها به شکل متن ذخیره نمی‌شوند</strong><small>فقط هش یک‌طرفهٔ آن‌ها برای بررسی بازیابی حساب نگه‌داری می‌شود.</small></span>
         </div>
       </aside>
 
@@ -29,7 +29,7 @@
           <v-alert v-if="questionError" class="auth-alert" type="warning" variant="tonal" density="comfortable">
             {{ questionError }}
             <template #append>
-              <v-btn size="small" variant="text" @click="loadCatalog">تلاش دوباره</v-btn>
+              <v-btn size="small" variant="text" :loading="loadingQuestions" :disabled="loadingQuestions" @click="loadCatalog">تلاش دوباره</v-btn>
             </template>
           </v-alert>
           <v-alert v-if="loadingQuestions" class="auth-alert" type="info" variant="tonal" density="comfortable">
@@ -43,8 +43,10 @@
                 <div class="question-fields">
                   <v-select
                     v-model="entry.questionId"
+                    :id="`onboarding-question-${index}`"
                     :items="availableQuestions(index)"
-                    @update:model-value="entry.answer = ''"
+                    @update:model-value="entry.answer = ''; clearAnswerError(index, 'questionId')"
+                    :error-messages="answerErrors[index]?.questionId ?? ''"
                     item-title="text"
                     item-value="id"
                     :label="`پرسش ${faNumber(index + 1)}`"
@@ -56,6 +58,9 @@
                   />
                   <v-text-field
                     v-model="entry.answer"
+                    :id="`onboarding-answer-${index}`"
+                    @update:model-value="clearAnswerError(index, 'answer')"
+                    :error-messages="answerErrors[index]?.answer ?? ''"
                     label="پاسخ شما"
                     autocomplete="off"
                     prepend-inner-icon="mdi-comment-question-outline"
@@ -96,17 +101,13 @@
 <script setup lang="ts">
 import { checkPostLoginAssignment } from "@/router/post-login";
 import { resolvePostLoginDestinationAfterMissionCheck } from "@/router/guards";
-import { onMounted, ref } from "vue";
+import { nextTick, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
-import { completeSecurityQuestionsSchema, type SecurityQuestion } from "@shared/index";
+import type { SecurityQuestion } from "@shared/index";
+import { checkSecurityAnswers, type AnswerDraft, type AnswerField } from "./security-answer-validation";
 import { friendlyErrorMessage } from "../../api/error-message";
 import { getSecurityQuestions } from "../../api/security-questions";
 import { useAuthStore } from "../../stores/auth";
-
-interface AnswerDraft {
-  questionId: string;
-  answer: string;
-}
 
 const router = useRouter();
 const auth = useAuthStore();
@@ -116,6 +117,16 @@ const loadingQuestions = ref(true);
 const submitting = ref(false);
 const formError = ref("");
 const questionError = ref("");
+const answerErrors = ref<{ questionId: string; answer: string }[]>([]);
+let catalogPending = false;
+
+function clearAnswerError(index: number, field: AnswerField): void {
+  formError.value = "";
+  const row = answerErrors.value[index];
+  if (!row) return;
+  row[field] = "";
+  if (field === "questionId") row.answer = ""; // Changing the prompt also clears its answer.
+}
 
 function faNumber(value: number): string {
   return new Intl.NumberFormat("fa-IR").format(value);
@@ -129,6 +140,8 @@ function availableQuestions(index: number): SecurityQuestion[] {
 }
 
 async function loadCatalog(): Promise<void> {
+  if (catalogPending) return;
+  catalogPending = true;
   loadingQuestions.value = true;
   questionError.value = "";
   try {
@@ -138,20 +151,29 @@ async function loadCatalog(): Promise<void> {
     questionError.value = friendlyErrorMessage(error, "بارگذاری پرسش‌ها انجام نشد.");
   } finally {
     loadingQuestions.value = false;
+    catalogPending = false;
   }
 }
 
 async function submitAnswers(): Promise<void> {
+  // Enter can submit a form even when its button is disabled. Lock before the
+  // first await so a second Enter cannot post the same security answers twice.
+  if (submitting.value || loadingQuestions.value || questions.value.length < 5) return;
   formError.value = "";
-  const parsed = completeSecurityQuestionsSchema.safeParse({ securityQuestions: answers.value });
-  if (!parsed.success) {
+  const checked = checkSecurityAnswers(answers.value);
+  answerErrors.value = checked.errors;
+  if (!checked.data) {
     formError.value = "پنج پرسش متفاوت انتخاب کنید و پاسخ همهٔ آن‌ها را بنویسید.";
+    if (checked.firstInvalid) {
+      await nextTick();
+      document.getElementById(`onboarding-${checked.firstInvalid.field === "questionId" ? "question" : "answer"}-${checked.firstInvalid.index}`)?.focus();
+    }
     return;
   }
 
   submitting.value = true;
   try {
-    await auth.completeSecurityQuestions(parsed.data);
+    await auth.completeSecurityQuestions(checked.data);
     await router.replace(await resolvePostLoginDestinationAfterMissionCheck(undefined, auth, checkPostLoginAssignment));
   } catch (error) {
     formError.value = friendlyErrorMessage(error, "ذخیرهٔ پاسخ‌ها انجام نشد. دوباره تلاش کنید.");
