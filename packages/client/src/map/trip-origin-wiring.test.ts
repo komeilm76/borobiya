@@ -41,6 +41,7 @@ describe("manual travel origin map picker", () => {
       .toBeLessThan(map.indexOf('else if (activeTool.value) closeTool()'));
     expect(map).toContain('v-show="!originPickerOpen"');
     expect(map).toContain('.user-map-view--picking-origin .user-map-view__search { display: none !important; }');
+    expect(map).toContain(':global(.user-map-view--picking-origin .maplibregl-marker *) { pointer-events: none !important; }');
     expect(map).toContain('if (activeTool.value === "search") closeTool(false)');
     expect(map).toContain('if (!open) cancelOriginPicker(false)');
     expect(map).toContain('if (next !== "trips") { tripPickerOpen.value = false;');

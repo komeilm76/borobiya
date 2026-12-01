@@ -146,11 +146,15 @@
         <div class="history-playback__fields">
           <label class="history-playback__field">
             <span>از</span>
-            <input v-model="fromField" type="datetime-local" :max="toField || undefined" />
+            <input ref="fromInputElement" v-model="fromField" type="datetime-local" :max="toField || undefined"
+              :aria-invalid="draftProblem?.field === 'from' ? 'true' : undefined"
+              :aria-describedby="draftProblem?.field === 'from' ? 'history-playback-draft-error' : undefined" />
           </label>
           <label class="history-playback__field">
             <span>تا</span>
-            <input v-model="toField" type="datetime-local" :min="fromField || undefined" />
+            <input ref="toInputElement" v-model="toField" type="datetime-local" :min="fromField || undefined"
+              :aria-invalid="draftProblem?.field === 'to' ? 'true' : undefined"
+              :aria-describedby="draftProblem?.field === 'to' ? 'history-playback-draft-error' : undefined" />
           </label>
           <v-btn
             class="history-playback__apply"
@@ -158,11 +162,16 @@
             variant="tonal"
             color="primary"
             :loading="api.loading.value"
+            :disabled="api.loading.value"
             @click="applyManualRange"
           >
             نمایش
           </v-btn>
         </div>
+        <p v-if="draftProblem" id="history-playback-draft-error" class="history-playback__draft-error" role="alert">
+          {{ playbackIssueText(draftProblem.issue) }}
+          {{ api.hasTrack.value ? 'مسیر قبلی تا اصلاح تاریخ‌ها روی نقشه می‌ماند.' : 'تاریخ‌ها را اصلاح کنید و دوباره نمایش را بزنید.' }}
+        </p>
       </div>
 
       <div class="history-playback__transport" role="group" aria-label="کنترل پخش">
@@ -248,10 +257,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { formatDuration } from "@/sharing/share-form";
-import { historyPanelInitiallyOpen, playbackSpeedLabel } from "@/history/playback-panel";
+import { historyDraftProblem, historyPanelInitiallyOpen, playbackSpeedLabel } from "@/history/playback-panel";
 import {
   formatLocalTime,
   playbackIssueText,
@@ -279,6 +288,10 @@ const isOpen = ref(historyPanelInitiallyOpen(route.query.historyShare));
 watch(() => props.expanded, (expanded) => { if (expanded) isOpen.value = true; }, { immediate: true });
 const fromField = ref("");
 const toField = ref("");
+const fromInputElement = ref<HTMLInputElement | null>(null);
+const toInputElement = ref<HTMLInputElement | null>(null);
+const draftProblem = ref<ReturnType<typeof historyDraftProblem>>(null);
+watch([fromField, toField, () => props.api.sourceKind.value], () => { draftProblem.value = null; });
 
 watch(
   () => route.query.historyShare,
@@ -375,6 +388,22 @@ function chooseGrant(value: unknown): void {
 }
 
 function applyManualRange(): void {
+  if (props.api.loading.value) return;
+  // An untouched preset contains precise instants (even across a DST repeat).
+  // Re-parse only a changed draft; pressing Show again retries that preset.
+  if (props.api.presetDays.value !== 0 && fromField.value && toField.value &&
+      fromField.value === props.api.fromInput.value && toField.value === props.api.toInput.value) {
+    draftProblem.value = null;
+    void props.api.load();
+    return;
+  }
+  const problem = historyDraftProblem(fromField.value, toField.value, Date.now());
+  if (problem) {
+    draftProblem.value = problem;
+    void nextTick(() => (problem.field === "from" ? fromInputElement.value : toInputElement.value)?.focus());
+    return;
+  }
+  draftProblem.value = null;
   void props.api.setManualRange(fromField.value, toField.value);
 }
 
@@ -558,8 +587,12 @@ function scrub(value: number | readonly number[]): void {
   outline: 2px solid var(--bb-color-primary);
   outline-offset: 2px;
 }
+.history-playback__field input[aria-invalid="true"] { border-color: rgb(var(--v-theme-error)); }
+.history-playback__draft-error { margin: 0; padding: .5rem .6rem; border-radius: .6rem;
+  border: 1px solid rgb(var(--v-theme-error)); color: rgb(var(--v-theme-error));
+  background: rgba(var(--v-theme-error), .07); font-size: .82rem; line-height: 1.6; }
 
-.history-playback__apply {
+.history-playback__apply { min-height: 44px;
   flex: 0 0 auto;
 }
 

@@ -458,8 +458,8 @@ export function historyWindowFromInputs(
  * restored share link, and each has to explain the fix instead of just refusing.
  */
 export const HISTORY_WINDOW_ISSUE_COPY: Readonly<Record<HistoryWindowIssue, string>> = {
-  unparsable: "یکی از دو تاریخ قابل خواندن نیست؛ فرمت را دست‌کاری نکنید.",
-  order: "بازه زمانی باید از یک لحظه‌ی مشخص شروع شود و در آینده تمام شود.",
+  unparsable: "تاریخ یا ساعت انتخاب‌شده معتبر نیست؛ زمان دیگری انتخاب کنید.",
+  order: "زمان پایان بازه باید بعد از زمان شروع آن باشد.",
   in_future: "نمی‌توان مسیری را که هنوز ثبت نشده پخش کرد."
 };
 

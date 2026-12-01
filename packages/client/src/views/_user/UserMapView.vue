@@ -3437,6 +3437,11 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 /* On wide maps the persistent Search card otherwise covers the origin picker
    and keeps keyboard targets active while a map point is being chosen. */
 .user-map-view--picking-origin .user-map-view__search { display: none !important; }
+/* While picking an origin, a POI/destination label must not swallow a direct
+   map tap. Keep the pins visible as context, but let the map receive the pixel
+   under the finger; the stationary mode still requires explicit confirmation. */
+:global(.user-map-view--picking-origin .maplibregl-marker),
+:global(.user-map-view--picking-origin .maplibregl-marker *) { pointer-events: none !important; }
 
 /* Only the user's *offscreen* captions adopt Dispatch's compact directional
    chip. The on-map signs, attached labels and geographic coordinates stay put. */
