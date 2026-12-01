@@ -273,14 +273,19 @@
               @mode="setPickerMode" @confirm="confirmCenterLocation"
               @focus-map="mapInstance?.getCanvas().focus({ preventScroll: true })">
               <template #map>
-                <div class="sos-sheet__map-wrap" :class="{ 'pointer-events-none': sos.submitting.value }">
+                <div ref="pickerMapWrap" class="sos-sheet__map-wrap" :class="{
+                  'pointer-events-none': sos.submitting.value,
+                  'sos-sheet__map-wrap--direct-pin': pickerMode === 'direct' && !!directPinPixel
+                }">
                   <MapCanvas
                     :style-url="mapStyleUrl"
                     :constrain-bounds="false"
                     :aria-label="pickerMode === 'center' ? 'نقشهٔ محل حادثه؛ نقشه را زیر پین ثابت جابه‌جا کنید و سپس تأیید کنید' : 'نقشهٔ انتخاب محل حادثه؛ برای تعیین دستی نقطه روی نقشه ضربه بزنید'"
                     @ready="onPickerMapReady"
                   />
-                  <MapCenterPin v-if="pickerMode === 'center'" :marker-class="mapInstance ? markerConstructor : null" />
+                  <MapCenterPin v-if="pickerMode === 'center' || (pickerMode === 'direct' && !!directPinPixel)"
+                    :marker-class="mapInstance ? markerConstructor : null"
+                    :position="pickerMode === 'direct' ? directPinPixel : null" />
                 </div>
               </template>
             </MapPointPickerControls>
@@ -410,7 +415,7 @@ import MapCanvas from "@/components/map/MapCanvas.vue";
 import MapCenterPin from "@/components/map/MapCenterPin.vue";
 import MapPointPickerControls from "@/components/map/MapPointPickerControls.vue";
 import { centerPinPoint, type MapPickMode, type PickedMapPoint } from "@/map/center-pin";
-import { MAP_SELECTION_PIN_COLOR } from "@/map/selection-pin";
+import { MAP_SELECTION_PIN_COLOR, selectionPinPixel } from "@/map/selection-pin";
 import { mapStyleForTheme } from "@/components/map/map-canvas-options";
 import { useSosRequest } from "@/composables/use-sos-request";
 import { useSosCancellation } from "@/composables/use-sos-cancellation";
@@ -476,7 +481,29 @@ const cameraInput = ref<HTMLInputElement | null>(null);
 const galleryInput = ref<HTMLInputElement | null>(null);
 
 const mapInstance = shallowRef<MapLibreMap | null>(null);
+const pickerMapWrap = ref<HTMLElement | null>(null);
 const pinMarker = shallowRef<Marker | null>(null);
+const directPinPixel = ref<{ x: number; y: number } | null>(null);
+let directPinFrame: number | null = null;
+
+function updateDirectPinPixel(): void {
+  directPinFrame = null;
+  const marker = pinMarker.value?.getElement();
+  const wrap = pickerMapWrap.value;
+  if (pickerMode.value !== "direct" || !marker || !wrap) { directPinPixel.value = null; return; }
+  // Follow MapLibre's actual marker element, including its wrapped-world copy,
+  // projection and keyboard/drag position. Rects share a CSS transform if the
+  // bottom sheet animates; convert screen pixels back to local map CSS pixels.
+  directPinPixel.value = selectionPinPixel(marker.getBoundingClientRect(), wrap.getBoundingClientRect(), wrap);
+}
+function queueDirectPinPixel(): void {
+  if (directPinFrame === null) directPinFrame = requestAnimationFrame(updateDirectPinPixel);
+}
+function clearDirectPinFrame(): void {
+  if (directPinFrame !== null) cancelAnimationFrame(directPinFrame);
+  directPinFrame = null;
+  directPinPixel.value = null;
+}
 const pickerMode = ref<MapPickMode>("direct");
 const centerPreview = ref<PickedMapPoint | null>(null);
 const centerConfirmed = ref(false);
@@ -519,31 +546,29 @@ function syncPinMarker(recenter = true): void {
   if (!map || !MarkerClass || !current || pickerMode.value === "center") {
     pinMarker.value?.remove();
     pinMarker.value = null;
+    clearDirectPinFrame();
     return;
   }
 
   if (!pinMarker.value) {
-    // MapCanvas already loaded MapLibre before emitting ready; do not import it again here.
-    // Keep MapLibre's default marker: custom marker elements lose its native
-    // arrow-key dragging. Match the center overlay's silhouette, color and halo.
+    // Preserve MapLibre's native pointer and arrow-key dragging, but paint its
+    // SVG in the same untransformed overlay used by the fixed pin. MapLibre's
+    // composited marker layer can slightly blur the native SVG on some screens.
     const marker = new MarkerClass({ color: MAP_SELECTION_PIN_COLOR, draggable: true, className: "sos-selection-marker" })
       .setLngLat([current.lon, current.lat])
       .addTo(map);
-    const markerElement = marker.getElement();
-    markerElement.style.color = MAP_SELECTION_PIN_COLOR;
-    markerElement.setAttribute("aria-label", "موقعیت انتخاب‌شدهٔ حادثه؛ برای جابه‌جایی، پین را بکشید یا از کلیدهای جهت‌دار استفاده کنید");
-    const target = document.createElement("span");
-    target.className = "map-selection-pin__target";
-    target.setAttribute("aria-hidden", "true");
-    markerElement.prepend(target);
+    marker.getElement().setAttribute("aria-label", "موقعیت انتخاب‌شدهٔ حادثه؛ برای جابه‌جایی، پین را بکشید یا از کلیدهای جهت‌دار استفاده کنید");
+    marker.on("drag", queueDirectPinPixel);
     marker.on("dragend", () => {
       const point = marker.getLngLat();
       sos.setManualLocation(point.lat, point.lng);
+      queueDirectPinPixel();
     });
     pinMarker.value = marker;
   } else {
     pinMarker.value.setLngLat([current.lon, current.lat]);
   }
+  queueDirectPinPixel();
   if (recenter) map.easeTo({
     center: [current.lon, current.lat],
     zoom: Math.max(map.getZoom(), 14),
@@ -566,14 +591,20 @@ function onPickerMapReady(map: MapLibreMap, MarkerClass: typeof Marker): void {
   };
   const onMoveEnd = () => {
     if (pickerMode.value === "center") centerPreview.value = centerPinPoint(map);
+    else queueDirectPinPixel();
   };
   map.on("click", onClick);
   map.on("movestart", onMoveStart);
+  map.on("move", queueDirectPinPixel);
   map.on("moveend", onMoveEnd);
+  map.on("resize", queueDirectPinPixel);
   detachPickerEvents = () => {
     map.off("click", onClick);
     map.off("movestart", onMoveStart);
+    map.off("move", queueDirectPinPixel);
     map.off("moveend", onMoveEnd);
+    map.off("resize", queueDirectPinPixel);
+    clearDirectPinFrame();
   };
   centerPreview.value = pickerMode.value === "center" ? centerPinPoint(map) : null;
   syncPinMarker();

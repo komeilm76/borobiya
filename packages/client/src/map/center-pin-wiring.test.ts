@@ -12,8 +12,10 @@ const selectionPin = readFileSync(new URL("./selection-pin.ts", import.meta.url)
 describe("two explicit, switchable map point selection modes", () => {
   it("pins a non-interactive marker tip to the actual viewport center in every flow", () => {
     expect(pin).toContain('inset: 0; pointer-events: none');
-    expect(pin).toContain('left: 50%; top: 50%');
-    expect(sos).toContain("<MapCenterPin v-if=\"pickerMode === 'center'\" :marker-class=\"mapInstance ? markerConstructor : null\" />");
+    expect(pin).toContain("'--map-pin-x': position ? `${position.x}px` : '50%'");
+    expect(pin).toContain("'--map-pin-y': position ? `${position.y}px` : '50%'");
+    expect(sos).toContain("<MapCenterPin v-if=\"pickerMode === 'center' || (pickerMode === 'direct' && !!directPinPixel)\"");
+    expect(sos).toContain(':position="pickerMode === \'direct\' ? directPinPixel : null"');
     expect(sos).toContain('.sos-sheet__map-wrap {\n  position: relative;');
     expect(mission).toContain("<MapCenterPin v-if=\"pickingWaypoint && waypointPickMode === 'center'\" :marker-class=\"mapReady ? markerConstructor : null\" />");
     expect(trips).toContain("<MapCenterPin v-if=\"tripPickerOpen && tripPickMode === 'center' && mode === 'trips'\" :marker-class=\"workspaceMarker\" />");
@@ -22,19 +24,21 @@ describe("two explicit, switchable map point selection modes", () => {
   it("keeps SOS's draggable and stationary pointers the same color, shape and halo", () => {
     expect(selectionPin).toContain('MAP_SELECTION_PIN_COLOR = "#075e60"');
     expect(sos).toContain('new MarkerClass({ color: MAP_SELECTION_PIN_COLOR, draggable: true, className: "sos-selection-marker" })');
-    expect(sos).toContain('markerElement.style.color = MAP_SELECTION_PIN_COLOR;');
-    expect(sos).toContain('markerElement.prepend(target);');
-    expect(sos).toContain('target.className = "map-selection-pin__target";');
-    expect(sos).toContain('markerElement.setAttribute("aria-label"');
-    expect(pin).toContain(':style="{ color: MAP_SELECTION_PIN_COLOR }"');
+    expect(sos).toContain('marker.getElement().setAttribute("aria-label"');
+    expect(sos).toContain('selectionPinPixel(marker.getBoundingClientRect(), wrap.getBoundingClientRect(), wrap)');
+    expect(sos).toContain('marker.on("drag", queueDirectPinPixel)');
+    expect(sos).toContain('map.on("move", queueDirectPinPixel)');
+    expect(sos).toContain('map.off("move", queueDirectPinPixel)');
+    expect(pin).toContain(':global(.sos-sheet__map-wrap--direct-pin .sos-selection-marker > svg) { opacity: 0; }');
+    expect(pin).toContain(':global(.sos-sheet__map-wrap:has(.sos-selection-marker:focus-visible)');
+    expect(pin).toContain('color: MAP_SELECTION_PIN_COLOR,');
     expect(selectionPin).toContain('new MarkerClass({ color: MAP_SELECTION_PIN_COLOR })');
     expect(selectionPin).toContain('svg.cloneNode(true)');
     expect(pin).toContain('cloneSelectionPinSvg(MarkerClass)');
     expect(pin).not.toContain('<svg'); // No hand-drawn approximation or extra overlay shadow.
     expect(pin).not.toContain('filter: drop-shadow');
     expect(pin).toContain(':global(.map-selection-pin__target)');
-    expect(pin).toContain(':global(.sos-selection-marker .map-selection-pin__target)');
-    expect(pin).toContain('top: 34.5px;'); // Default marker's centered offset puts its tip here.
+    expect(pin).toContain('left: var(--map-pin-x, 50%); top: var(--map-pin-y, 50%);');
     expect(pin).toContain('transform: translate(-50%, calc(-100% + 6.5px));'); // 41px native SVG; same map-pixel tip.
     expect(sos).not.toContain('color: "#dc2626"');
   });
