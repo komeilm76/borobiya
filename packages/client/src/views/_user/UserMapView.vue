@@ -30,18 +30,16 @@
       <MapPointPickerControls v-if="tripPickerOpen" overlay place="مقصد سفر"
         :mode="tripPickMode" :preview="tripCenterPreview" :error="tripPickError"
         direct-label="لمس طولانی" direct-hint="برای تعیین مقصد، نقطهٔ دلخواه را روی نقشه نگه دارید."
-        confirm-id="map-trip-picker-confirm" cancel-id="map-trip-picker-cancel" :can-focus-map="!!map"
-        @mode="setTripPickMode" @confirm="confirmTripCenter" @cancel="cancelTripPicker"
-        @focus-map="map?.getCanvas().focus({ preventScroll: true })" />
+        confirm-id="map-trip-picker-confirm" cancel-id="map-trip-picker-cancel"
+        @mode="setTripPickMode" @confirm="confirmTripCenter" @cancel="cancelTripPicker" />
     </div>
     <div v-if="originPickerOpen && mode === 'trips'" class="user-map-view__point-picker user-map-view__point-picker--open"
       role="group" aria-label="انتخاب مبدأ سفر روی نقشه">
       <MapPointPickerControls overlay place="مبدأ سفر" :mode="originPickMode" :preview="originCenterPreview"
         :error="originPickError" direct-label="لمس نقشه"
         direct-hint="برای تعیین مبدأ، نقطهٔ دلخواه را روی نقشه لمس کنید."
-        confirm-id="map-origin-picker-confirm" cancel-id="map-origin-picker-cancel" :can-focus-map="!!map"
-        @mode="setOriginPickMode" @confirm="confirmOriginCenter" @cancel="cancelOriginPicker"
-        @focus-map="map?.getCanvas().focus({ preventScroll: true })" />
+        confirm-id="map-origin-picker-confirm" cancel-id="map-origin-picker-cancel"
+        @mode="setOriginPickMode" @confirm="confirmOriginCenter" @cancel="cancelOriginPicker" />
     </div>
     <nav class="user-map-view__modes" aria-label="بخش‌های نقشه" dir="rtl">
       <button v-for="item in workspaceModes" :key="item.id" :id="`map-mode-${item.id}`" type="button"

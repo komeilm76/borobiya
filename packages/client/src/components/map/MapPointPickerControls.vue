@@ -49,10 +49,6 @@
         @click="$emit('confirm')">
         <v-icon icon="mdi-check" size="20" aria-hidden="true" /> {{ confirmed ? 'تأیید دوبارهٔ محل' : `تأیید ${place}` }}
       </button>
-      <button type="button" class="point-picker__keyboard" :disabled="!canFocusMap || disabled"
-        aria-label="حرکت نقشه با صفحه‌کلید" title="حرکت نقشه با صفحه‌کلید" @click="$emit('focus-map')">
-        <v-icon icon="mdi-keyboard-outline" size="18" aria-hidden="true" /> <span>حرکت با صفحه‌کلید</span>
-      </button>
     </footer>
   </section>
 </template>
@@ -72,14 +68,12 @@ defineProps<{
   error?: string | null;
   confirmed?: boolean;
   disabled?: boolean;
-  canFocusMap?: boolean;
   overlay?: boolean;
 }>();
 defineEmits<{
   mode: [mode: MapPickMode];
   confirm: [];
   cancel: [];
-  'focus-map': [];
 }>();
 </script>
 
@@ -121,21 +115,14 @@ defineEmits<{
 .point-picker__location small { opacity: .75; }
 .point-picker__success { display: flex; align-items: center; gap: .3rem; margin: .3rem 0 0; color: rgb(var(--v-theme-success)); font-weight: 700; }
 .point-picker__error { margin: .45rem 0 0; color: rgb(var(--v-theme-error)); font-weight: 700; }
-.point-picker__footer { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem;
+.point-picker__footer { position: sticky; bottom: 0;
   padding: .55rem .85rem .7rem; border-top: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .18));
   background: rgb(var(--v-theme-surface)); }
-.point-picker__confirm { flex: 1 1 10rem; display: flex; justify-content: center; align-items: center; gap: .35rem;
+.point-picker__confirm { width: 100%; min-width: 0; display: flex; justify-content: center; align-items: center; gap: .35rem;
   min-height: 44px; padding: .4rem .7rem; border: 0; border-radius: 11px;
   background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary)); }
-.point-picker__keyboard { flex: 0 1 auto; display: flex; align-items: center; gap: .3rem;
-  min-height: 44px; padding: .35rem .4rem; border: 0; border-radius: 10px;
-  background: transparent; color: rgb(var(--v-theme-primary)); }
 @media (max-width: 599px) {
-  .point-picker__footer { padding-bottom: .55rem; flex-wrap: nowrap; }
-  .point-picker__confirm { min-width: 0; flex: 1; }
-  .point-picker__keyboard { flex: none; justify-content: center; width: 44px; padding: 0; }
-  .point-picker__keyboard span { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .point-picker__footer { padding-bottom: .55rem; }
 }
 @media (forced-colors: active) {
   .point-picker { border-color: CanvasText; }

@@ -96,7 +96,7 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(sos).toContain('sos.setCoordinateInputs(sos.latInput.value, typeof value === "string" ? value : "");');
     expect(sos).toContain('detachPickerEvents?.();');
     expect(sos).toContain("centerPreview.value ? '#sos-center-confirm' : '#sos-pick-center'");
-    expect(sos).toContain('mapInstance?.getCanvas().focus({ preventScroll: true })');
+    expect(sos).toContain('canvas.focus({ preventScroll: true })'); // Validation can still focus the actual map.
   });
 
   it("routes both mission waypoint methods through the same capacity and validation check", () => {
@@ -109,7 +109,7 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(mission).toContain('id="mission-confirm-waypoint"');
     expect(mission).toContain('@mode="setWaypointPickMode"');
     expect(mission).toContain('max-height: max(7rem, calc(50dvh - 10.5rem');
-    expect(mission).toContain('routeMap?.getCanvas().focus({ preventScroll: true })');
+    expect(mission).not.toContain('focusWaypointMap');
     expect(mission).toContain('waypointCenterPreview.value = null;');
   });
 
@@ -125,7 +125,7 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(trips).toContain('id="map-trip-picker-cancel"');
     expect(trips).toContain('@mode="setTripPickMode"');
     expect(trips).toContain('bottom: calc(6rem + env(safe-area-inset-bottom, 0px));');
-    expect(trips).toContain('map?.getCanvas().focus({ preventScroll: true })');
+    expect(trips).not.toContain('@focus-map=');
     expect(trips).toContain('tripPickerOpen.value = false;\n  tripCenterPreview.value = null;');
   });
 
@@ -138,9 +138,28 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(controls).toContain(":aria-pressed=\"mode === 'center'\"");
     expect(controls).toContain(':disabled="!preview || disabled"');
     expect(controls).toContain("$emit('confirm')");
-    expect(controls).toContain("$emit('focus-map')");
+    expect(controls).not.toContain("$emit('focus-map')");
     expect(controls).toContain('dir="ltr" class="point-picker__coordinates"');
     expect(controls).toContain('role="alert"');
+  });
+
+  it("removes the impractical keyboard-movement action without disabling keyboard map navigation", () => {
+    const footer = controls.split('<footer v-if="mode === \'center\'"')[1]?.split('</footer>')[0];
+    expect(footer).toBeDefined();
+    expect(footer?.match(/<button\b/g)).toHaveLength(1);
+    expect(footer).toContain(':id="confirmId"');
+    expect(controls).toContain('.point-picker__confirm { width: 100%; min-width: 0;');
+    for (const obsolete of ['حرکت با صفحه‌کلید', 'mdi-keyboard-outline', 'point-picker__keyboard', 'canFocusMap', 'focus-map']) {
+      expect(controls).not.toContain(obsolete);
+    }
+    for (const source of [sos, mission, trips]) {
+      expect(source).not.toContain(':can-focus-map=');
+      expect(source).not.toContain('@focus-map=');
+    }
+    // Do not remove the native focusable canvas or the existing SOS invalid-field focus recovery.
+    expect(sos).toContain('function focusCenterPickerMap(): void {');
+    expect(sos).toContain('canvas.focus({ preventScroll: true })');
+    expect(trips).toContain('<MapCanvas');
   });
 
   it("compiles the three templates and shared picker CSS", () => {

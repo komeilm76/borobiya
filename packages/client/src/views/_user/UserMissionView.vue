@@ -69,9 +69,8 @@
             <MapPointPickerControls v-if="pickingWaypoint" class="mission-desk__map-hint" overlay
               place="ایستگاه میانی" :mode="waypointPickMode" :preview="waypointCenterPreview" :error="waypointError"
               direct-label="لمس نقشه" direct-hint="برای افزودن ایستگاه، نقطهٔ دلخواه را روی نقشه لمس کنید."
-              confirm-id="mission-confirm-waypoint" cancel-id="mission-cancel-waypoint" :can-focus-map="mapReady"
-              @mode="setWaypointPickMode" @confirm="confirmWaypointCenter" @cancel="cancelWaypointPick"
-              @focus-map="focusWaypointMap" />
+              confirm-id="mission-confirm-waypoint" cancel-id="mission-cancel-waypoint"
+              @mode="setWaypointPickMode" @confirm="confirmWaypointCenter" @cancel="cancelWaypointPick" />
           </template>
           <template #route-planner>
             <v-card v-show="routing.visible.value && activeTool === 'route' && routeSection !== 'transport'" id="mission-route-panel"
@@ -761,9 +760,6 @@ function addPickedWaypoint(lat: number, lon: number): void {
 function onRouteMapClick(event: MapMouseEvent): void {
   if (waypointPickMode.value !== "direct") return;
   addPickedWaypoint(event.lngLat.lat, event.lngLat.lng);
-}
-function focusWaypointMap(): void {
-  routeMap?.getCanvas().focus({ preventScroll: true });
 }
 function confirmWaypointCenter(): void {
   if (!props.visible || !pickingWaypoint.value || waypointPickMode.value !== "center") return;

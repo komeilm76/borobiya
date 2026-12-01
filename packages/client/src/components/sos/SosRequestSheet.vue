@@ -269,9 +269,8 @@
               :preview="centerPreview" :confirmed="centerConfirmed" :error="centerPickerError"
               direct-label="لمس نقشه" direct-hint="برای ثبت محل، نقطهٔ حادثه را روی نقشه لمس کنید؛ پین را هم می‌توانید جابه‌جا کنید."
               center-id="sos-pick-center" confirm-id="sos-center-confirm"
-              :disabled="sos.submitting.value" :can-focus-map="!!mapInstance"
-              @mode="setPickerMode" @confirm="confirmCenterLocation"
-              @focus-map="mapInstance?.getCanvas().focus({ preventScroll: true })">
+              :disabled="sos.submitting.value"
+              @mode="setPickerMode" @confirm="confirmCenterLocation">
               <template #map>
                 <div ref="pickerMapWrap" class="sos-sheet__map-wrap" :class="{
                   'pointer-events-none': sos.submitting.value,
