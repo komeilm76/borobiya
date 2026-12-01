@@ -33,7 +33,18 @@ describe("SOS center on-map labels and offscreen directions", () => {
     expect(source).not.toContain('DISPATCH_PIN_IMAGES.name');
     expect(source).toContain('!adminSos.responderSearch');
     // Selection alone (before/without a nearest fetch) updates the opaque on-map title.
-    expect(source).toMatch(/watch\(\(\) => \[adminSos\.visibleRequests, adminSos\.selectedId\][\s\S]*?syncMapData\(\); syncSelectedSosLabel\(\); updateMapEdgeCues\(\)/);
+    expect(source).toMatch(/watch\(\(\) => \[mapSosRequests\.value, adminSos\.selectedId\][\s\S]*?syncMapData\(\); syncSelectedSosLabel\(\); updateMapEdgeCues\(\)/);
+    expect(source).toContain('dispatchMapRequests(adminSos.visibleRequests, adminSos.selectedRequest)');
+    expect(source).toContain('buildSosAlertsGeoJson(mapSosRequests.value, adminSos.selectedId)');
+    expect(source).toContain('const incident = adminSos.selectedRequest;');
+    expect(source).toContain('const request = mapSosRequests.value.find((item) => item.id === id);');
+    expect(source).toContain('const incident = mapSosRequests.value.find((item) => item.id === cue.id);');
+    expect(source).toContain('if (mapSosRequests.value.some((item) => item.id === choice.id)) {');
+    expect(source).toContain('if (selected?.id === cue.id) focusRequest(selected);');
+    // Only the map and its hit targets gain the selected item; the filtered
+    // worklist and its displayed count must keep using visibleRequests.
+    expect(template!.content).toContain('v-for="item in adminSos.visibleRequests"');
+    expect(template!.content).not.toContain('v-for="item in mapSosRequests"');
     expect(source).toContain('watch(incidentNameById, () => { syncMapData(); syncSelectedSosLabel(); updateMapEdgeCues(); });');
     expect(styles[0]!.content).toContain(':global(.dispatch-sos-label) { position: absolute; top: -35px; left: 16px;');
     expect(styles[0]!.content).toContain('border-radius: 999px; background: rgb(var(--v-theme-surface)); color: rgb(var(--v-theme-on-surface));');

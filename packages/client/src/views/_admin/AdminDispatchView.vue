@@ -789,6 +789,7 @@ import { sosPriorityStyle } from "@/sos/severity-palette";
 import { useAdminRequestMissions } from "@/composables/use-admin-request-missions";
 import {
   buildSosAlertsGeoJson,
+  dispatchMapRequests,
   buildEligibleResponderGeoJson,
   formatResponderDistance,
   formatResponderRating,
@@ -1379,6 +1380,9 @@ function searchResponders(): void {
 let mapInstance: MapLibreMap | null = null;
 // The nearby tile must not advertise a working map action before MapCanvas is ready.
 const mapReady = ref(false);
+// A completed proposal can remove the selected SOS from the pending queue.
+// Retain its map context while the detail panel is open, not in the queue.
+const mapSosRequests = computed(() => dispatchMapRequests(adminSos.visibleRequests, adminSos.selectedRequest));
 let mapLabelMarkerClass: typeof import("maplibre-gl").Marker | null = null;
 let selectedSosLabelMarker: MapLibreMarker | null = null;
 const responderLabelMarkers = new Map<string, { marker: MapLibreMarker; coordinates: [number, number]; selected: boolean }>();
@@ -1426,7 +1430,7 @@ function positionDispatchLabel(map: MapLibreMap, marker: MapLibreMarker, coordin
 
 function updateSelectedSosLabelPosition(): void {
   const map = mapInstance, marker = selectedSosLabelMarker;
-  const incident = adminSos.visibleRequests.find((item) => item.id === adminSos.selectedId);
+  const incident = adminSos.selectedRequest;
   if (map && marker && incident) positionDispatchLabel(map, marker, [incident.location.lon, incident.location.lat]);
 }
 
@@ -1456,7 +1460,7 @@ function positionResponderLabels(map: MapLibreMap): void {
   const sosChip = sos && !sos.hidden ? sos.firstElementChild as HTMLElement | null : null;
   const reserved: { left: number; right: number; top: number; bottom: number }[] =
     sosChip ? [sosChip.getBoundingClientRect()] : [];
-  const incident = adminSos.visibleRequests.find((item) => item.id === adminSos.selectedId);
+  const incident = adminSos.selectedRequest;
   if (incident) {
     const pin = map.project([incident.location.lon, incident.location.lat]);
     const pinReady = Boolean(map.getLayer(SOS_SELECTED_PIN_LAYER_ID));
@@ -1536,7 +1540,7 @@ function syncResponderLabels(): void {
 
 function syncSelectedSosLabel(): void {
   const map = mapInstance;
-  const incident = adminSos.visibleRequests.find((item) => item.id === adminSos.selectedId);
+  const incident = adminSos.selectedRequest;
   if (!map || !mapLabelMarkerClass || !incident) {
     selectedSosLabelMarker?.remove();
     selectedSosLabelMarker = null;
@@ -1572,7 +1576,7 @@ function syncSelectedSosLabel(): void {
 
 function edgeCueColor(cue: DispatchEdgeCue): string {
   if (cue.kind === "responder") return themeStore.isDark ? "#205fd1" : "#0868c8";
-  const incident = adminSos.visibleRequests.find((item) => item.id === cue.id);
+  const incident = mapSosRequests.value.find((item) => item.id === cue.id);
   return incident ? SOS_MAP_MARKER_COLORS[sosMapPriority(incident.status, incident.severity)] : SOS_MAP_MARKER_COLORS.high;
 }
 function updateMapEdgeCues(): void {
@@ -1581,7 +1585,7 @@ function updateMapEdgeCues(): void {
   updateSelectedSosLabelPosition();
   positionResponderLabels(map);
   const canvas = map.getCanvas();
-  const incident = adminSos.visibleRequests.find((item) => item.id === adminSos.selectedId);
+  const incident = adminSos.selectedRequest;
   const points = [
     ...(incident ? [{ kind: "sos" as const, id: incident.id, label: incidentLabel(incident.incidentTypeId),
       coordinates: [incident.location.lon, incident.location.lat] as [number, number], selected: true }] : []),
@@ -1597,7 +1601,7 @@ function updateMapEdgeCues(): void {
 }
 function focusEdgeCue(cue: DispatchEdgeCue): void {
   if (cue.kind === "sos") {
-    const selected = adminSos.visibleRequests.find((item) => item.id === adminSos.selectedId);
+    const selected = adminSos.selectedRequest;
     if (selected?.id === cue.id) focusRequest(selected);
   } else if (nearbyFeatures.value.features.some((feature) => feature.id === cue.id)) focusNearbyResponder(cue.id);
 }
@@ -1738,7 +1742,7 @@ function ensureResponderMapLayers(map: MapLibreMap): void {
 }
 
 function ensureSosMapLayers(map: MapLibreMap): void {
-  const alerts = buildSosAlertsGeoJson(adminSos.visibleRequests, adminSos.selectedId);
+  const alerts = buildSosAlertsGeoJson(mapSosRequests.value, adminSos.selectedId);
   // The selected incident title is a single DOM label with an opaque surface;
   // GeoJSON carries only actual SOS points, not an unbacked WebGL text glyph.
   const data = { ...alerts, features: alerts.features.map((feature) => ({
@@ -2114,7 +2118,7 @@ function activateMapChoice(choice: MapPointChoice): void {
   const fromTray = mapPointChoices.value.length > 0;
   mapPointChoices.value = [];
   if (choice.kind === "sos") {
-    if (adminSos.visibleRequests.some((item) => item.id === choice.id)) {
+    if (mapSosRequests.value.some((item) => item.id === choice.id)) {
       const nextId = toggleSosQueueSelection(adminSos.selectedId, choice.id);
       adminSos.selectRequest(nextId);
       focusAfterMapChoice(nextId ? "dispatch-incident-toggle" : "dispatch-canvas-01", nextId ?? undefined);
@@ -2199,7 +2203,7 @@ function onMapReady(map: MapLibreMap, MarkerClass: typeof import("maplibre-gl").
       const id = props?.id;
       if ((feature.layer.id === SOS_SELECTED_PIN_LAYER_ID || feature.layer.id === SOS_PIN_LAYER_ID ||
         feature.layer.id === SOS_SELECTED_CORE_LAYER_ID || feature.layer.id === SOS_CORE_LAYER_ID) && typeof id === "string") {
-        const request = adminSos.visibleRequests.find((item) => item.id === id);
+        const request = mapSosRequests.value.find((item) => item.id === id);
         if (request) choices.set(`sos-${id}`, { kind: "sos", id,
           title: incidentLabel(request.incidentTypeId),
           label: `حادثه SOS · ${incidentLabel(request.incidentTypeId)}` });
@@ -2297,7 +2301,7 @@ watch(nearbyFeatures, (next) => {
   }
   syncMapData(); updateMapEdgeCues();
 }, { flush: "sync" });
-watch(() => [adminSos.visibleRequests, adminSos.selectedId] as const,
+watch(() => [mapSosRequests.value, adminSos.selectedId] as const,
   () => { mapPointChoices.value = []; syncMapData(); syncSelectedSosLabel(); updateMapEdgeCues(); }, { flush: "sync" });
 // Keep the incident visible when its qualified suggestions arrive; selection
 // still focuses the incident immediately, before the nearest read completes.

@@ -236,6 +236,13 @@ export function sosMapPriority(status: string, severity: Severity): Severity {
   return status === "cancelled_by_rescuer" ? "high" : severity;
 }
 
+/** Keep the operator's currently selected incident on the map during follow-up,
+ * even if a status change removes it from the active queue filter. Never add it
+ * back to that queue or duplicate a marker already present in the map set. */
+export function dispatchMapRequests(visible: readonly SosRequestRecord[], selected: SosRequestRecord | null): readonly SosRequestRecord[] {
+  return selected && !visible.some((item) => item.id === selected.id) ? [...visible, selected] : visible;
+}
+
 /** Builds the MapLibre GeoJSON feature collection for pulsing severity-colored SOS markers. */
 export function buildSosAlertsGeoJson(
   requests: readonly SosRequestRecord[],

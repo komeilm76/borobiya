@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { SosRequestRecord } from "@shared/index";
 import {
   buildSosAlertsGeoJson,
+  dispatchMapRequests,
   SOS_MAP_MARKER_COLORS,
   SOS_DIMMED_OPACITY,
   buildEligibleResponderGeoJson,
@@ -109,6 +110,19 @@ describe("admin SOS alert helpers (T3.2.5)", () => {
 
     const merged = mergeSosAlertSnapshot([liveNewer], [restOlder]);
     expect(merged.map((r) => r.id)).toEqual([liveNewer.id, restOlder.id]);
+  });
+
+  it("keeps a selected dispatched SOS on the map after the pending queue hides it", () => {
+    const pending = sampleSos();
+    const dispatched = sampleSos({ id: "22222222-2222-4222-8222-222222222222", status: "dispatched" });
+    const visible = [pending]; // The pending filter excludes dispatched; details retain the selection.
+    const mapRows = dispatchMapRequests(visible, dispatched);
+    expect(visible).toEqual([pending]); // Do not reinsert it into the queue.
+    expect(mapRows.map((row) => row.id)).toEqual([pending.id, dispatched.id]);
+    expect(buildSosAlertsGeoJson(mapRows, dispatched.id).features.map((f) => f.properties.isSelected))
+      .toEqual([false, true]);
+    expect(dispatchMapRequests([pending, dispatched], dispatched)).toEqual([pending, dispatched]);
+    expect(dispatchMapRequests(visible, null)).toEqual(visible);
   });
 
   it("maps severity colors and [lon, lat] Point coordinates into GeoJSON features", () => {
