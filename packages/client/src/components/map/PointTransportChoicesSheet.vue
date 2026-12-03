@@ -3,7 +3,7 @@
   <section v-if="open && (api?.point.value || missionId)" class="point-transport-choices-shell"
     :class="{ 'point-transport-choices-shell--mission': !!missionId }"
     role="region" aria-label="انتخاب وسیلهٔ حرکت" @keydown.esc.stop.prevent="emit('close')">
-    <v-card id="map-point-transport-choices-sheet" class="point-transport-choices bb-floating-card bb-map-navigation-card" elevation="3" rounded="xl" dir="rtl" tabindex="-1">
+    <v-card id="map-point-transport-choices-sheet" class="point-transport-choices bb-floating-card bb-map-navigation-card bb-motion-rise" elevation="3" rounded="xl" dir="rtl" tabindex="-1">
       <header class="point-transport-choices__header">
         <h2>انتخاب وسیلهٔ حرکت</h2>
         <v-btn v-if="showSearch" icon="mdi-magnify" variant="text" aria-label="جست‌وجوی مکان" title="جست‌وجوی مکان"

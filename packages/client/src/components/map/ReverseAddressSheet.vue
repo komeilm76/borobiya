@@ -1,6 +1,6 @@
 <template>
   <v-bottom-sheet :model-value="api.open.value" @update:model-value="onVisible">
-    <v-card class="reverse-address" rounded="xl" role="dialog" aria-label="نشانی نقطهٔ انتخاب‌شده">
+    <v-card class="reverse-address bb-motion-rise" rounded="xl" role="dialog" aria-label="نشانی نقطهٔ انتخاب‌شده">
       <v-card-title class="reverse-address__header">
         <span>نشانی نقطهٔ انتخاب‌شده</span>
         <v-btn class="reverse-address__close" icon="mdi-close" variant="text" size="small"

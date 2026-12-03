@@ -7,7 +7,7 @@
     :persistent="sos.submitting.value || cancellation.submitting.value || confirmNewRequestOpen"
     @update:model-value="onVisibility"
   >
-    <v-card rounded="t-xl" class="sos-sheet">
+    <v-card rounded="t-xl" class="sos-sheet bb-motion-rise">
       <v-card-title class="sos-sheet__header">
         <div class="sos-sheet__title-group">
           <span class="sos-sheet__badge" aria-hidden="true">

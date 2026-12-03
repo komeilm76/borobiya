@@ -2,7 +2,7 @@
   <!-- A separate, scrollable route chooser; the map remains visible behind it. -->
   <section v-if="open && api.point.value" class="point-route-choices-shell"
     role="region" aria-label="انتخاب مسیر" @keydown.esc.stop.prevent="emit('close')">
-    <v-card id="map-point-route-choices-sheet" class="point-route-choices bb-floating-card bb-map-navigation-card" elevation="3" rounded="xl" dir="rtl" tabindex="-1">
+    <v-card id="map-point-route-choices-sheet" class="point-route-choices bb-floating-card bb-map-navigation-card bb-motion-rise" elevation="3" rounded="xl" dir="rtl" tabindex="-1">
       <header class="point-route-choices__header">
         <h2>انتخاب مسیر</h2>
         <v-btn v-if="showSearch" icon="mdi-magnify" variant="text" aria-label="جست‌وجوی مکان" title="جست‌وجوی مکان"

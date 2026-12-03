@@ -3,7 +3,7 @@
   <section v-if="api.point.value && api.sheetOpen.value && !choicesOpen && !pickingOrigin"
     class="point-route-shell" :class="{ 'point-route-shell--expanded': step === 'plan', 'point-route-shell--search-place': !!searchPlace && step === 'point' }"
     role="region" aria-label="مقصد و برنامه‌ریزی سفر" @keydown.esc.stop.prevent="onEscape">
-    <v-card id="map-point-route-sheet" class="point-route bb-floating-card bb-map-navigation-card" elevation="3" rounded="xl" dir="rtl" tabindex="-1">
+    <v-card id="map-point-route-sheet" class="point-route bb-floating-card bb-map-navigation-card bb-motion-rise" elevation="3" rounded="xl" dir="rtl" tabindex="-1">
       <header class="point-route__header">
         <span class="point-route__place-icon" :style="searchPlace && step === 'point' ? { '--result-color': resultAppearance(searchPlace).color } : undefined">
           <v-icon :icon="searchPlace && step === 'point' ? resultAppearance(searchPlace).icon : 'mdi-map-marker'" size="23" aria-hidden="true" />
