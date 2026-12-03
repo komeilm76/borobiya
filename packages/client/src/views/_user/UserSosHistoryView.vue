@@ -40,7 +40,7 @@
         <section class="history__list" aria-label="فهرست درخواست‌های امداد">
           <div class="history__items" role="region" aria-label="درخواست‌ها؛ برای موارد بیشتر پیمایش کنید"
             :tabindex="history.items.value.length > 1 ? 0 : -1">
-            <button v-for="item in history.items.value" :key="item.id" type="button" class="history__item"
+            <button v-for="item in history.items.value" :key="item.id" type="button" class="history__item bb-interactive"
               :class="{ 'history__item--selected': history.selected.value?.id === item.id }"
               :aria-pressed="history.selected.value?.id === item.id" :disabled="history.cancellation.submitting.value"
               @click="choose(item)">
@@ -62,7 +62,8 @@
           </div>
         </section>
 
-        <section v-if="history.selected.value" class="history__panel" aria-label="جزئیات درخواست">
+        <Transition :name="detailTransitionName" mode="out-in">
+          <section v-if="history.selected.value" :key="history.selected.value.id" class="history__panel" aria-label="جزئیات درخواست">
           <div class="history__panel-head">
             <span class="history__eyebrow">پروندهٔ امداد · {{ new Date(history.selected.value.createdAt).toLocaleString('fa-IR') }}</span>
             <h2>{{ history.selected.value.description }}</h2>
@@ -117,7 +118,8 @@
               </p>
             </div>
           </div>
-        </section>
+          </section>
+        </Transition>
       </div>
     </div>
     <SosCancellationDialog :cancellation="history.cancellation" />
@@ -127,6 +129,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute } from "vue-router";
+import { useMotion } from "@/composables/useMotion";
 import type { Mission, SosRequest, SosRequestStatus } from "@shared/index";
 import MissionLivePanel from "@/components/mission/MissionLivePanel.vue";
 import MissionTimelinePanel from "@/components/mission/MissionTimelinePanel.vue";
@@ -140,6 +143,7 @@ import { useAuthStore } from "@/stores/auth";
 
 const auth = useAuthStore();
 const route = useRoute();
+const detailTransitionName = useMotion().transitionName("bb-motion-fade");
 const history = useSosHistory(computed(() => auth.accessToken), computed(() => auth.user?.id ?? null),
   () => auth.ensureSession());
 const selectedMissions = ref<Mission[]>([]);
