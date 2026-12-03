@@ -1,6 +1,6 @@
 <template>
   <v-card
-    class="history-playback bb-floating-card"
+    class="history-playback bb-floating-card bb-motion-rise"
     :class="{ 'history-playback--open': isOpen, 'history-playback--away': showReturnToTrack }"
     elevation="3"
     rounded="xl"
