@@ -440,7 +440,7 @@ describe("place search UI decisions", () => {
     expect(api.showOnMap()).toBe(true);
     api.update("new term");
     expect(api.mapResults.value).toEqual([]);
-    expect(api.mapActive.value).toBe(false);
+    expect(api.mapActive.value).toBe(true);
     scope.stop();
   });
 

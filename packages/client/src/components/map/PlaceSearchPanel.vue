@@ -35,20 +35,6 @@
         @update:model-value="api.update(String($event ?? ''))"
         @keydown.esc="api.clear()"
       >
-        <template #prepend-inner>
-          <v-btn
-            class="place-search__show-all"
-            type="button"
-            icon="mdi-map-marker-multiple"
-            color="primary"
-            variant="tonal"
-            size="small"
-            aria-label="نمایش همهٔ نتایج روی نقشه"
-            title="نمایش همهٔ نتایج روی نقشه"
-            :disabled="!ready || (!api.mapResults.value.length && (api.loading.value || !api.results.value.length))"
-            @click="$emit('show-all')"
-          />
-        </template>
         <template #append-inner>
           <v-btn
             v-if="api.term.value"

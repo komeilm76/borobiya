@@ -36,7 +36,7 @@ export function usePlaceSearch(options: {
   const results = ref<GeocodeResponse>([]);
   // Map POIs are the last verified bbox snapshot, not a history of previous map areas.
   const mapResults = ref<GeocodeResponse>([]);
-  const mapActive = ref(false);
+  const mapActive = ref(true);
   const selectedPlaceId = ref<string | null>(null);
   const loading = ref(false);
   const failed = ref(false);
@@ -61,7 +61,7 @@ export function usePlaceSearch(options: {
     controller = null;
     results.value = [];
     mapResults.value = [];
-    mapActive.value = false;
+    mapActive.value = true;
     selectedPlaceId.value = null;
     loading.value = false;
     failed.value = false;
