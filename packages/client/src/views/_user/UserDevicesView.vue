@@ -2,7 +2,7 @@
   <section class="user-devices" aria-labelledby="user-devices-title">
     <header class="user-devices__header">
       <v-btn
-        class="user-devices__back"
+        class="user-devices__back bb-interactive"
         to="/_user/map"
         variant="text"
         icon
@@ -26,7 +26,7 @@
       انتخاب دستگاه پخش‌کنندهٔ هر همراه در صفحهٔ اشتراک موقعیت انجام می‌شود.
     </p>
 
-    <v-btn class="user-devices__shares-link" to="/_user/location-shares" variant="tonal" color="primary" prepend-icon="mdi-account-multiple-outline">
+    <v-btn class="user-devices__shares-link bb-interactive" to="/_user/location-shares" variant="tonal" color="primary" prepend-icon="mdi-account-multiple-outline">
       مدیریت اشتراک‌های موقعیت و دستگاه پخش‌کننده
     </v-btn>
     <DevicePriorityPanel :api="settings" />
