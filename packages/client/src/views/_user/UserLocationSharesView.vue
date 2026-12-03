@@ -12,7 +12,7 @@
         </p>
       </div>
       <div class="user-shares-page__actions">
-        <v-btn to="/_user/map" variant="flat" color="primary" rounded="lg" size="small">
+        <v-btn class="bb-interactive" to="/_user/map" variant="flat" color="primary" rounded="lg" size="small">
           <v-icon class="me-1" icon="mdi-map-outline" size="18" />
           نقشهٔ همراهان
         </v-btn>
