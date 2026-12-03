@@ -8,6 +8,7 @@
   >
     <template #activator="{ props: activatorProps }">
       <v-btn
+        class="bb-interactive"
         v-bind="activatorProps"
         class="account-profile__trigger"
         variant="tonal"

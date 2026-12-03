@@ -1,7 +1,7 @@
 <template>
   <button
     type="button"
-    class="sos-fab"
+    class="sos-fab bb-interactive"
     data-test="sos-trigger"
     aria-label="باز کردن فرم درخواست امداد فوری (SOS)"
     title="باز کردن فرم درخواست امداد فوری (SOS)"

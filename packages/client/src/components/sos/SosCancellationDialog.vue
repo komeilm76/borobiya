@@ -1,7 +1,7 @@
 <template>
   <v-dialog :model-value="cancellation.open.value" max-width="500" scrollable :persistent="cancellation.submitting.value"
       @update:model-value="(visible: boolean) => { if (!visible) cancellation.dismiss(); }">
-      <v-card rounded="xl" class="pa-2">
+      <v-card rounded="xl" class="pa-2 bb-motion-scale">
         <v-card-title class="text-wrap">لغو درخواست امداد</v-card-title>
         <v-card-text>
           <p class="mb-4 text-body-2">اگر هنوز به کمک نیاز دارید، درخواست را لغو نکنید. پس از لغو، پیشنهادهای در انتظار بسته می‌شوند و مأموریت امدادگرِ پذیرفته‌شده نیز پایان می‌یابد.</p>

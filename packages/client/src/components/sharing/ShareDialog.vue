@@ -9,7 +9,7 @@
     aria-labelledby="share-dialog-title"
     @update:model-value="onVisibility"
   >
-    <v-card rounded="xl" class="share-dialog" dir="rtl">
+    <v-card rounded="xl" class="share-dialog bb-motion-scale" dir="rtl">
       <header class="share-dialog__header">
         <span class="share-dialog__header-icon" aria-hidden="true">
           <v-icon :icon="shareKind === 'history' ? 'mdi-map-marker-path' : 'mdi-map-marker-account-outline'" size="25" />
