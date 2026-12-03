@@ -29,15 +29,18 @@
         :disabled="!rating.canSubmit.value" @click="rating.submit()">ثبت امتیاز</v-btn>
     </div>
   </section>
+  </Transition>
 </template>
 
 <script setup lang="ts">
 import { computed, toRef, useId } from "vue";
+import { useMotion } from "@/composables/useMotion";
 import type { Mission } from "@shared/index";
 import { useAuthStore } from "@/stores/auth";
 import { useMissionRating } from "@/composables/use-mission-rating";
 import { stars } from "@/mission/rating-presentation";
 
+const panelTransitionName = useMotion().transitionName("bb-motion-rise");
 const props = defineProps<{ mission: Mission | null }>();
 const ratingGroupName = useId();
 const auth = useAuthStore();
