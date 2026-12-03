@@ -48,8 +48,8 @@ describe("show all current POIs on the map", () => {
     }
     expect(sync).not.toContain('button.innerHTML'); // Photon strings never become markup.
     expect(view).toContain('class="user-map-view__search-map-actions"');
-    expect(view).toContain('aria-label="بازگشت به فهرست نتایج جست‌وجو"');
-    expect(view).toContain('@click="selectTool(\'search\')"');
+    expect(view).toContain('placeSearch.mapResults.value.length > 1');
+    expect(view).toContain('aria-label="نمایش دوبارهٔ همهٔ نتایج روی نقشه"');
     const selected = body("syncSelectedPlaceMarker");
     expect(selected).toContain('label.textContent = place.name');
     expect(body("syncDestinationMarker")).toContain('label.textContent = namedSearch ? journey.title.value : ""');
