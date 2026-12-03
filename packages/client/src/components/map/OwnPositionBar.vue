@@ -1,5 +1,5 @@
 <template>
-  <v-card class="own-position bb-floating-card" :class="`own-position--${tone}`" elevation="2" rounded="xl">
+  <v-card class="own-position bb-floating-card bb-motion-rise" :class="`own-position--${tone}`" elevation="2" rounded="xl">
     <div class="own-position__body">
       <span class="own-position__indicator" aria-hidden="true" />
       <div class="own-position__copy">
