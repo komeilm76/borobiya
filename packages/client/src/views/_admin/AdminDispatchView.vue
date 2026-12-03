@@ -71,7 +71,7 @@
         <div class="admin-dispatch__toolbar-actions" role="group" aria-label="تنظیمات، بازخوانی و راهنما">
           <v-menu v-model="soundSettingsOpen" location="bottom end" :close-on-content-click="false">
             <template #activator="{ props: menuProps }">
-              <v-btn id="dispatch-voice-settings" v-bind="menuProps" icon="mdi-cog-outline"
+              <v-btn id="dispatch-voice-settings" class="bb-interactive" v-bind="menuProps" icon="mdi-cog-outline"
                 size="small" variant="text"
                 :aria-label="`تنظیمات؛ ${adminSos.soundMuted ? 'هشدار بی‌صدا' : 'هشدار صوتی فعال'}`"
                 aria-controls="dispatch-voice-settings-panel" />
@@ -106,7 +106,7 @@
             variant="text"
             @click="adminSos.refreshRequests()"
           />
-          <v-btn id="dispatch-help-button" icon="mdi-help-circle-outline" size="small" variant="text"
+          <v-btn id="dispatch-help-button" class="bb-interactive" icon="mdi-help-circle-outline" size="small" variant="text"
             aria-label="راهنمای مرکز اعزام و شرایط امدادگران" title="راهنمای مرکز اعزام"
             aria-controls="dispatch-help-dialog" :aria-expanded="helpDialogOpen"
             @click="helpDialogOpen = true" />

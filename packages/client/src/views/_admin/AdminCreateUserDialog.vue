@@ -2,7 +2,7 @@
   <v-dialog :model-value="modelValue" max-width="720" scrollable persistent :fullscreen="isPhone"
     aria-labelledby="admin-create-user-title" @after-leave="emit('closed')"
     @update:model-value="(open: boolean) => { if (!open) close(); }">
-    <v-card class="admin-create-user" rounded="xl" dir="rtl">
+    <v-card class="admin-create-user bb-motion-scale" rounded="xl" dir="rtl">
       <header class="admin-create-user__header">
         <span class="admin-create-user__header-icon" aria-hidden="true"><v-icon icon="mdi-account-plus-outline" size="25" /></span>
         <div class="admin-create-user__heading">
@@ -76,7 +76,7 @@
       <v-card-actions class="admin-create-user__actions">
         <v-spacer />
         <v-btn variant="text" rounded="lg" :disabled="saving" @click="close">انصراف</v-btn>
-        <v-btn color="primary" variant="flat" rounded="lg" type="submit" form="admin-create-user-fields"
+        <v-btn class="bb-interactive" color="primary" variant="flat" rounded="lg" type="submit" form="admin-create-user-fields"
           :loading="saving" :disabled="saving">ساخت حساب</v-btn>
       </v-card-actions>
     </v-card>

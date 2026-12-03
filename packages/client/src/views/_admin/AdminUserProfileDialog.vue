@@ -2,7 +2,7 @@
   <v-dialog :model-value="modelValue" max-width="46rem" scrollable :fullscreen="isPhone"
     aria-labelledby="admin-user-profile-title" @after-leave="emit('closed')"
     @update:model-value="(open: boolean) => { if (!open) emit('update:modelValue', false); }">
-    <v-card class="admin-profile" rounded="xl" dir="rtl">
+    <v-card class="admin-profile bb-motion-scale" rounded="xl" dir="rtl">
       <header class="admin-profile__header">
         <div class="admin-profile__heading">
           <span class="admin-profile__eyebrow">پنل مدیریت / جزئیات حساب</span>
@@ -99,7 +99,7 @@
       </v-card-text>
       <v-card-actions class="admin-profile__actions">
         <span>اطلاعات این نمایه فقط برای مشاهده است.</span>
-        <v-btn variant="tonal" color="primary" @click="emit('update:modelValue', false)">بستن پروفایل</v-btn>
+        <v-btn class="bb-interactive" variant="tonal" color="primary" @click="emit('update:modelValue', false)">بستن پروفایل</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
