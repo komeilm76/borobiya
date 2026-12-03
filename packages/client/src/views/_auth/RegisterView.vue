@@ -19,7 +19,7 @@
         </div>
       </aside>
 
-      <v-card class="auth-card auth-card-register" elevation="0" rounded="xl">
+      <v-card class="auth-card auth-card-register bb-motion-rise" elevation="0" rounded="xl">
         <v-card-text class="auth-card-body">
           <div class="auth-card-heading">
             <span class="auth-card-icon"><v-icon icon="mdi-account-plus-outline" size="25" /></span>

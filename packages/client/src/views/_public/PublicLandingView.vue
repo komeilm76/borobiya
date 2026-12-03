@@ -9,10 +9,10 @@
           با اختیار شما، نه با اشتراک خودکار موقعیت.
         </p>
         <div class="public-hero__actions">
-          <RouterLink class="public-button public-button--primary" to="/_auth/register">
+          <RouterLink class="public-button public-button--primary bb-interactive" to="/_auth/register">
             شروع همراهی <v-icon icon="mdi-arrow-left" size="21" aria-hidden="true" />
           </RouterLink>
-          <RouterLink class="public-button public-button--outline" to="/_auth/login">حساب دارم؛ ورود</RouterLink>
+          <RouterLink class="public-button public-button--outline bb-interactive" to="/_auth/login">حساب دارم؛ ورود</RouterLink>
         </div>
         <p class="public-hero__assurance"><v-icon icon="mdi-shield-check-outline" size="19" aria-hidden="true" /> موقعیت شما تنها با انتخاب خودتان به اشتراک گذاشته می‌شود.</p>
       </div>
