@@ -1,5 +1,6 @@
 <template>
   <!-- A separate, scrollable route chooser; the map remains visible behind it. -->
+  <Transition :name="sheetTransitionName">
   <section v-if="open && api.point.value" class="point-route-choices-shell"
     role="region" aria-label="انتخاب مسیر" @keydown.esc.stop.prevent="emit('close')">
     <v-card id="map-point-route-choices-sheet" class="point-route-choices bb-floating-card bb-map-navigation-card bb-motion-rise" elevation="3" rounded="xl" dir="rtl" tabindex="-1">
@@ -34,11 +35,14 @@
       </footer>
     </v-card>
   </section>
+  </Transition>
 </template>
 
 <script setup lang="ts">
+import { useMotion } from "@/composables/useMotion";
 import type { usePointRoute } from "@/composables/use-point-route";
 import { formatRouteDistance, formatRouteDuration } from "@/sos/route-preview";
+const sheetTransitionName = useMotion().transitionName("bb-motion-rise");
 defineProps<{ api: ReturnType<typeof usePointRoute>; open: boolean; showSearch: boolean }>();
 const emit = defineEmits<{ close: []; choose: [index: number]; confirm: []; search: [] }>();
 </script>

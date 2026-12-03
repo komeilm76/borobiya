@@ -1,5 +1,6 @@
 <template>
   <!-- The same nonmodal point -> travel flow on phones, tablets and desktops. -->
+  <Transition :name="sheetTransitionName">
   <section v-if="api.point.value && api.sheetOpen.value && !choicesOpen && !pickingOrigin"
     class="point-route-shell" :class="{ 'point-route-shell--expanded': step === 'plan', 'point-route-shell--search-place': !!searchPlace && step === 'point' }"
     role="region" aria-label="مقصد و برنامه‌ریزی سفر" @keydown.esc.stop.prevent="onEscape">
@@ -88,6 +89,7 @@
       </div>
     </v-card>
   </section>
+  </Transition>
   <!-- Destructive removal still needs explicit confirmation. -->
   <v-dialog v-model="confirmDeleteOpen" max-width="24rem" :close-on-back="false"
     aria-labelledby="point-route-delete-title" aria-describedby="point-route-delete-description"
@@ -109,6 +111,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { useShare } from "@vueuse/core";
+import { useMotion } from "@/composables/useMotion";
 import type { useReversePlace } from "@/composables/use-reverse-place";
 import type { usePointRoute } from "@/composables/use-point-route";
 import type { OwnMapFix } from "@/composables/use-own-map-position";
@@ -116,6 +119,7 @@ import { createShareAttemptFence, selectedPointShare } from "@/map/selected-poin
 import { transportLabel } from "@/map/transport-options";
 import { resultAppearance } from "@/map/search-result-presentation";
 import type { GeocodeResult } from "@shared/index";
+const sheetTransitionName = useMotion().transitionName("bb-motion-rise");
 const props = defineProps<{
   api: ReturnType<typeof usePointRoute>;
   reverse: ReturnType<typeof useReversePlace>;

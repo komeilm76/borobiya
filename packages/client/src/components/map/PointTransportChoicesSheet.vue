@@ -1,5 +1,6 @@
 <template>
   <!-- Match the route chooser: a nonmodal, bounded sheet over the visible map. -->
+  <Transition :name="sheetTransitionName">
   <section v-if="open && (api?.point.value || missionId)" class="point-transport-choices-shell"
     :class="{ 'point-transport-choices-shell--mission': !!missionId }"
     role="region" aria-label="انتخاب وسیلهٔ حرکت" @keydown.esc.stop.prevent="emit('close')">
@@ -28,13 +29,16 @@
       </footer>
     </v-card>
   </section>
+  </Transition>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import { useMotion } from "@/composables/useMotion";
 import type { TransportProfile } from "@/api/mission-routing";
 import type { usePointRoute } from "@/composables/use-point-route";
 import { transportOptions } from "@/map/transport-options";
+const sheetTransitionName = useMotion().transitionName("bb-motion-rise");
 const props = defineProps<{
   api?: ReturnType<typeof usePointRoute>;
   /** The private mission map has a fixed incident, not a freely selected map point. */
