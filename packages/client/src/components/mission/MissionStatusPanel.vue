@@ -1,6 +1,6 @@
 <template>
-  <v-card tag="section" elevation="3" rounded="xl" id="mission-status-panel" class="bb-motion-rise"
-    class="mission-desk__card bb-floating-card bb-map-navigation-card" aria-label="اطلاعات مأموریت" tabindex="-1">
+  <v-card tag="section" elevation="3" rounded="xl" id="mission-status-panel"
+    class="mission-desk__card bb-floating-card bb-map-navigation-card bb-motion-rise" aria-label="اطلاعات مأموریت" tabindex="-1">
     <div class="mission-desk__card-header">
       <h2>اطلاعات مأموریت</h2>
       <v-btn icon="mdi-close" variant="text" aria-label="بستن اطلاعات مأموریت" @click="emit('close')" />
