@@ -15,7 +15,7 @@ describe("private map position bar (no Vue mount)", () => {
   });
 
   it("keeps map and privacy controls wired while following the broadcast bar hierarchy", () => {
-    expect(bar).toContain('class="own-position bb-floating-card"');
+    expect(bar).toContain('class="own-position bb-floating-card bb-motion-rise"');
     expect(bar).toContain('elevation="2" rounded="xl"');
     expect(bar).toContain('class="own-position__indicator" aria-hidden="true"');
     expect(bar).toContain('class="own-position__copy"');

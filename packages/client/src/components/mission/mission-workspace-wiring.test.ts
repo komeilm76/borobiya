@@ -10,7 +10,7 @@ const cards = readFileSync(new URL("./MissionMapCards.vue", import.meta.url), "u
 describe("mission map workspace", () => {
   it("reuses the map's navigation-card surface but keeps its one private room canvas", () => {
     expect(view).toContain('class="mission-route bb-map-navigation-card bb-floating-card"');
-    expect(status).toContain('class="mission-desk__card bb-floating-card bb-map-navigation-card"');
+    expect(status).toContain('class="mission-desk__card bb-floating-card bb-map-navigation-card bb-motion-rise"');
     expect(view).toContain('<MissionLivePanel :mission="desk.activeMission.value" fullscreen');
     expect(view).not.toContain('background: #21383a');
     expect(view).toContain('max-height: calc(100dvh - 19rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))');

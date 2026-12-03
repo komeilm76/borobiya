@@ -48,7 +48,7 @@ describe("all page and component elevation roles", () => {
     expect(userMap).not.toContain('user-map-view__toolbar-card');
     expect(userMap).not.toContain('<OwnPositionBar :api="own"');
     expect(userMap).toContain('class="user-map-view__recenter"');
-    expect(source("../components/map/OwnPositionBar.vue")).toContain('class="own-position bb-floating-card" :class="`own-position--${tone}`" elevation="2"');
+    expect(source("../components/map/OwnPositionBar.vue")).toContain('class="own-position bb-floating-card bb-motion-rise" :class="`own-position--${tone}`" elevation="2"');
     const dispatch = source("../views/_admin/AdminDispatchView.vue");
     expect(dispatch).not.toContain('class="map-selected-alert-card"');
     expect(dispatch).toMatch(/\.admin-dispatch__search\s*\{[^}]*box-shadow: var\(--bb-shadow-overlay\);/);
