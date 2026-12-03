@@ -25,7 +25,7 @@ describe("configurable button corners", () => {
     for (const selector of [".device-priority__session > .v-btn", ".device-priority__confirm-actions :deep(.v-btn)"]) {
       expect(panel.split(`${selector} {`)[1]?.split("}")[0]).toContain("border-radius: var(--bb-radius-button, 12px);");
     }
-    expect(view).toContain('class="user-devices__back"');
+    expect(view).toContain('class="user-devices__back bb-interactive"');
     expect(view).not.toMatch(/\.user-devices__back\s*\{[^}]*border-radius:/);
   });
 });

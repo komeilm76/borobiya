@@ -58,7 +58,7 @@ describe("compact dispatch search and on-demand guidance", () => {
   });
 
   it("moves non-actionable information out of the scrollport without hiding dispatch safeguards", () => {
-    expect(markup).toContain('id="dispatch-help-button" icon="mdi-help-circle-outline"');
+    expect(markup).toContain('id="dispatch-help-button" class="bb-interactive" icon="mdi-help-circle-outline"');
     expect(markup).toContain('aria-controls="dispatch-help-dialog" :aria-expanded="helpDialogOpen"');
     expect(guide).toContain('معیارهای فهرست امدادگران');
     expect(guide).toContain('جست‌وجوی دستی فاصله و تخصص را تأیید نمی‌کند');

@@ -19,9 +19,9 @@ function css(source: string, name: string): string {
 
 describe("map navigation card visual language (nonmounted)", () => {
   it("gives preview, route/transport choices and guidance the same floating widget surface", () => {
-    expect(point).toContain('class="point-route bb-floating-card bb-map-navigation-card"');
-    expect(routes).toContain('class="point-route-choices bb-floating-card bb-map-navigation-card"');
-    expect(transport).toContain('class="point-transport-choices bb-floating-card bb-map-navigation-card"');
+    expect(point).toContain('class="point-route bb-floating-card bb-map-navigation-card bb-motion-rise"');
+    expect(routes).toContain('class="point-route-choices bb-floating-card bb-map-navigation-card bb-motion-rise"');
+    expect(transport).toContain('class="point-transport-choices bb-floating-card bb-map-navigation-card bb-motion-rise"');
     expect(map).toContain('id="map-navigation-sheet" class="user-map-view__journey-content bb-floating-card bb-map-navigation-card"');
     expect(common).toMatch(/\.v-card\.bb-map-navigation-card\s*\{[^}]*border: 1px solid rgba\(var\(--v-theme-on-surface\), 0\.1\);/);
     expect(common).toContain('border-radius: var(--bb-radius-card, 24px) !important;');

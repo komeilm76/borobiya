@@ -9,7 +9,7 @@ const css = parse(dialog).descriptor.styles[0]!.content;
 
 describe("admin user provisioning", () => {
   it("places a prominent create action beside refresh and returns focus on close", () => {
-    expect(page).toContain('class="admin-create-button" @click="openCreate($event)"');
+    expect(page).toContain('class="admin-create-button bb-interactive" @click="openCreate($event)"');
     expect(page).toContain('<AdminCreateUserDialog :model-value="createOpen"');
     expect(page).toContain('@created="handleUserCreated" @closed="restoreCreateFocus"');
     expect(page).toContain('if (createTrigger?.isConnected) createTrigger.focus({ preventScroll: true });');

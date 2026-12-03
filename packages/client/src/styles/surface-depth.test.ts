@@ -28,7 +28,7 @@ describe("surface depth across light and dark UI", () => {
       expect(source(path)).toMatch(/<v-card\s+elevation="0"\s+rounded="xl"\s+class="overflow-hidden bb-surface-card"/);
     }
     expect(source("../components/sharing/ShareLists.vue"))
-      .toMatch(/<v-card class="share-lists bb-surface-card" elevation="0"/);
+      .toMatch(/<v-card class="share-lists bb-surface-card bb-motion-rise" elevation="0"/);
     expect(source("../views/_admin/AdminUsersView.vue"))
       .toMatch(/\.admin-users-card\s*\{[^}]*box-shadow:\s*var\(--bb-shadow-surface\)\s*!important;/);
   });

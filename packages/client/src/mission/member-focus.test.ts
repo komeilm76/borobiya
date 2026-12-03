@@ -21,7 +21,7 @@ describe("full-screen mission member focus", () => {
     expect(freshMissionMemberCamera(statuses, "requester")).toEqual([51.4, 35.7]);
   });
   it("makes the entire fresh, authorized role row the map-focus target", () => {
-    expect(panel).toContain('type="button" class="live-panel__member"');
+    expect(panel).toContain('type="button" class="live-panel__member bb-interactive"');
     expect(panel).toContain(':disabled="!member.fresh || !member.entry || !map || !visible"');
     expect(panel).toContain('@click="focusMember(member.role)"');
     expect(panel).toContain('freshMissionMemberCamera(live.participantStatus.value, role)');

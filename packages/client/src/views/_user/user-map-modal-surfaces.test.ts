@@ -55,7 +55,7 @@ describe("all three phone map modal surfaces", () => {
     expect(search).toContain(".place-search__result--selected");
     expect(companions).toContain('class="live-companions__peer-button"');
     for (const [component, name] of [[search, "place-search"], [history, "history-playback"], [companions, "live-companions"]]) {
-      expect(component).toContain(`class="${name} bb-floating-card"`);
+      expect(component).toMatch(new RegExp(`class="${name} bb-floating-card(?: bb-motion-rise)?"`));
       expect(compiled(component, `${name}.vue`)).toContain(`.${name}[data-v-modal-surfaces]`);
     }
     expect(compiled(view, "UserMapView.vue")).toContain(".user-map-view__live-dialog .live-companions.v-card");
