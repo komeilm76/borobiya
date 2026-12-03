@@ -503,6 +503,7 @@ function onOriginPickerEscape(event: KeyboardEvent): void {
   event.preventDefault(); event.stopPropagation();
   cancelOriginPicker();
 }
+const pendingTripOrigin = ref<PickedMapPoint | null>(null);
 function chooseOrigin(point: PickedMapPoint): void {
   const instance = map.value;
   if (!originPickerOpen.value || !instance || !auth.user?.id || mode.value !== "trips" ||
@@ -513,11 +514,17 @@ function chooseOrigin(point: PickedMapPoint): void {
   const selected = { lat: point.lat, lon };
   const bounds = instance.getMaxBounds();
   if (!Number.isFinite(selected.lat) || Math.abs(selected.lat) > 90 || !Number.isFinite(lon) ||
-    bounds && !bounds.contains([lon, selected.lat]) || !journey.setManualOrigin(selected)) {
+    bounds && !bounds.contains([lon, selected.lat])) {
     originPickError.value = "این نقطه خارج از محدودهٔ نقشه است؛ مبدأ دیگری انتخاب کنید.";
     return;
   }
   const shouldOpenDestination = !journey.point.value;
+  if (shouldOpenDestination) {
+    pendingTripOrigin.value = selected;
+  } else if (!journey.setManualOrigin(selected)) {
+    originPickError.value = "این نقطه خارج از محدودهٔ نقشه است؛ مبدأ دیگری انتخاب کنید.";
+    return;
+  }
   cancelOriginPicker(!shouldOpenDestination);
   if (shouldOpenDestination) openDestinationPicker();
 }
@@ -545,8 +552,9 @@ const tripCenterPreview = ref<PickedMapPoint | null>(null);
 const tripPickError = ref<string | null>(null);
 function useGpsOriginFromPicker(): void {
   if (!originPickerOpen.value || journey.navigating.value || missionActive.value) return;
-  journey.setManualOrigin(null);
   const shouldOpenDestination = !journey.point.value;
+  if (shouldOpenDestination) pendingTripOrigin.value = null;
+  else journey.setManualOrigin(null);
   cancelOriginPicker(!shouldOpenDestination);
   if (shouldOpenDestination) openDestinationPicker();
 }
@@ -3117,7 +3125,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
  * stacked cards. Fullscreen tools keep their own scrolling content and close actions. */
 @media (max-width: 599px) {
   .user-map-view__point-picker--open {
-    top: auto; left: .75rem; right: .75rem;
+    top: auto; left: .75rem; right: .75rem; transform: none;
     bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
     width: auto; max-height: max(8rem, calc(50dvh - 7rem - env(safe-area-inset-bottom, 0px)));
   }
