@@ -465,13 +465,87 @@ a {
 
 .page-fade-enter-active,
 .page-fade-leave-active {
-  transition: opacity 0.16s ease, transform 0.16s ease;
+  transition: opacity var(--bb-motion-duration-page, 160ms) var(--bb-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+    transform var(--bb-motion-duration-page, 160ms) var(--bb-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 
 .page-fade-enter-from,
 .page-fade-leave-to {
   opacity: 0;
-  transform: translateY(5px);
+  transform: translateY(var(--bb-motion-distance-small, 4px));
+}
+
+/* Standard motion primitives. Prefer opacity/transform; avoid animating layout
+   properties such as height/width outside explicitly measured sheet gestures. */
+.bb-motion-fade-enter-active,
+.bb-motion-fade-leave-active {
+  transition: opacity var(--bb-motion-duration-standard, 180ms) var(--bb-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+.bb-motion-fade-enter-from,
+.bb-motion-fade-leave-to { opacity: 0; }
+
+.bb-motion-rise-enter-active,
+.bb-motion-rise-leave-active {
+  transition: opacity var(--bb-motion-duration-standard, 180ms) var(--bb-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+    transform var(--bb-motion-duration-standard, 180ms) var(--bb-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+.bb-motion-rise-enter-from,
+.bb-motion-rise-leave-to {
+  opacity: 0;
+  transform: translateY(var(--bb-motion-distance-medium, 8px));
+}
+
+.bb-motion-scale-enter-active,
+.bb-motion-scale-leave-active {
+  transition: opacity var(--bb-motion-duration-fast, 120ms) var(--bb-motion-easing-emphasized, cubic-bezier(0.2, 0.8, 0.2, 1)),
+    transform var(--bb-motion-duration-fast, 120ms) var(--bb-motion-easing-emphasized, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
+.bb-motion-scale-enter-from,
+.bb-motion-scale-leave-to {
+  opacity: 0;
+  transform: scale(0.98);
+}
+
+.bb-interactive {
+  transition: background-color var(--bb-motion-duration-fast, 120ms) var(--bb-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+    border-color var(--bb-motion-duration-fast, 120ms) var(--bb-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+    box-shadow var(--bb-motion-duration-fast, 120ms) var(--bb-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+    transform var(--bb-motion-duration-fast, 120ms) var(--bb-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-fade-enter-active,
+  .page-fade-leave-active,
+  .bb-motion-fade-enter-active,
+  .bb-motion-fade-leave-active,
+  .bb-motion-rise-enter-active,
+  .bb-motion-rise-leave-active,
+  .bb-motion-scale-enter-active,
+  .bb-motion-scale-leave-active,
+  .bb-interactive {
+    transition: none !important;
+  }
+  .page-fade-enter-from,
+  .page-fade-leave-to,
+  .bb-motion-fade-enter-from,
+  .bb-motion-fade-leave-to,
+  .bb-motion-rise-enter-from,
+  .bb-motion-rise-leave-to,
+  .bb-motion-scale-enter-from,
+  .bb-motion-scale-leave-to {
+    opacity: 1;
+    transform: none;
+  }
+  .bb-interactive:hover,
+  .bb-interactive:focus-visible {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .bb-interactive {
+    border: 1px solid CanvasText;
+  }
 }
 
 @media (max-width: 760px) {

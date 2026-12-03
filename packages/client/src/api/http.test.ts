@@ -103,4 +103,21 @@ describe("same-origin API client", () => {
       "Bearer rotated-access-token"
     );
   });
+
+  it("aborts and rejects with REQUEST_TIMEOUT when timeoutMs elapses", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+      const pending = requestJson("/_public/health", { timeoutMs: 250 });
+      const assertion = expect(pending).rejects.toMatchObject({
+        name: "ApiError",
+        status: 408,
+        code: "REQUEST_TIMEOUT"
+      });
+      await vi.advanceTimersByTimeAsync(250);
+      await assertion;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

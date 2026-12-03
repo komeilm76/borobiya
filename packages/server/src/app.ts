@@ -59,6 +59,7 @@ import { registerLocationHistoryShareRoutes } from "./location/history";
 import { registerLocationShareRoutes } from "./location/shares";
 import { registerAuthRoutes, type PasswordHasher } from "./auth/register";
 import { registerHttpSecurityPlugins } from "./plugins/security";
+import { registerRequestContext } from "./plugins/request-context";
 import { registerErrorEnvelope } from "./plugins/error-envelope";
 import { registerSwagger } from "./plugins/swagger";
 
@@ -143,6 +144,7 @@ export async function createFastifyApp(
 
   await app.register(cookie);
   await registerHttpSecurityPlugins(app, config);
+  registerRequestContext(app);
   // Registered before the routes so a store failure anywhere lands as the documented envelope
   // instead of Fastify's default body, which carried the driver's message to the browser.
   registerErrorEnvelope(app);

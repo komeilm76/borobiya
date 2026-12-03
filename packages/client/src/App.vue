@@ -187,7 +187,7 @@
           <strong>در حال اتصال به بوروبیا…</strong>
           <span>در شبکهٔ کند ممکن است این مرحله چند لحظه طول بکشد.</span>
         </div>
-        <Transition v-else mode="out-in" name="page-fade">
+        <Transition v-else mode="out-in" :name="pageTransitionName">
           <!-- Map query changes must not tear down a live trip, dispatch selection or MapLibre. -->
           <component :is="Component" :key="route.name === 'user-map' || route.name === 'admin-dispatch' ? route.path : route.fullPath" />
         </Transition>
@@ -273,6 +273,7 @@ const MapSidebar = defineAsyncComponent(() => import("./components/shell/MapSide
 const MapProposalSidebar = defineAsyncComponent(() => import("./components/shell/MapProposalSidebar.vue"));
 const SosRequestSheet = defineAsyncComponent(() => import("./components/sos/SosRequestSheet.vue"));
 import { useLogoutConfirmation } from "./composables/use-logout-confirmation";
+import { useMotion } from "./composables/useMotion";
 import { accountSessionKey } from "./composables/device-identity";
 import { pinia } from "./stores";
 import { useAdminSosStore } from "./stores/admin-sos";
@@ -287,6 +288,8 @@ import { useSosSheetStore } from "./stores/sos-sheet";
 import { useThemeStore } from "./stores/theme";
 
 const auth = useAuthStore(pinia);
+const motion = useMotion();
+const pageTransitionName = motion.transitionName("page-fade");
 const adminSos = useAdminSosStore(pinia);
 const proposalInbox = useProposalInboxStore(pinia);
 const missionShare = useRescuerMissionShareStore(pinia);

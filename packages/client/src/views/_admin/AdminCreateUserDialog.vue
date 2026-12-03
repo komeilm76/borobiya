@@ -85,7 +85,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { useMediaQuery } from "@vueuse/core";
+import { useIsPhone } from "@/composables/useMediaQuery";
 import { createAdminUserSchema, type UserProfile } from "@shared/index";
 import { ApiError } from "../../api/http";
 import { friendlyErrorMessage } from "../../api/error-message";
@@ -95,7 +95,7 @@ import { useAuthStore } from "../../stores/auth";
 const props = defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [open: boolean]; created: [user: UserProfile]; closed: [] }>();
 const auth = useAuthStore();
-const isPhone = useMediaQuery("(max-width: 600px)");
+const isPhone = useIsPhone();
 const username = ref("");
 const password = ref("");
 const confirmation = ref("");

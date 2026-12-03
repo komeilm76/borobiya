@@ -21,28 +21,19 @@
         </div>
       </div>
 
-      <v-card class="welcome-card" elevation="0" rounded="xl">
-        <v-card-text class="welcome-card-content">
-          <div class="welcome-symbol" aria-hidden="true">
-            <span class="symbol-orbit orbit-one" />
-            <span class="symbol-orbit orbit-two" />
-            <v-icon :icon="icon" size="44" />
-            <span class="symbol-spark" />
-          </div>
-          <div class="status-label">
-            <span class="status-dot" />
-            در حال آماده‌سازی
-          </div>
-          <h2 class="welcome-title">این بخش به‌زودی آماده می‌شود</h2>
-          <p class="welcome-copy">
-            چارچوب برنامه آماده است؛ قابلیت‌های این صفحه در گام‌های بعدی به‌تدریج اضافه می‌شوند.
-          </p>
+      <AppStatePanel
+        state="empty"
+        :icon="icon"
+        title="این بخش به‌زودی آماده می‌شود"
+        message="چارچوب برنامه آماده است؛ قابلیت‌های این صفحه در گام‌های بعدی به‌تدریج اضافه می‌شوند."
+      >
+        <template #actions>
           <v-btn to="/_public/landing" color="primary" variant="flat" rounded="lg" size="large" block>
             <v-icon class="me-2" icon="mdi-home-outline" />
             بازگشت به خانه
           </v-btn>
-        </v-card-text>
-      </v-card>
+        </template>
+      </AppStatePanel>
     </div>
 
     <div class="skeleton-note">
@@ -57,6 +48,8 @@
 </template>
 
 <script setup lang="ts">
+import AppStatePanel from "@/components/ui/AppStatePanel.vue";
+
 defineProps<{
   title: string;
   area: string;

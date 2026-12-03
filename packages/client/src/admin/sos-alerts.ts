@@ -319,31 +319,33 @@ export async function playSosAlertSound(
 ): Promise<boolean> {
   if (options.muted) return false;
 
+  let context: AlertAudioContextLike | null = null;
   try {
-    const context = (options.createContext ?? defaultAudioContextFactory)();
+    context = (options.createContext ?? defaultAudioContextFactory)();
     if (!context) return false;
+    const activeContext = context;
 
-    if (context.state === "suspended" && context.resume) {
-      await context.resume();
+    if (activeContext.state === "suspended" && activeContext.resume) {
+      await activeContext.resume();
     }
 
     const notes = SOS_SEVERITY_PRESENTATION[severity].frequenciesHz;
     const stepSeconds = 0.16;
     const noteDuration = 0.13;
-    const baseTime = context.currentTime + 0.01;
+    const baseTime = activeContext.currentTime + 0.01;
 
     notes.forEach((hz, index) => {
       const start = baseTime + index * stepSeconds;
       const stop = start + noteDuration;
-      const osc = context.createOscillator();
-      const gain = context.createGain();
+      const osc = activeContext.createOscillator();
+      const gain = activeContext.createGain();
       osc.type = severity === "high" ? "triangle" : "sine";
       osc.frequency.setValueAtTime(hz, start);
       gain.gain.setValueAtTime(0.001, start);
       gain.gain.linearRampToValueAtTime(0.22, start + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.001, stop);
       osc.connect(gain);
-      gain.connect(context.destination);
+      gain.connect(activeContext.destination);
       osc.start(start);
       osc.stop(stop + 0.01);
     });
@@ -351,12 +353,14 @@ export async function playSosAlertSound(
     const totalMs = Math.ceil((notes.length * stepSeconds + 0.2) * 1000);
     const schedule = options.scheduleClose ?? ((fn, ms) => setTimeout(fn, ms));
     schedule(() => {
-      void context.close?.().catch(() => {});
+      void activeContext.close?.().catch(() => {});
     }, totalMs);
 
     return true;
   } catch {
-    // Autoplay policies block ungestured audio until first click; fail silently without crashing UI.
+    // Autoplay policies block ungestured audio until first click; close any
+    // created context so repeated failures never exhaust AudioContext limits.
+    void context?.close?.().catch(() => {});
     return false;
   }
 }

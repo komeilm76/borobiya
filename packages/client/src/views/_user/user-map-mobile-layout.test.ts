@@ -69,7 +69,7 @@ describe("mobile map viewport and overlay tools", () => {
   });
 
   it("opens full-size phone dialogs from workspace tabs and the single common Search action", () => {
-    expect(view).toContain('useMediaQuery("(max-width: 599px)")');
+    expect(view).toContain("useIsPhone()");
     expect(view).toContain(':id="`map-mode-${item.id}`"');
     expect(view).toContain('if (next === "history") void selectTool("history");');
     expect(view).toContain('else if (next === "sharing") void selectTool("live");');

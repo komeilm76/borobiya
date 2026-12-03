@@ -4,7 +4,7 @@
     inset
     scrollable
     max-width="740"
-    :persistent="sos.submitting.value || cancellation.submitting.value"
+    :persistent="sos.submitting.value || cancellation.submitting.value || confirmNewRequestOpen"
     @update:model-value="onVisibility"
   >
     <v-card rounded="t-xl" class="sos-sheet">
@@ -72,7 +72,7 @@
             <v-btn variant="tonal" color="primary" rounded="lg" :to="{ path: '/_user/sos-history', query: { request: sos.createdRequestId.value } }" @click="close">
               پیگیری در سوابق
             </v-btn>
-            <v-btn variant="tonal" color="primary" rounded="lg" @click="startFresh">
+            <v-btn id="sos-new-request-open" variant="tonal" color="primary" rounded="lg" @click="requestFresh">
               ثبت درخواست جدید
             </v-btn>
             <v-btn color="primary" variant="flat" rounded="lg" @click="close">بستن</v-btn>
@@ -89,8 +89,11 @@
             <v-btn variant="text" color="error" rounded="lg" :disabled="sos.submitting.value" @click="cancellation.show()">
               لغو این درخواست
             </v-btn>
-            <v-btn variant="text" rounded="lg" :disabled="sos.submitting.value" @click="startFresh">
+            <v-btn id="sos-new-request-open" variant="text" rounded="lg" :disabled="sos.submitting.value" @click="requestFresh">
               ثبت درخواست جدید
+            </v-btn>
+            <v-btn variant="tonal" color="primary" rounded="lg" :to="{ path: '/_user/sos-history', query: { request: sos.createdRequestId.value } }" @click="close">
+              پیگیری در سوابق
             </v-btn>
             <v-btn variant="tonal" rounded="lg" :disabled="sos.submitting.value" @click="sos.clearPhoto()">
               ادامه بدون تصویر
@@ -404,6 +407,22 @@
       </v-card-actions>
     </v-card>
     <SosCancellationDialog :cancellation="cancellation" />
+    <v-dialog v-model="confirmNewRequestOpen" max-width="30rem" scrollable
+      aria-labelledby="sos-new-request-title" aria-describedby="sos-new-request-description"
+      @after-enter="focusNewRequestCancel" @after-leave="restoreNewRequestFocus">
+      <v-card class="sos-sheet__new-confirm" rounded="xl" dir="rtl">
+        <v-card-title id="sos-new-request-title">درخواست امداد دیگری ثبت شود؟</v-card-title>
+        <v-card-text id="sos-new-request-description">
+          درخواست <code dir="ltr">{{ sos.createdRequestId.value }}</code> همچنان ثبت‌شده باقی می‌ماند و خودکار لغو نمی‌شود.
+          <p v-if="sos.awaitingPhotoRetry.value" class="mt-2">تصویر این درخواست هنوز ارسال نشده است. اگر ادامه دهید، امکان تلاش دوباره برای همین تصویر در این فرم از دست می‌رود.</p>
+          <p class="mt-2">برای پیگیری یا لغو درخواست قبلی، به سوابق درخواست‌ها بروید.</p>
+        </v-card-text>
+        <v-card-actions>
+          <v-btn id="sos-new-request-cancel" variant="tonal" color="primary" rounded="lg" @click="confirmNewRequestOpen = false">بازگشت به درخواست فعلی</v-btn>
+          <v-btn color="error" variant="flat" rounded="lg" @click="confirmFresh">شروع درخواست جدید</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </v-bottom-sheet>
 </template>
 
@@ -419,7 +438,7 @@ import { mapStyleForTheme } from "@/components/map/map-canvas-options";
 import { useSosRequest } from "@/composables/use-sos-request";
 import { useSosCancellation } from "@/composables/use-sos-cancellation";
 import SosCancellationDialog from "@/components/sos/SosCancellationDialog.vue";
-import { SOS_DESCRIPTION_MAX_LENGTH, SOS_SEVERITY_OPTIONS, shouldResetSosOnClose, sosIssueMessage } from "@/sos/sos-form";
+import { SOS_DESCRIPTION_MAX_LENGTH, SOS_SEVERITY_OPTIONS, shouldConfirmNewSos, shouldResetSosOnClose, sosIssueMessage } from "@/sos/sos-form";
 import { useAuthStore } from "@/stores/auth";
 import { useThemeStore } from "@/stores/theme";
 
@@ -632,6 +651,30 @@ function onFilePicked(event: Event): void {
   if (input) input.value = "";
 }
 
+const confirmNewRequestOpen = ref(false);
+let newRequestConfirmed = false;
+function requestFresh(): void {
+  if (sos.submitting.value || cancellation.submitting.value) return;
+  if (shouldConfirmNewSos({ createdRequestId: sos.createdRequestId.value, cancelled: cancellation.cancelled.value })) {
+    confirmNewRequestOpen.value = true;
+    return;
+  }
+  startFresh();
+}
+function confirmFresh(): void {
+  if (!confirmNewRequestOpen.value || !sos.createdRequestId.value || sos.submitting.value || cancellation.submitting.value) return;
+  newRequestConfirmed = true;
+  confirmNewRequestOpen.value = false;
+  startFresh();
+}
+function focusNewRequestCancel(): void { document.getElementById("sos-new-request-cancel")?.focus(); }
+function restoreNewRequestFocus(): void {
+  if (!props.modelValue) return;
+  if (newRequestConfirmed) {
+    newRequestConfirmed = false;
+    formElement.value?.querySelector<HTMLElement>('input[name="sos-severity"]')?.focus();
+  } else document.getElementById("sos-new-request-open")?.focus();
+}
 function startFresh(): void {
   if (sos.submitting.value || cancellation.submitting.value) return;
   showValidation.value = false;
@@ -642,7 +685,7 @@ function startFresh(): void {
 }
 
 function onVisibility(next: boolean): void {
-  if (!next && (sos.submitting.value || cancellation.submitting.value)) return;
+  if (!next && (sos.submitting.value || cancellation.submitting.value || confirmNewRequestOpen.value)) return;
   emit("update:modelValue", next);
 }
 
@@ -667,6 +710,8 @@ watch(
       return;
     }
     if (cancellation.submitting.value) return;
+    confirmNewRequestOpen.value = false;
+    newRequestConfirmed = false;
     showValidation.value = false;
     cancellation.dismiss();
     detachPickerEvents?.();
@@ -854,6 +899,12 @@ onBeforeUnmount(() => {
 .sos-sheet__actions {
   padding: 0.85rem 1.25rem;
 }
+.sos-sheet__new-confirm { max-height: min(85dvh, 34rem); overflow: hidden; }
+.sos-sheet__new-confirm :deep(.v-card-title) { white-space: normal; overflow-wrap: anywhere; }
+.sos-sheet__new-confirm :deep(.v-card-text) { overflow-y: auto; line-height: 1.7; }
+.sos-sheet__new-confirm :deep(.v-card-actions) { flex-wrap: wrap; gap: .5rem; padding: .75rem; }
+.sos-sheet__new-confirm :deep(.v-card-actions .v-btn) { min-height: 44px; height: auto; }
+.sos-sheet__new-confirm :deep(.v-card-actions .v-btn__content) { white-space: normal; text-align: center; }
 
 /* Vuetify actions are a non-wrapping row with non-shrinking buttons. The
  * inset sheet narrows to 70% at 600px, so include small tablets as well as
@@ -869,6 +920,7 @@ onBeforeUnmount(() => {
   .sos-sheet__severities {
     grid-template-columns: 1fr;
   }
+  .sos-sheet__new-confirm :deep(.v-card-actions .v-btn) { flex: 1 1 100%; min-width: 0; }
 }
 
 :global(:root.dark .sos-sheet__badge) {

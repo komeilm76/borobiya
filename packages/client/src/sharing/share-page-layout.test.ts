@@ -9,7 +9,7 @@ const dialog = readFileSync(new URL("../components/sharing/ShareDialog.vue", imp
 describe("sharing surface by device size", () => {
   it("keeps the phone map form fullscreen without forcing desktop or tablet fullscreen", () => {
     expect(map).toContain('<ShareDialog v-model="shareOpen" :fullscreen="isPhone"');
-    expect(map).toContain('const isPhone = useMediaQuery("(max-width: 599px)")');
+    expect(map).toContain("const isPhone = useIsPhone()");
     expect(map).not.toContain('<ShareDialog v-model="shareOpen" fullscreen');
     expect(dialog).toContain(':fullscreen="fullscreen ?? $vuetify.display.xs"');
     expect(dialog).toContain(':close-on-back="!fullscreen"');

@@ -252,7 +252,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { useMediaQuery } from "@vueuse/core";
+import { useIsPhone } from "@/composables/useMediaQuery";
 import type { IncidentType } from "@shared/index";
 import { friendlyErrorMessage } from "../../api/error-message";
 import { createIncidentType, listIncidentTypes, updateIncidentType } from "../../api/admin-catalog";
@@ -272,7 +272,7 @@ import { catalogListPresentation } from "../../admin/catalog-list-presentation";
 import { useAuthStore } from "../../stores/auth";
 
 const auth = useAuthStore();
-const isPhone = useMediaQuery("(max-width: 600px)");
+const isPhone = useIsPhone();
 
 const types = ref<IncidentType[]>([]);
 const loading = ref(true);

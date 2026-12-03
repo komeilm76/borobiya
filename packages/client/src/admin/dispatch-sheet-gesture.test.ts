@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dispatchDraggedHeight, dispatchSheetBounds, dispatchSheetShouldExpand } from "./dispatch-sheet-gesture";
+import { dispatchDraggedHeight, dispatchSheetBounds, dispatchSheetShouldExpand, ignoreDispatchHandleClick } from "./dispatch-sheet-gesture";
 
 describe("dispatch bottom-sheet gesture", () => {
   it("matches the CSS peek/expanded dvh and rem stops on short phones and tablets", () => {
@@ -18,6 +18,15 @@ describe("dispatch bottom-sheet gesture", () => {
     expect(dispatchDraggedHeight(500, 300, 400, bounds)).toBe(400);
     expect(dispatchDraggedHeight(250, 400, -500, bounds)).toBe(500);
     expect(dispatchDraggedHeight(500, 300, 900, bounds)).toBe(250);
+  });
+
+  it("ignores delayed compatibility clicks after dragging without blocking keyboard or later taps", () => {
+    expect(ignoreDispatchHandleClick(1000, 1001, 1)).toBe(true);
+    expect(ignoreDispatchHandleClick(1000, 1300, 1)).toBe(true); // delayed touch click
+    expect(ignoreDispatchHandleClick(1000, 1501, 1)).toBe(false);
+    expect(ignoreDispatchHandleClick(1000, 1100, 0)).toBe(false); // keyboard activation
+    expect(ignoreDispatchHandleClick(null, 1001, 1)).toBe(false);
+    expect(ignoreDispatchHandleClick(1000, 999, 1)).toBe(false);
   });
 
   it("snaps to nearest stop, but lets a deliberate flick override the midpoint", () => {

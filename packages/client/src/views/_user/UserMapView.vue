@@ -331,7 +331,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
-import { useMediaQuery } from "@vueuse/core";
+import { useIsPhone } from "@/composables/useMediaQuery";
+import { useReducedMotion } from "@/composables/useMotion";
 import { VDialog } from "vuetify/components";
 import type { Map as MapLibreMap, MapMovementEvent, MapMouseEvent, Marker } from "maplibre-gl";
 import MapCanvas from "@/components/map/MapCanvas.vue";
@@ -594,8 +595,8 @@ const mapPlaybackSession = computed(() => shareSessionKey(auth.user?.id ?? null,
 type MapTool = "search" | "history" | "live";
 const toolLauncherId = (tool: MapTool): string =>
   tool === "search" ? "map-tool-search" : `map-mode-${tool === "live" ? "sharing" : "history"}`;
-const isPhone = useMediaQuery("(max-width: 599px)");
-const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+const isPhone = useIsPhone();
+const reducedMotion = useReducedMotion();
 const activeTool = ref<MapTool | null>(null);
 const routeDeleteConfirmOpen = ref(false);
 const routeChoicesOpen = ref(false);

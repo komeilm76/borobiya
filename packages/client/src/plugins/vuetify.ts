@@ -19,6 +19,16 @@ export const vuetify = createVuetify({
     messages: { fa },
     rtl: { fa: true }
   },
+  defaults: {
+    VBtn: { rounded: "lg" },
+    VCard: { rounded: "xl", elevation: 0 },
+    VAlert: { rounded: "lg", variant: "tonal" },
+    VTextField: { variant: "outlined", density: "comfortable", rounded: "lg" },
+    VSelect: { variant: "outlined", density: "comfortable", rounded: "lg" },
+    VTextarea: { variant: "outlined", density: "comfortable", rounded: "lg" },
+    VDialog: { transition: "dialog-bottom-transition" },
+    VSnackbar: { rounded: "lg", location: "bottom" }
+  },
   theme: {
     defaultTheme: getInitialThemeName(),
     themes: {

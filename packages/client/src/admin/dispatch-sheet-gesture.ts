@@ -15,6 +15,13 @@ export function dispatchDraggedHeight(startHeight: number, startY: number, curre
   return Math.max(bounds.peek, Math.min(bounds.expanded, startHeight + startY - currentY));
 }
 
+// Touch browsers may dispatch a compatibility click in a later task after a
+// drag ends. A zero-delay timer would clear the guard before that click and
+// flip the sheet back. Keyboard-initiated clicks (detail 0) remain immediate.
+export function ignoreDispatchHandleClick(lastDragAt: number | null, now: number, detail: number): boolean {
+  return lastDragAt !== null && detail !== 0 && now >= lastDragAt && now - lastDragAt <= 500;
+}
+
 // A deliberate flick wins over the midpoint. Small accidental motions (or
 // slow releases) choose the nearest stop, rather than surprising the user.
 export function dispatchSheetShouldExpand(height: number, deltaY: number, velocityY: number,

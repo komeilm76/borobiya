@@ -819,7 +819,7 @@ import { useAdminSosStore } from "@/stores/admin-sos";
 import { useAuthStore } from "@/stores/auth";
 import { useThemeStore } from "@/stores/theme";
 import AdminUserProfileDialog from "./AdminUserProfileDialog.vue";
-import { dispatchDraggedHeight, dispatchSheetBounds, dispatchSheetShouldExpand } from "@/admin/dispatch-sheet-gesture";
+import { dispatchDraggedHeight, dispatchSheetBounds, dispatchSheetShouldExpand, ignoreDispatchHandleClick } from "@/admin/dispatch-sheet-gesture";
 import { dispatchMapPanelState } from "@/admin/dispatch-map-panel-state";
 import { mobileDispatchStepTarget, nextHiddenResponderFocusId } from "@/admin/dispatch-mobile-focus";
 
@@ -1206,8 +1206,7 @@ type SheetPointer = { id: number; startY: number; startHeight: number;
   lastY: number; lastTime: number; velocityY: number;
   bounds: { peek: number; expanded: number }; moved: boolean };
 let sheetPointer: SheetPointer | null = null;
-let suppressSheetClick = false;
-let suppressSheetClickTimer: ReturnType<typeof setTimeout> | null = null;
+let lastSheetDragAt: number | null = null;
 
 function setSheetExpanded(expanded: boolean): void {
   // On phones, the worklist and incident details are alternative tasks. An
@@ -1258,10 +1257,9 @@ function endSheetDrag(event: PointerEvent): void {
     const height = dispatchDraggedHeight(pointer.startHeight, pointer.startY, event.clientY, pointer.bounds);
     const velocity = event.timeStamp - pointer.lastTime > 120 ? 0 : pointer.velocityY;
     setSheetExpanded(dispatchSheetShouldExpand(height, event.clientY - pointer.startY, velocity, pointer.bounds));
-    // Pointer capture may synthesize a click on the handle after release.
-    suppressSheetClick = true;
-    if (suppressSheetClickTimer) clearTimeout(suppressSheetClickTimer);
-    suppressSheetClickTimer = setTimeout(() => { suppressSheetClick = false; suppressSheetClickTimer = null; }, 0);
+    // Pointer capture can synthesize a delayed touch click. Keep a bounded
+    // guard across tasks so the just-snapped sheet does not immediately flip.
+    lastSheetDragAt = performance.now();
   }
   sheetDragging.value = false;
 }
@@ -1271,8 +1269,10 @@ function cancelSheetDrag(event: PointerEvent): void {
   sheetDragHeight.value = null;
   sheetDragging.value = false;
 }
-function clickSheetHandle(): void {
-  if (suppressSheetClick) return;
+function clickSheetHandle(event: MouseEvent): void {
+  const ignore = ignoreDispatchHandleClick(lastSheetDragAt, performance.now(), event.detail);
+  if (event.detail !== 0) lastSheetDragAt = null;
+  if (ignore) return;
   setSheetExpanded(!sheetExpanded.value);
 }
 watch(compactDispatch, (compact) => {
@@ -2386,7 +2386,6 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
-  if (suppressSheetClickTimer) clearTimeout(suppressSheetClickTimer);
   stopPulseLoop();
   if (placeSearchTimer) clearTimeout(placeSearchTimer);
   placeSearchController?.abort();

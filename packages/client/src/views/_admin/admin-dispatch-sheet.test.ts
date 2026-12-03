@@ -149,7 +149,9 @@ describe("dispatch sidebar across desktop, tablet and phone", () => {
     expect(source).toContain(': "dispatch-queue")?.focus({ preventScroll: true });');
     expect(source).toContain('if (!compactDispatch.value || !event.isPrimary || event.button !== 0 || sheetPointer) return;');
     expect(source).toContain('if (pointer.moved) {');
-    expect(source).toContain('if (suppressSheetClick) return;');
+    expect(source).toContain('lastSheetDragAt = performance.now();');
+    expect(source).toContain('ignoreDispatchHandleClick(lastSheetDragAt, performance.now(), event.detail)');
+    expect(source).toContain('if (ignore) return;');
     expect(source).toContain('if (content) content.scrollTop = 0;');
     expect(source).toContain('void nextTick(focusResponders);');
     expect(source).toContain('if (!adminSos.canDispatchSelected) return;');

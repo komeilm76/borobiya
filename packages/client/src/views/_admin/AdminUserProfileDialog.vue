@@ -107,7 +107,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { useMediaQuery } from "@vueuse/core";
+import { useIsPhone } from "@/composables/useMediaQuery";
 import { getAdminUser, type AdminUserDetail } from "@/api/admin-users";
 import { friendlyErrorMessage } from "@/api/error-message";
 import { accountSessionKey } from "@/composables/device-identity";
@@ -117,7 +117,7 @@ const props = withDefaults(defineProps<{ userId: string | null; modelValue: bool
   { title: "پروفایل کاربر" });
 const emit = defineEmits<{ 'update:modelValue': [value: boolean]; closed: [] }>();
 const auth = useAuthStore();
-const isPhone = useMediaQuery("(max-width: 600px)");
+const isPhone = useIsPhone();
 const session = computed(() => auth.user?.role === "admin" ? accountSessionKey(auth.user.id, auth.accessToken) : null);
 const profile = ref<AdminUserDetail | null>(null);
 const loading = ref(false);

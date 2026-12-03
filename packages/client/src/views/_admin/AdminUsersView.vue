@@ -154,6 +154,7 @@
                   <td class="admin-joined-date">{{ formatDate(user.createdAt) }}</td>
                   <td class="admin-user-action-cell">
                     <v-switch
+                      :key="`${user.id}:${user.isActive}:${statusChange === null}`"
                       :model-value="user.isActive"
                       :aria-label="statusSwitchLabel(user)"
                       :disabled="loading || statusSavingUserId !== null || isCurrentAdmin(user)"
@@ -207,6 +208,7 @@
                 </span>
                 <div class="admin-mobile-action">
                   <v-switch
+                    :key="`${user.id}:${user.isActive}:${statusChange === null}`"
                     :model-value="user.isActive"
                     :aria-label="statusSwitchLabel(user)"
                     :disabled="loading || statusSavingUserId !== null || isCurrentAdmin(user)"

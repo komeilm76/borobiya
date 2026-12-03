@@ -15,6 +15,12 @@ export const SOS_DESCRIPTION_MIN_LENGTH = 10;
 export const SOS_DESCRIPTION_MAX_LENGTH = 500;
 
 /** Discard an abandoned draft, but never lose the only photo-retry path for an already-created SOS. */
+export function shouldConfirmNewSos(state: { createdRequestId: string | null; cancelled: boolean }): boolean {
+  // An unfinished photo is not an unfinished SOS: a registered incident still
+  // exists. Never make "new request" silently discard its retry state.
+  return !!state.createdRequestId && !state.cancelled;
+}
+
 export function shouldResetSosOnClose(state: {
   createdRequestId: string | null;
   isCompleted: boolean;

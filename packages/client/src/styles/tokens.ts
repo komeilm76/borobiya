@@ -20,6 +20,33 @@ export const spacing = {
 // buttons (such as the 28px-high refresh action) should not become pill-shaped.
 export const radii = { card: 24, nested: 16, hero: 32, button: 12, "button-compact": 8 } as const;
 
+// Motion is a design token, not a per-component guess. Durations are short and
+// mostly opacity/transform based; map camera and GPS interpolation keep their
+// own domain-specific timing in their owners.
+export const motion = {
+  durations: {
+    instant: "0ms",
+    fast: "120ms",
+    standard: "180ms",
+    slow: "240ms",
+    page: "160ms"
+  },
+  easings: {
+    standard: "cubic-bezier(0.2, 0, 0, 1)",
+    emphasized: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+    decelerate: "cubic-bezier(0, 0, 0.2, 1)"
+  },
+  distances: {
+    small: "4px",
+    medium: "8px",
+    large: "12px"
+  }
+} as const;
+
+export type MotionDurationName = keyof typeof motion.durations;
+export type MotionEasingName = keyof typeof motion.easings;
+export type MotionDistanceName = keyof typeof motion.distances;
+
 export const typography = {
   fontFamily: '"Vazirmatn Variable", "Segoe UI", Tahoma, sans-serif',
   sizes: { caption: "0.75rem", body: "1rem", title: "1.25rem", heading: "2rem" },
@@ -811,6 +838,9 @@ export function designTokenStylesheet(): string {
     ...Object.entries(audienceContentOptics).map(([key, value]) => `--bb-content-optics-${key}: ${value}`),
     ...Object.entries(audienceContentRadii).map(([key, value]) => `--bb-content-radius-${key}: ${value}`),
     ...Object.entries(audienceContentMotion).map(([key, value]) => `--bb-content-motion-${key}: ${value}`),
+    ...Object.entries(motion.durations).map(([key, value]) => `--bb-motion-duration-${key}: ${value}`),
+    ...Object.entries(motion.easings).map(([key, value]) => `--bb-motion-easing-${key}: ${value}`),
+    ...Object.entries(motion.distances).map(([key, value]) => `--bb-motion-distance-${key}: ${value}`),
     ...Object.entries(audienceDetailRadii).map(([key, value]) => `--bb-detail-radius-${key}: ${value}px`),
     ...Object.entries(audienceContentType.sizes).map(([key, value]) => `--bb-content-font-${key}: ${value}`),
     ...Object.entries(audienceContentType.weights).map(([key, value]) => `--bb-content-weight-${key}: ${value}`),

@@ -6,7 +6,7 @@
       <p>از همین مرورگر، پاسخ‌گویی API بوروبیا را بررسی کنید.</p>
     </div>
 
-    <section class="public-health__card" aria-labelledby="health-probe-title">
+    <section class="public-health__card bb-motion-rise" aria-labelledby="health-probe-title">
       <div class="public-health__badge" :class="`public-health__badge--${state}`" aria-hidden="true">
         <v-icon :icon="state === 'online' ? 'mdi-check' : state === 'unavailable' ? 'mdi-alert-outline' : 'mdi-progress-clock'" size="30" />
       </div>
@@ -18,7 +18,7 @@
         <p v-else>لطفاً چند لحظه منتظر بمانید.</p>
         <small v-if="checkedAt">آخرین بررسی: {{ new Date(checkedAt).toLocaleTimeString('fa-IR') }}</small>
       </div>
-      <button class="public-health__retry" type="button" :disabled="state === 'checking'" @click="checkHealth">
+      <button class="public-health__retry bb-interactive" type="button" :disabled="state === 'checking'" @click="checkHealth">
         <v-icon icon="mdi-refresh" size="19" aria-hidden="true" /> تلاش دوباره
       </button>
     </section>
@@ -51,9 +51,12 @@ async function checkHealth(): Promise<void> {
   const controller = new AbortController();
   request = controller;
   state.value = "checking";
-  const timeout = setTimeout(() => controller.abort(), 8_000);
   try {
-    const response = await requestJson<unknown>(apiRoutes.public.health.url, { signal: controller.signal, cache: "no-store" });
+    const response = await requestJson<unknown>(apiRoutes.public.health.url, {
+      signal: controller.signal,
+      cache: "no-store",
+      timeoutMs: 8_000
+    });
     if (request !== controller) return;
     state.value = response !== null && typeof response === "object" && "status" in response && response.status === "ok"
       ? "online" : "unavailable";
@@ -61,7 +64,6 @@ async function checkHealth(): Promise<void> {
     if (request !== controller) return;
     state.value = "unavailable";
   } finally {
-    clearTimeout(timeout);
     if (request === controller) {
       checkedAt.value = Date.now();
       request = null;

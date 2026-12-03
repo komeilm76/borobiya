@@ -7,6 +7,13 @@ export interface JsonRequestOptions {
   accessToken?: string | null;
   signal?: AbortSignal;
   cache?: RequestCache;
+  /**
+   * Optional whole-request deadline in milliseconds. The timeout aborts the
+   * fetch and also rejects the returned promise, so a transport that ignores
+   * AbortSignal cannot leave the caller pending forever. Invalid values are
+   * ignored.
+   */
+  timeoutMs?: number;
   /** Disables automatic 401 refresh retry for internal session-hydration calls inside `refreshFromCookie`. */
   skipAuthRefresh?: boolean;
 }
@@ -73,18 +80,60 @@ function buildJsonInit(options: JsonRequestOptions, token: string | null): Reque
   };
 }
 
+function validTimeoutMs(timeoutMs: number | undefined): number | null {
+  return typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs > 0
+    ? timeoutMs
+    : null;
+}
+
+async function fetchJson(url: string, options: JsonRequestOptions, token: string | null): Promise<Response> {
+  const timeoutMs = validTimeoutMs(options.timeoutMs);
+  if (timeoutMs === null) return fetch(url, buildJsonInit(options, token));
+
+  const controller = new AbortController();
+  let timedOut = false;
+  let rejectTimeout: ((error: Error) => void) | null = null;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    rejectTimeout = reject;
+  });
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+    rejectTimeout?.(new ApiError(408, "REQUEST_TIMEOUT", "The request timed out. Try again."));
+  }, timeoutMs);
+  const onCallerAbort = () => controller.abort(options.signal?.reason);
+  if (options.signal) {
+    if (options.signal.aborted) controller.abort(options.signal.reason);
+    else options.signal.addEventListener("abort", onCallerAbort, { once: true });
+  }
+
+  try {
+    // Race the fetch so an abort-ignoring transport cannot keep the caller
+    // pending after the deadline; the fetch is still aborted for transports
+    // that honor the signal.
+    return await Promise.race([fetch(url, buildJsonInit({ ...options, signal: controller.signal }, token)), timeout]);
+  } catch (error) {
+    if (timedOut) throw new ApiError(408, "REQUEST_TIMEOUT", "The request timed out. Try again.");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    rejectTimeout = null;
+    options.signal?.removeEventListener("abort", onCallerAbort);
+  }
+}
+
 export async function requestJson<T>(
   path: string,
   options: JsonRequestOptions = {}
 ): Promise<T> {
   const url = `${apiBasePath()}${path}`;
   const initialToken = options.accessToken ?? null;
-  let response = await fetch(url, buildJsonInit(options, initialToken));
+  let response = await fetchJson(url, options, initialToken);
 
   if (response.status === 401 && initialToken && !options.skipAuthRefresh && registeredRefresher) {
     const refreshedToken = await refreshAccessTokenAfterUnauthorized(initialToken);
     if (refreshedToken) {
-      response = await fetch(url, buildJsonInit(options, refreshedToken));
+      response = await fetchJson(url, options, refreshedToken);
     }
   }
 
