@@ -84,13 +84,10 @@
 
     <!-- On phones Search is modal; this map-side action makes other POIs reachable
          again after zooming into one without reopening the full-screen dialog. -->
-    <div v-if="isPhone && showAllResultsOnMap && !journey.sheetOpen.value && !journey.navigating.value" v-show="!activeTool && !tripPickerOpen"
+    <div v-if="isPhone && showAllResultsOnMap && !journey.sheetOpen.value && !journey.navigating.value && (placeSearch.mapResults.value.length > 1 || placeSearch.loading.value || placeSearch.failed.value)" v-show="!activeTool && !tripPickerOpen"
       class="user-map-view__search-map-actions" role="group" aria-label="نتایج جست‌وجو روی نقشه">
-      <span class="user-map-view__search-map-count">{{ placeSearch.mapResults.value.length.toLocaleString('fa-IR') }} نتیجه روی نقشه</span>
-      <v-btn color="primary" variant="tonal" prepend-icon="mdi-format-list-bulleted" size="small"
-        aria-label="بازگشت به فهرست نتایج جست‌وجو" @click="selectTool('search')">فهرست نتایج</v-btn>
-      <v-btn color="primary" variant="flat" prepend-icon="mdi-map-marker-multiple" size="small"
-        :disabled="!placeSearch.mapResults.value.length" aria-label="نمایش دوبارهٔ همهٔ نتایج روی نقشه"
+      <v-btn v-if="placeSearch.mapResults.value.length > 1" color="primary" variant="flat" prepend-icon="mdi-map-marker-multiple" size="small"
+        aria-label="نمایش دوبارهٔ همهٔ نتایج روی نقشه"
         @click="showAllSearchResults">نمایش همه</v-btn>
       <span v-if="placeSearch.loading.value" role="status">در حال به‌روزرسانی نتایج…</span>
       <template v-else-if="placeSearch.failed.value">
@@ -98,7 +95,6 @@
         <v-btn size="small" variant="tonal" color="primary" prepend-icon="mdi-refresh"
           aria-label="تلاش دوباره برای نتایج این محدوده" @click="placeSearch.retry()">تلاش دوباره</v-btn>
       </template>
-      <span v-else-if="!placeSearch.results.value.length" role="status">در این محدوده نتیجهٔ جدیدی نیست.</span>
     </div>
 
     <span class="sr-only" role="status" aria-live="polite">{{ clusterZoomAnnouncement }}</span>
@@ -2510,8 +2506,8 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 }
 
 .user-map-view__point-picker {
-  position: absolute; z-index: 9; top: calc(4.5rem + env(safe-area-inset-top, 0px));
-  left: calc(.75rem + env(safe-area-inset-left, 0px)); direction: rtl;
+  position: absolute; z-index: 9; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  left: 50%; transform: translateX(-50%); direction: rtl;
 }
 .user-map-view__point-picker--open { width: min(19rem, calc(50% - 1.5rem)); max-height: min(55dvh, 25rem); }
 .user-map-view__point-picker > #map-trip-picker-open {
