@@ -53,7 +53,7 @@
         </header>
         <ul class="live-panel__member-list" aria-label="فهرست اعضای مأموریت" tabindex="0">
           <li v-for="member in live.participantStatus.value" :key="member.role">
-            <button type="button" class="live-panel__member" :disabled="!member.fresh || !member.entry || !map || !visible"
+            <button type="button" class="live-panel__member bb-interactive" :disabled="!member.fresh || !member.entry || !map || !visible"
               @click="focusMember(member.role)">
               <span class="live-panel__avatar" :class="member.role" aria-hidden="true">
                 <v-icon :icon="member.role === 'rescuer' ? 'mdi-lifebuoy' : member.role === 'admin' ? 'mdi-shield-account' : 'mdi-account'" size="20" />

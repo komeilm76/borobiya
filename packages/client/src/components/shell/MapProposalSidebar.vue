@@ -30,7 +30,7 @@
       </div>
     </template>
 
-    <v-card class="map-proposal__panel" rounded="xl" elevation="0">
+    <v-card class="map-proposal__panel bb-motion-rise" rounded="xl" elevation="0">
       <v-card-title class="map-proposal__header">
         <div class="map-proposal__header-copy">
           <span class="map-proposal__eyebrow">میز امدادگر</span>
@@ -70,7 +70,7 @@
 
         <ul v-if="inbox.proposals.length" class="map-proposal__list" aria-label="پیشنهادهای دریافتی">
           <li v-for="offer in inbox.proposals" :key="offer.id">
-            <button type="button" class="map-proposal__item" @click="openOffer(offer.id)">
+            <button type="button" class="map-proposal__item bb-interactive" @click="openOffer(offer.id)">
               <span class="map-proposal__item-head">
                 <span class="map-proposal__incident">{{ offer.details?.incidentTypeName ?? 'درخواست امداد' }}</span>
                 <span class="map-proposal__severity" :style="sosPriorityStyle(offer.details?.sosRequest.severity ?? 'medium')">

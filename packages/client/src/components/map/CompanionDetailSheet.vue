@@ -1,6 +1,6 @@
 <template>
   <v-bottom-sheet :model-value="!!peer" :close-on-back="false" persistent @update:model-value="onVisible">
-    <v-card v-if="peer" id="companion-detail-sheet" class="companion-detail" rounded="xl" role="dialog"
+    <v-card v-if="peer" id="companion-detail-sheet" class="companion-detail bb-motion-scale" rounded="xl" role="dialog"
       :aria-label="`اطلاعات همراه ${peer.name}`" @keydown.esc.stop="$emit('close')">
       <v-card-title class="companion-detail__header">
         <v-avatar class="companion-detail__avatar" color="primary" size="48" aria-hidden="true">
