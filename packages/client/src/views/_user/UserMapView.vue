@@ -24,9 +24,9 @@
       :marker-class="workspaceMarker" :moving="mapMoving" />
     <div v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && !journey.point.value"
       :class="{ 'user-map-view__point-picker--open': tripPickerOpen }" class="user-map-view__point-picker" role="group" aria-label="انتخاب مقصد سفر روی نقشه">
-      <button v-show="!tripPickerOpen" id="map-trip-picker-open" type="button"
+      <button v-show="!tripPickerOpen && !originPickerOpen" id="map-trip-picker-open" type="button"
         :disabled="!map || !auth.user || (auth.user.role === 'user' && !missionShare.verified)"
-        @click="openTripPicker">انتخاب دقیق مقصد</button>
+        @click="openTripPicker">انتخاب مقصد</button>
       <MapPointPickerControls v-if="tripPickerOpen" overlay place="مقصد سفر"
         :mode="tripPickMode" :preview="tripCenterPreview" :error="tripPickError"
         direct-label="لمس طولانی" direct-hint="برای تعیین مقصد، نقطهٔ دلخواه را روی نقشه نگه دارید."
@@ -38,8 +38,9 @@
       <MapPointPickerControls overlay place="مبدأ سفر" :mode="originPickMode" :preview="originCenterPreview"
         :error="originPickError" direct-label="لمس نقشه"
         direct-hint="برای تعیین مبدأ، نقطهٔ دلخواه را روی نقشه لمس کنید."
+        gps-label="استفاده از موقعیت فعلی (GPS)" :gps-disabled="!own.position.value"
         confirm-id="map-origin-picker-confirm" cancel-id="map-origin-picker-cancel"
-        @mode="setOriginPickMode" @confirm="confirmOriginCenter" @cancel="cancelOriginPicker" />
+        @mode="setOriginPickMode" @confirm="confirmOriginCenter" @cancel="cancelOriginPicker" @gps="useGpsOriginFromPicker" />
     </div>
     <nav class="user-map-view__modes" aria-label="بخش‌های نقشه" dir="rtl">
       <button v-for="item in workspaceModes" :key="item.id" :id="`map-mode-${item.id}`" type="button"
@@ -505,7 +506,7 @@ function onOriginPickerEscape(event: KeyboardEvent): void {
 function chooseOrigin(point: PickedMapPoint): void {
   const instance = map.value;
   if (!originPickerOpen.value || !instance || !auth.user?.id || mode.value !== "trips" ||
-    missionActive.value || !journey.point.value || !journey.sheetOpen.value ||
+    missionActive.value ||
     journey.navigating.value || journey.navigationPending.value ||
     (auth.user.role === "user" && !missionShare.verified)) return;
   const lon = Number.isFinite(point.lon) ? ((point.lon + 180) % 360 + 360) % 360 - 180 : NaN;
@@ -516,7 +517,9 @@ function chooseOrigin(point: PickedMapPoint): void {
     originPickError.value = "این نقطه خارج از محدودهٔ نقشه است؛ مبدأ دیگری انتخاب کنید.";
     return;
   }
-  cancelOriginPicker();
+  const shouldOpenDestination = !journey.point.value;
+  cancelOriginPicker(!shouldOpenDestination);
+  if (shouldOpenDestination) openDestinationPicker();
 }
 function confirmOriginCenter(): void {
   if (!originPickerOpen.value || originPickMode.value !== "center") return;
@@ -540,7 +543,14 @@ const tripPickerOpen = ref(false);
 const tripPickMode = ref<MapPickMode>("center");
 const tripCenterPreview = ref<PickedMapPoint | null>(null);
 const tripPickError = ref<string | null>(null);
-function openTripPicker(): void {
+function useGpsOriginFromPicker(): void {
+  if (!originPickerOpen.value || journey.navigating.value || missionActive.value) return;
+  journey.setManualOrigin(null);
+  const shouldOpenDestination = !journey.point.value;
+  cancelOriginPicker(!shouldOpenDestination);
+  if (shouldOpenDestination) openDestinationPicker();
+}
+function openDestinationPicker(): void {
   if (!map.value || !auth.user?.id || mode.value !== "trips" || missionActive.value ||
     journey.navigating.value || journey.navigationPending.value || journey.point.value ||
     (auth.user.role === "user" && !missionShare.verified)) return;
@@ -551,6 +561,19 @@ function openTripPicker(): void {
   tripCenterPreview.value = tripPickMode.value === "center" ? centerPinPoint(map.value) : null;
   userControlledCamera.value = true;
   void nextTick(() => document.getElementById("map-trip-picker-cancel")?.focus({ preventScroll: true }));
+}
+function openTripPicker(): void {
+  if (!map.value || !auth.user?.id || mode.value !== "trips" || missionActive.value ||
+    journey.navigating.value || journey.navigationPending.value || journey.point.value ||
+    (auth.user.role === "user" && !missionShare.verified)) return;
+  closeNearbyResults();
+  if (activeTool.value) closeTool(false);
+  map.value.stop();
+  originPickerOpen.value = true;
+  originPickError.value = null;
+  originCenterPreview.value = originPickMode.value === "center" ? centerPinPoint(map.value) : null;
+  userControlledCamera.value = true;
+  void nextTick(() => document.getElementById("map-origin-picker-cancel")?.focus({ preventScroll: true }));
 }
 function setTripPickMode(mode: MapPickMode): void {
   if (!tripPickerOpen.value) return;

@@ -13,6 +13,12 @@
     </header>
 
     <div class="point-picker__body">
+      <div v-if="gpsLabel" class="point-picker__gps-row">
+        <button type="button" class="point-picker__gps" :disabled="disabled || gpsDisabled" @click="$emit('gps')">
+          <v-icon icon="mdi-crosshairs-gps" size="18" aria-hidden="true" />
+          <span>{{ gpsLabel }}</span>
+        </button>
+      </div>
       <div class="point-picker__methods" role="group" :aria-label="`روش انتخاب ${place}`">
         <button type="button" class="point-picker__method" :aria-pressed="mode === 'direct'" :disabled="disabled"
           @click="$emit('mode', 'direct')">
@@ -69,11 +75,14 @@ defineProps<{
   confirmed?: boolean;
   disabled?: boolean;
   overlay?: boolean;
+  gpsLabel?: string;
+  gpsDisabled?: boolean;
 }>();
 defineEmits<{
   mode: [mode: MapPickMode];
   confirm: [];
   cancel: [];
+  gps: [];
 }>();
 </script>
 
