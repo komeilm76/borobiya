@@ -789,3 +789,7 @@ a {
   color: var(--bb-shell-footerInk);
   background: var(--bb-shell-footerFill);
 }
+
+.v-btn.v-btn--icon {
+  border-radius: 9999px !important;
+}
