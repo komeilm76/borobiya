@@ -14,9 +14,11 @@
         <v-btn color="primary" variant="tonal" prepend-icon="mdi-refresh" :loading="history.loading.value"
           @click="history.load()">تازه‌سازی</v-btn>
       </div>
-      <v-alert v-if="history.error.value" type="error" variant="tonal" role="alert" class="mb-4">
-        {{ history.error.value }} <v-btn variant="text" @click="history.load()">تلاش دوباره</v-btn>
-      </v-alert>
+      <Transition :name="alertTransitionName">
+        <v-alert v-if="history.error.value" type="error" variant="tonal" role="alert" class="mb-4">
+          {{ history.error.value }} <v-btn variant="text" @click="history.load()">تلاش دوباره</v-btn>
+        </v-alert>
+      </Transition>
       <v-alert v-if="history.linkError.value" type="warning" variant="tonal" role="status" class="mb-4">
         {{ history.linkError.value }}
         <v-btn v-if="history.linkRetryable.value" variant="text" :loading="history.loading.value"
@@ -95,6 +97,7 @@ import { stars } from "@/mission/rating-presentation";
 const auth = useAuthStore();
 const route = useRoute();
 const detailTransitionName = useMotion().transitionName("bb-motion-fade");
+const alertTransitionName = useMotion().transitionName("bb-motion-rise");
 const history = useRescuerHistory(computed(() => auth.accessToken), computed(() => auth.user?.id ?? null),
   () => auth.ensureSession());
 onMounted(() => { void history.load(1, typeof route.query.mission === "string" ? route.query.mission : undefined); });

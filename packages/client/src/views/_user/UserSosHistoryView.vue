@@ -6,9 +6,11 @@
         <h1>از درخواست تا رسیدگی، همه‌چیز روشن.</h1>
         <p>وضعیت هر درخواست را ببینید. اگر دیگر به کمک نیاز ندارید، با ثبت دلیل، آن را به‌صورت ایمن لغو کنید.</p>
       </header>
-      <v-alert v-if="history.error.value" type="error" variant="tonal" rounded="lg" role="alert" class="mt-5">
-        {{ history.error.value }} <v-btn size="small" variant="text" @click="history.load()">تلاش دوباره</v-btn>
-      </v-alert>
+      <Transition :name="alertTransitionName">
+        <v-alert v-if="history.error.value" type="error" variant="tonal" rounded="lg" role="alert" class="mt-5">
+          {{ history.error.value }} <v-btn size="small" variant="text" @click="history.load()">تلاش دوباره</v-btn>
+        </v-alert>
+      </Transition>
       <v-alert v-if="history.linkError.value" type="warning" variant="tonal" rounded="lg" role="status" class="mt-5">
         {{ history.linkError.value }}
         <v-btn v-if="history.linkRetryable.value" size="small" variant="text" :loading="history.loading.value"
@@ -144,6 +146,7 @@ import { useAuthStore } from "@/stores/auth";
 const auth = useAuthStore();
 const route = useRoute();
 const detailTransitionName = useMotion().transitionName("bb-motion-fade");
+const alertTransitionName = useMotion().transitionName("bb-motion-rise");
 const history = useSosHistory(computed(() => auth.accessToken), computed(() => auth.user?.id ?? null),
   () => auth.ensureSession());
 const selectedMissions = ref<Mission[]>([]);
