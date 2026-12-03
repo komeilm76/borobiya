@@ -22,7 +22,9 @@
       </div>
     </header>
 
-    <v-alert v-if="listError" class="mb-4" type="error" variant="tonal" rounded="lg" role="alert">{{ listError }}</v-alert>
+    <Transition :name="alertTransitionName">
+      <v-alert v-if="listError" class="mb-4" type="error" variant="tonal" rounded="lg" role="alert">{{ listError }}</v-alert>
+    </Transition>
     <v-alert v-if="listState === 'empty'" class="mb-4" type="info" variant="tonal" rounded="lg">
       هنوز هیچ نوع رویدادی تعریف نشده است. برای اولین نوع، «نوع رویداد جدید» را بزنید.
     </v-alert>
@@ -253,6 +255,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useIsPhone } from "@/composables/useMediaQuery";
+import { useMotion } from "@/composables/useMotion";
 import type { IncidentType } from "@shared/index";
 import { friendlyErrorMessage } from "../../api/error-message";
 import { createIncidentType, listIncidentTypes, updateIncidentType } from "../../api/admin-catalog";
@@ -273,6 +276,7 @@ import { useAuthStore } from "../../stores/auth";
 
 const auth = useAuthStore();
 const isPhone = useIsPhone();
+const alertTransitionName = useMotion().transitionName("bb-motion-rise");
 
 const types = ref<IncidentType[]>([]);
 const loading = ref(true);

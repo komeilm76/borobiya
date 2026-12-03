@@ -75,13 +75,15 @@
           </span>
         </div>
 
-        <div v-if="loading" class="admin-users-state" role="status" aria-live="polite">
+      <Transition :name="stateTransitionName" mode="out-in">
+        <div v-if="loading" key="loading" class="admin-users-state" role="status" aria-live="polite">
           <v-progress-circular indeterminate color="primary" size="32" />
           <span>در حال دریافت فهرست کاربران…</span>
         </div>
 
         <v-alert
           v-else-if="listError"
+          key="error"
           class="admin-users-state-alert"
           type="error"
           variant="tonal"
@@ -94,13 +96,13 @@
           </template>
         </v-alert>
 
-        <div v-else-if="users.length === 0" class="admin-users-state" role="status">
+        <div v-else-if="users.length === 0" key="empty" class="admin-users-state" role="status">
           <span class="admin-users-empty-icon"><v-icon icon="mdi-account-search-outline" size="28" /></span>
           <strong>{{ search.trim() || statusFilter !== "all" || categoryFilter !== "all" ? "کاربری با این مشخصات پیدا نشد" : "هنوز کاربری ثبت نشده است" }}</strong>
           <span>عبارت جست‌وجو یا فیلترها را تغییر دهید.</span>
         </div>
 
-        <div v-else class="admin-users-results">
+        <div v-else key="results" class="admin-users-results">
           <div class="admin-users-table-wrap">
             <v-table class="admin-users-table">
               <thead>
@@ -225,6 +227,7 @@
             </li>
           </ul>
         </div>
+      </Transition>
 
         <footer v-if="!loading && !listError && users.length > 0" class="admin-users-pagination">
           <span>{{ resultsLabel }}</span>
@@ -301,6 +304,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { useMotion } from "@/composables/useMotion";
 import type { UserProfile } from "@shared/index";
 import { ApiError } from "../../api/http";
 import { friendlyErrorMessage } from "../../api/error-message";
@@ -370,6 +374,7 @@ const total = ref(0);
 const totalPages = ref(0);
 const loading = ref(true);
 const listError = ref("");
+const stateTransitionName = useMotion().transitionName("bb-motion-fade");
 const { statusSavingUserId, statusError, statusChange, successVisible, successMessage,
   requestStatusChange, closeStatusDialog, updateStatusDialog, confirmStatusChange } = useAdminUserStatusChange({
   session: () => auth.user?.role === "admin" ? accountSessionKey(auth.user.id, auth.accessToken) : null,

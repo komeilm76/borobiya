@@ -22,7 +22,9 @@
       </div>
     </header>
 
-    <v-alert v-if="listError" class="mb-4" type="error" variant="tonal" rounded="lg" role="alert">{{ listError }}</v-alert>
+    <Transition :name="alertTransitionName">
+      <v-alert v-if="listError" class="mb-4" type="error" variant="tonal" rounded="lg" role="alert">{{ listError }}</v-alert>
+    </Transition>
     <v-alert v-if="incidentTypes.length === 0 && !loading && !listError" class="mb-4" type="warning" variant="tonal" rounded="lg">
       فهرست نوع رویدادها خالی است. یک گروه بدون نوع رویداد قابل انتخاب است، ولی تا آن فهرست پر نشود
       هیچ امدادگری به رویدادی وصل نمی‌شود.
@@ -368,6 +370,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useIsPhone } from "@/composables/useMediaQuery";
+import { useMotion } from "@/composables/useMotion";
 import type { Category, CategoryMember, IncidentType, ResponderIcon } from "@shared/index";
 import { responderIconName, responderIconOptions } from "@/admin/responder-icons";
 import { friendlyErrorMessage } from "../../api/error-message";
@@ -402,6 +405,7 @@ function responderIconLabel(value: ResponderIcon): string {
 
 const auth = useAuthStore();
 const isPhone = useIsPhone();
+const alertTransitionName = useMotion().transitionName("bb-motion-rise");
 
 const categories = ref<Category[]>([]);
 const incidentTypes = ref<IncidentType[]>([]);
