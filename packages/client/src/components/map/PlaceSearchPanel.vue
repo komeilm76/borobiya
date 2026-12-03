@@ -17,20 +17,6 @@
               : 'در سراسر محدودهٔ نصب‌شدهٔ نقشه.' }}
         </p>
       </div>
-      <div class="place-search__actions">
-        <v-btn
-          size="small"
-          color="primary"
-          :variant="api.scope.value === 'viewport' ? 'flat' : 'tonal'"
-          rounded="lg"
-          prepend-icon="mdi-selection-search"
-          :aria-pressed="api.scope.value === 'viewport'"
-          :disabled="!ready"
-          @click="api.setScope(api.scope.value === 'viewport' ? 'library' : 'viewport')"
-        >
-          فقط محدودهٔ دید
-        </v-btn>
-      </div>
     </div>
     <form class="place-search__form" role="search" @submit.prevent="api.run(api.mapActive.value)">
       <v-text-field

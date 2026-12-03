@@ -55,6 +55,26 @@
         variant="tonal" rounded="lg" role="status" aria-live="polite" tabindex="-1" closable
         @click:close="shareSuccess = null">{{ shareSuccess }}</v-alert>
     </Transition>
+    <Transition :name="overlayTransitionName">
+      <div
+        v-if="mode === 'trips' && placeSearch.term.value.trim().length >= 2 && (placeSearch.results.value.length > 0 || placeSearch.loading.value || placeSearch.failed.value || placeSearch.mapResults.value.length > 0)"
+        class="user-map-view__viewport-search"
+      >
+        <v-btn
+          size="small"
+          color="primary"
+          :variant="placeSearch.scope.value === 'viewport' ? 'flat' : 'tonal'"
+          rounded="lg"
+          elevation="2"
+          prepend-icon="mdi-selection-search"
+          :aria-pressed="placeSearch.scope.value === 'viewport'"
+          :disabled="!map"
+          @click="placeSearch.setScope(placeSearch.scope.value === 'viewport' ? 'library' : 'viewport')"
+        >
+          فقط محدودهٔ دید
+        </v-btn>
+      </div>
+    </Transition>
     <UserMissionView v-if="auth.user?.role === 'user' && (mode === 'missions' || missionActive)"
       v-show="mode === 'missions'" ref="missionWorkspace"
       embedded :visible="mode === 'missions'" :external-map="map" :external-marker="workspaceMarker"
@@ -3411,6 +3431,14 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 }
 
 :global(:root.dark .user-map-view) { background: var(--bb-color-background); }
+
+.user-map-view__viewport-search {
+  position: absolute;
+  top: calc(4.75rem + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+}
 
 @media (min-width: 600px) {
   :global(:root.dark .user-map-view__telemetry-item) {
