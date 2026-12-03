@@ -6,7 +6,7 @@ const source = readFileSync(new URL("./AdminUsersView.vue", import.meta.url), "u
 
 describe("admin user management at narrow widths", () => {
   it("offers the same paged users and status-change handler in a mobile card layout", () => {
-    expect(source).toContain('<div v-else class="admin-users-results">');
+    expect(source).toContain('<div v-else key="results" class="admin-users-results">');
     expect(source).toContain('<v-table class="admin-users-table">');
     expect(source).toContain('<ul class="admin-users-mobile" aria-label="کاربران" role="list">');
     expect(source).toContain('<li v-for="user in users" :key="user.id" class="admin-mobile-card">');

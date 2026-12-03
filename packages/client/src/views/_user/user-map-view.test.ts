@@ -137,8 +137,8 @@ describe("UserMapView live overlay", () => {
     expect(view).toContain('const library = map.value?.getMaxBounds() ?? map.value?.getBounds() ?? null'); // Unbounded mission map remains searchable.
     expect(view).toContain('placeSearchArea(library, scope === "viewport" ? map.value?.getBounds() ?? null : library)');
     expect(view).toContain('@return-to-track="showTrack"');
-    expect(search).toContain('api.setScope(api.scope.value === \'viewport\' ? \'library\' : \'viewport\')');
-    expect(search).toContain(':aria-pressed="api.scope.value === \'viewport\'"');
+    expect(view).toContain("placeSearch.setScope(placeSearch.scope.value === 'viewport' ? 'library' : 'viewport')");
+    expect(view).toContain(':aria-pressed="placeSearch.scope.value === \'viewport\'"');
     expect(search).toContain(':aria-pressed="api.selectedPlaceId.value === place.placeId"');
     expect(search).not.toContain('<v-switch');
     expect(search).toContain('v-for="place in api.results.value"');
