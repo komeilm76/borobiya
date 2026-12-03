@@ -2532,7 +2532,10 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   position: absolute; z-index: 9; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
   left: 50%; transform: translateX(-50%); direction: rtl;
 }
-.user-map-view__point-picker--open { width: min(19rem, calc(50% - 1.5rem)); max-height: min(55dvh, 25rem); }
+.user-map-view__point-picker--open {
+  left: 50%; transform: translateX(-50%);
+  width: min(22rem, calc(100vw - 1.5rem)); max-height: min(55dvh, 25rem);
+}
 .user-map-view__point-picker > #map-trip-picker-open {
   min-height: 44px; padding: .5rem .9rem; border: 1px solid var(--bb-color-outline);
   border-radius: 12px; background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary));
