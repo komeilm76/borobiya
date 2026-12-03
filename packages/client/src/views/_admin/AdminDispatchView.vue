@@ -135,7 +135,8 @@
       {{ adminSos.errorMessage }}
     </v-alert>
 
-    <section id="dispatch-notice-04" v-if="adminSos.urgentReplacement"
+    <Transition :name="overlayTransitionName">
+      <section id="dispatch-notice-04" v-if="adminSos.urgentReplacement"
       class="dispatch-replacement" role="alert" aria-live="assertive" aria-label="اعزام جایگزین لازم است">
       <div class="dispatch-replacement__heading">
         <v-icon icon="mdi-alert-circle-outline" size="19" aria-hidden="true" />
@@ -158,7 +159,8 @@
           aria-label="ارسال پیشنهاد جایگزین به امدادگران نزدیک"
           @click="quickRedispatch(adminSos.urgentReplacement.sosRequestId)">ارسال پیشنهاد</v-btn>
       </div>
-    </section>
+      </section>
+    </Transition>
 
     <section id="dispatch-queue-region" class="admin-dispatch__queue"
       :class="{ 'admin-dispatch__section--hidden': compactDispatch && !!adminSos.selectedId }"
@@ -777,6 +779,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useMediaQuery } from "@vueuse/core";
 import { useRoute } from "vue-router";
+import { useMotion } from "@/composables/useMotion";
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent, Marker as MapLibreMarker } from "maplibre-gl";
 import type { GeocodeResult, IncidentType, Severity, SosRequestRecord, UserProfile } from "@shared/index";
 import { listSosIncidentTypes } from "@/api/sos";
@@ -1198,6 +1201,7 @@ async function testSound(): Promise<void> {
   }
 }
 const compactDispatch = useMediaQuery("(max-width: 900px)");
+const overlayTransitionName = useMotion().transitionName("bb-motion-rise");
 const sheetExpanded = ref(false);
 const dispatchSidebar = ref<HTMLElement | null>(null);
 const sheetDragHeight = ref<number | null>(null);
