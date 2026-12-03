@@ -41,7 +41,7 @@
         <section class="history__list" aria-label="فهرست مأموریت‌های امدادگری">
           <div class="history__items" role="region" aria-label="مأموریت‌ها؛ برای موارد بیشتر پیمایش کنید"
             :tabindex="history.items.value.length > 1 ? 0 : -1">
-            <button v-for="item in history.items.value" :key="item.id" type="button" class="history__item"
+            <button v-for="item in history.items.value" :key="item.id" type="button" class="history__item bb-interactive"
               :class="{ 'history__item--selected': history.requestedId.value === item.id }"
               :aria-pressed="history.requestedId.value === item.id" @click="history.choose(item.id)">
               <v-icon icon="mdi-lifebuoy" color="primary" />
@@ -63,17 +63,19 @@
             {{ history.detailError.value }}
             <v-btn variant="text" @click="history.retryDetail()">تلاش دوباره</v-btn>
           </v-alert>
-          <template v-if="history.selected.value">
-            <span class="history__eyebrow">مأموریت · {{ new Date(history.selected.value.createdAt).toLocaleString('fa-IR') }}</span>
-            <h2>{{ statusLabel(history.selected.value.status) }}</h2>
-            <p>آخرین به‌روزرسانی: {{ new Date(history.selected.value.updatedAt).toLocaleString('fa-IR') }}</p>
-            <p>شناسهٔ پیگیری: <bdi dir="ltr">{{ history.selected.value.id }}</bdi></p>
-            <p v-if="history.selected.value.cancellationReason">دلیل پایان: {{ history.selected.value.cancellationReason.labelFa || history.selected.value.cancellationReason.label }}</p>
-            <p v-if="history.selected.value.rating !== null" class="history__stars" :aria-label="`امتیاز ثبت‌شده: ${history.selected.value.rating} از ۵`">
-              <span aria-hidden="true">{{ stars(history.selected.value.rating) }}</span> امتیاز درخواست‌کننده
-            </p>
-            <MissionTimelinePanel :key="history.selected.value.id" :mission="history.selected.value" audience="user" />
-          </template>
+          <Transition :name="detailTransitionName" mode="out-in">
+            <div v-if="history.selected.value" :key="history.selected.value.id">
+              <span class="history__eyebrow">مأموریت · {{ new Date(history.selected.value.createdAt).toLocaleString('fa-IR') }}</span>
+              <h2>{{ statusLabel(history.selected.value.status) }}</h2>
+              <p>آخرین به‌روزرسانی: {{ new Date(history.selected.value.updatedAt).toLocaleString('fa-IR') }}</p>
+              <p>شناسهٔ پیگیری: <bdi dir="ltr">{{ history.selected.value.id }}</bdi></p>
+              <p v-if="history.selected.value.cancellationReason">دلیل پایان: {{ history.selected.value.cancellationReason.labelFa || history.selected.value.cancellationReason.label }}</p>
+              <p v-if="history.selected.value.rating !== null" class="history__stars" :aria-label="`امتیاز ثبت‌شده: ${history.selected.value.rating} از ۵`">
+                <span aria-hidden="true">{{ stars(history.selected.value.rating) }}</span> امتیاز درخواست‌کننده
+              </p>
+              <MissionTimelinePanel :key="history.selected.value.id" :mission="history.selected.value" audience="user" />
+            </div>
+          </Transition>
         </section>
       </div>
     </div>
@@ -83,6 +85,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, watch } from "vue";
 import { useRoute } from "vue-router";
+import { useMotion } from "@/composables/useMotion";
 import { useAuthStore } from "@/stores/auth";
 import { useRescuerHistory } from "@/composables/use-rescuer-history";
 import MissionTimelinePanel from "@/components/mission/MissionTimelinePanel.vue";
@@ -91,6 +94,7 @@ import { stars } from "@/mission/rating-presentation";
 
 const auth = useAuthStore();
 const route = useRoute();
+const detailTransitionName = useMotion().transitionName("bb-motion-fade");
 const history = useRescuerHistory(computed(() => auth.accessToken), computed(() => auth.user?.id ?? null),
   () => auth.ensureSession());
 onMounted(() => { void history.load(1, typeof route.query.mission === "string" ? route.query.mission : undefined); });
