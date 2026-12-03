@@ -13,7 +13,7 @@
         <span class="mission-hero__eyebrow"><v-icon icon="mdi-lifebuoy" size="18" /> میز مأموریت امدادگر</span>
         <h1>{{ missionHeadline }}</h1>
         <p>{{ missionIntro }}</p>
-        <v-btn color="primary" variant="flat" rounded="lg" prepend-icon="mdi-refresh" :loading="desk.loading.value"
+        <v-btn class="bb-interactive" color="primary" variant="flat" rounded="lg" prepend-icon="mdi-refresh" :loading="desk.loading.value"
           @click="desk.load()">تازه‌سازی</v-btn>
         <div class="mission-hero__glow" aria-hidden="true" />
       </header>
@@ -42,7 +42,7 @@
         <v-btn class="ms-2" size="small" variant="text" @click="desk.load()">تلاش دوباره</v-btn>
       </v-alert>
       <v-skeleton-loader v-if="desk.loading.value && !desk.missions.value.length" type="article, actions" class="mission-desk__card" />
-      <section v-else-if="!desk.activeMission.value && !desk.error.value" class="mission-desk__empty"
+      <section v-else-if="!desk.activeMission.value && !desk.error.value" class="mission-desk__empty bb-motion-rise"
         :class="{ 'mission-desk__empty--offers': inbox.proposals.length > 0, 'mission-desk__empty--preview': offerDetailOpen }">
         <v-alert v-if="embedded && desk.cancelledMissionId.value" type="success" variant="tonal" rounded="lg"
           class="mission-desk__inline-outcome" role="status">لغو مأموریت در سرور ثبت شد؛ مرکز امداد برای جایگزینی امدادگر مطلع شد.</v-alert>

@@ -9,17 +9,17 @@
         </p>
       </div>
       <div class="admin-users-header__actions">
-        <v-btn class="admin-refresh-button" variant="tonal" color="primary" rounded="lg"
+        <v-btn class="admin-refresh-button bb-interactive" variant="tonal" color="primary" rounded="lg"
           :loading="loading" :disabled="loading" @click="loadUsers">
           <v-icon class="me-2" icon="mdi-refresh" />
           به‌روزرسانی
         </v-btn>
         <v-btn color="primary" variant="flat" rounded="lg" prepend-icon="mdi-account-plus-outline"
-          class="admin-create-button" @click="openCreate($event)">ساخت کاربر جدید</v-btn>
+          class="admin-create-button bb-interactive" @click="openCreate($event)">ساخت کاربر جدید</v-btn>
       </div>
     </header>
 
-    <v-card class="admin-users-card" elevation="0" rounded="xl">
+    <v-card class="admin-users-card bb-motion-rise" elevation="0" rounded="xl">
       <div class="admin-users-toolbar">
         <v-text-field
           :model-value="search"

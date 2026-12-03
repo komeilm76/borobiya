@@ -12,11 +12,11 @@
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
-        <v-btn class="admin-categories-refresh" variant="tonal" color="primary" rounded="lg" :loading="loading" :disabled="loading" @click="load">
+        <v-btn class="admin-categories-refresh bb-interactive" variant="tonal" color="primary" rounded="lg" :loading="loading" :disabled="loading" @click="load">
           <v-icon class="me-2" icon="mdi-refresh" />
           به‌روزرسانی
         </v-btn>
-        <v-btn class="admin-categories-create" color="primary" rounded="lg" prepend-icon="mdi-plus" @click="openCreate($event)">
+        <v-btn class="admin-categories-create bb-interactive" color="primary" rounded="lg" prepend-icon="mdi-plus" @click="openCreate($event)">
           گروه جدید
         </v-btn>
       </div>
