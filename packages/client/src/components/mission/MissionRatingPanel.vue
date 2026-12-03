@@ -1,4 +1,5 @@
 <template>
+  <Transition :name="panelTransitionName">
   <section v-if="rating.eligible.value" class="rating bb-motion-rise" dir="rtl" aria-label="امتیازدهی به امدادگر">
     <div class="rating__header">
       <div><span class="rating__eyebrow">نظر شما مهم است</span><h3>امتیاز به امدادگر</h3></div>
