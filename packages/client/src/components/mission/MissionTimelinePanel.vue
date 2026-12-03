@@ -1,5 +1,5 @@
 <template>
-  <section class="timeline" dir="rtl" aria-label="خط زمانی مأموریت">
+  <section class="timeline bb-motion-rise" dir="rtl" aria-label="خط زمانی مأموریت">
     <header class="timeline__header">
       <div>
         <span class="timeline__eyebrow"><v-icon icon="mdi-timeline-clock-outline" size="18" /> سابقهٔ قابل پیگیری</span>

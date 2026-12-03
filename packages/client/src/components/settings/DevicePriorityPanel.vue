@@ -1,5 +1,5 @@
 <template>
-  <v-card class="device-priority__card" elevation="0" rounded="xl">
+  <v-card class="device-priority__card bb-motion-rise" elevation="0" rounded="xl">
     <header class="device-priority__header">
       <div>
         <p class="device-priority__kicker">امنیت حساب</p>

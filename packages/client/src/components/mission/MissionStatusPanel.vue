@@ -1,5 +1,5 @@
 <template>
-  <v-card tag="section" elevation="3" rounded="xl" id="mission-status-panel"
+  <v-card tag="section" elevation="3" rounded="xl" id="mission-status-panel" class="bb-motion-rise"
     class="mission-desk__card bb-floating-card bb-map-navigation-card" aria-label="اطلاعات مأموریت" tabindex="-1">
     <div class="mission-desk__card-header">
       <h2>اطلاعات مأموریت</h2>
