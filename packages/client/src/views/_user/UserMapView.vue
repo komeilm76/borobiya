@@ -50,9 +50,11 @@
         <v-icon :icon="item.icon" size="19" aria-hidden="true" /><span>{{ item.label }}</span>
       </button>
     </nav>
-    <v-alert v-if="shareSuccess && !shareOpen" id="map-share-success" class="user-map-view__share-success" type="success"
-      variant="tonal" rounded="lg" role="status" aria-live="polite" tabindex="-1" closable
-      @click:close="shareSuccess = null">{{ shareSuccess }}</v-alert>
+    <Transition :name="overlayTransitionName">
+      <v-alert v-if="shareSuccess && !shareOpen" id="map-share-success" class="user-map-view__share-success" type="success"
+        variant="tonal" rounded="lg" role="status" aria-live="polite" tabindex="-1" closable
+        @click:close="shareSuccess = null">{{ shareSuccess }}</v-alert>
+    </Transition>
     <UserMissionView v-if="auth.user?.role === 'user' && (mode === 'missions' || missionActive)"
       v-show="mode === 'missions'" ref="missionWorkspace"
       embedded :visible="mode === 'missions'" :external-map="map" :external-marker="workspaceMarker"
@@ -82,7 +84,8 @@
     <span class="sr-only" role="status" aria-live="polite">{{ clusterZoomAnnouncement }}</span>
     <!-- A cluster zooms to its area first; at maximum zoom, the list keeps
          identical-coordinate results individually selectable without hover UI. -->
-    <section v-if="nearbyPlaces.length > 1 && showAllResultsOnMap && !activeTool" id="map-nearby-results"
+    <Transition :name="overlayTransitionName">
+      <section v-if="nearbyPlaces.length > 1 && showAllResultsOnMap && !activeTool" id="map-nearby-results"
       class="user-map-view__nearby-results" role="dialog" aria-modal="false" aria-labelledby="map-nearby-title"
       tabindex="-1" @keydown.esc.stop.prevent="closeNearbyResults(true)">
       <header class="user-map-view__nearby-header">
@@ -102,7 +105,8 @@
           </button>
         </li>
       </ul>
-    </section>
+      </section>
+    </Transition>
 
     <!-- One phone Search action in every workspace tab. SOS is an App sibling;
          its offset is paired with this button's offset in the map shell styles. -->
@@ -332,7 +336,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useIsPhone } from "@/composables/useMediaQuery";
-import { useReducedMotion } from "@/composables/useMotion";
+import { useMotion, useReducedMotion } from "@/composables/useMotion";
 import { VDialog } from "vuetify/components";
 import type { Map as MapLibreMap, MapMovementEvent, MapMouseEvent, Marker } from "maplibre-gl";
 import MapCanvas from "@/components/map/MapCanvas.vue";
@@ -597,6 +601,7 @@ const toolLauncherId = (tool: MapTool): string =>
   tool === "search" ? "map-tool-search" : `map-mode-${tool === "live" ? "sharing" : "history"}`;
 const isPhone = useIsPhone();
 const reducedMotion = useReducedMotion();
+const overlayTransitionName = useMotion().transitionName("bb-motion-rise");
 const activeTool = ref<MapTool | null>(null);
 const routeDeleteConfirmOpen = ref(false);
 const routeChoicesOpen = ref(false);
