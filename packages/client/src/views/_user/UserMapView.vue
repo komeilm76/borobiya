@@ -3138,6 +3138,12 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
     border-radius: 22px 22px 0 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
+  .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__canvas :deep(.maplibregl-ctrl-bottom-right),
+  .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__canvas :deep(.maplibregl-ctrl-bottom-left),
+  .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__sos,
+  .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__actions {
+    bottom: calc(min(55dvh, 26rem) + .75rem + env(safe-area-inset-bottom, 0px));
+  }
   /* Leave the journey label a full row even on narrow phones; the controls wrap separately. */
   .user-map-view__reroute-status { top: calc(12.5rem + env(safe-area-inset-top, 0px)); }
   /* Guidance is a bottom dock on phones, not a floating card with a strip of
