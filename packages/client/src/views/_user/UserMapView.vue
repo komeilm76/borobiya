@@ -3125,9 +3125,10 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
  * stacked cards. Fullscreen tools keep their own scrolling content and close actions. */
 @media (max-width: 599px) {
   .user-map-view__point-picker--open {
-    top: auto; left: .75rem; right: .75rem; transform: none;
-    bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
-    width: auto; max-height: max(8rem, calc(50dvh - 7rem - env(safe-area-inset-bottom, 0px)));
+    top: auto; left: 0; right: 0; bottom: 0; transform: none; z-index: 12;
+    width: 100%; max-height: min(55dvh, 26rem);
+    border-radius: 22px 22px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   /* Leave the journey label a full row even on narrow phones; the controls wrap separately. */
   .user-map-view__reroute-status { top: calc(12.5rem + env(safe-area-inset-top, 0px)); }
