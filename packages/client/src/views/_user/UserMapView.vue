@@ -612,6 +612,10 @@ function confirmTripCenter(): void {
   placeSearch.deselect();
   journey.select(point);
   if (!journey.point.value) return;
+  if (pendingTripOrigin.value) {
+    journey.setManualOrigin(pendingTripOrigin.value);
+    pendingTripOrigin.value = null;
+  }
   tripPickerOpen.value = false;
   tripCenterPreview.value = null;
   void nextTick(() => document.getElementById("map-point-route-sheet")?.focus({ preventScroll: true }));
@@ -2215,6 +2219,10 @@ function attachHold(instance: MapLibreMap): () => void {
     closeNearbyResults(); // A maximum-zoom chooser must not cover the new point's route sheet.
     placeSearch.deselect();
     journey.select({ lat: location.lat, lon: location.lng });
+    if (pendingTripOrigin.value && journey.point.value) {
+      journey.setManualOrigin(pendingTripOrigin.value);
+      pendingTripOrigin.value = null;
+    }
     tripPickerOpen.value = false;
     tripCenterPreview.value = null;
     const point = journey.point.value;
