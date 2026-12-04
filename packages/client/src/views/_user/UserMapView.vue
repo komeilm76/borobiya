@@ -3140,8 +3140,10 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   }
   .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__canvas :deep(.maplibregl-ctrl-bottom-right),
   .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__canvas :deep(.maplibregl-ctrl-bottom-left),
-  .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__sos,
-  .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__actions {
+  .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__recenter,
+  .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__share,
+  .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__tools,
+  .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__sos {
     bottom: calc(min(55dvh, 26rem) + .75rem + env(safe-area-inset-bottom, 0px));
   }
   /* Leave the journey label a full row even on narrow phones; the controls wrap separately. */
