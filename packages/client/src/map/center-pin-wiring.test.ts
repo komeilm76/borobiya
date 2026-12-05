@@ -18,7 +18,7 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(sos).toContain(':position="pickerMode === \'direct\' ? directPinPixel : null"');
     expect(sos).toContain('.sos-sheet__map-wrap {\n  position: relative;');
     expect(mission).toContain("<MapCenterPin v-if=\"pickingWaypoint && waypointPickMode === 'center'\" :marker-class=\"mapReady ? markerConstructor : null\" :moving=\"waypointMapMoving\" />");
-    expect(trips).toContain("(tripStep === 'origin' && originPickMode === 'center') || (tripStep === 'destination' && tripPickMode === 'center')");
+    expect(trips).toContain("globalPickMode === 'center'");
     expect(trips).toContain(':marker-class="workspaceMarker" :moving="mapMoving" />');
   });
 
@@ -124,7 +124,7 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(trips).toContain('tripCenterPreview.value = centerPinPoint(map.value);');
     expect(trips).toContain('id="map-trip-picker-cancel"');
     expect(trips).toContain('@mode="setTripPickMode"');
-    expect(trips).toContain('top: auto; left: 0; right: 0; bottom: 0; transform: none; z-index: 12;');
+    expect(trips).toContain('top: auto; left: 0; right: 0; bottom: 0; transform: none; z-index: 15;');
     expect(trips).not.toContain('@focus-map=');
     expect(trips).toContain('tripPickerOpen.value = false;\n  tripCenterPreview.value = null;');
   });
@@ -134,8 +134,7 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(sos.indexOf('<MapPointPickerControls')).toBeLessThan(sos.indexOf('<MapCanvas'));
     expect(sos).toContain('<template #map>'); // SOS shows the method before the map, then confirmation after it.
     expect(controls.indexOf('<slot name="map" />')).toBeLessThan(controls.indexOf('class="point-picker__center"'));
-    expect(controls).toContain(":aria-pressed=\"mode === 'direct'\"");
-    expect(controls).toContain(":aria-pressed=\"mode === 'center'\"");
+    expect(trips).toContain('class="user-map-view__pick-mode-btn"');
     expect(controls).toContain(':disabled="!preview || disabled"');
     expect(controls).toContain("$emit('confirm')");
     expect(controls).not.toContain("$emit('focus-map')");

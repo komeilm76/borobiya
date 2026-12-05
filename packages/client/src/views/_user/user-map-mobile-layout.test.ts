@@ -196,7 +196,7 @@ describe("mobile map viewport and overlay tools", () => {
     const styles = css(view, "UserMapView.vue");
     expect(styles).toContain('.user-map-view--navigating');
     expect(styles).toContain('right: calc(7.75rem + env(safe-area-inset-right, 0px))');
-    expect(styles).toContain('bottom: calc(var(--bb-map-action-sheet-height) + 4rem)');
+    expect(styles).toContain('bottom: calc(var(--bb-map-action-sheet-height) + 7.5rem)');
   });
 
   it("does not let compact navigation, SOS, Search or MapLibre attribution obscure each other", () => {

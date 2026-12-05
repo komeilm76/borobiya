@@ -59,7 +59,7 @@ describe("all map tabs share an accessible action rail", () => {
     expect(360 - 164 - 4.5 * 16 - 48).toBeGreaterThanOrEqual(4.75 * 16);
     expect(css).toContain('right: calc(7.75rem + env(safe-area-inset-right, 0px)); left: auto;');
     expect(css).toContain("bottom: calc(var(--bb-map-action-sheet-height) + .5rem);");
-    expect(css).toContain("bottom: calc(var(--bb-map-action-sheet-height) + 4rem);");
+    expect(css).toContain("bottom: calc(var(--bb-map-action-sheet-height) + 7.5rem);");
     expect(shell).toContain(".app-shell--map:has(.user-map-view--route-preview) .sos-fab.sos-fab");
     expect(shell).toContain(".app-shell--map:has(.user-map-view--navigating) .sos-fab.sos-fab");
     expect(css).toContain(".user-map-view--mission-active.user-map-view--mission-steps");

@@ -48,6 +48,6 @@ describe("map-only compass action", () => {
     expect(phone).toContain(".maplibregl-ctrl-top-right");
     expect(phone).toContain("inset-block-end: calc(4.25rem + env(safe-area-inset-bottom, 0px))");
     expect(phone).toContain("right: calc(7.75rem + env(safe-area-inset-right, 0px))");
-    expect(view).toContain("bottom: calc(var(--bb-map-action-sheet-height) + 4rem);");
+    expect(view).toContain("bottom: calc(var(--bb-map-action-sheet-height) + 7.5rem);");
   });
 });
