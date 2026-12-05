@@ -19,18 +19,6 @@
           <span>{{ gpsLabel }}</span>
         </button>
       </div>
-      <div class="point-picker__methods" role="group" :aria-label="`روش انتخاب ${place}`">
-        <button type="button" class="point-picker__method" :aria-pressed="mode === 'direct'" :disabled="disabled"
-          @click="$emit('mode', 'direct')">
-          <v-icon icon="mdi-gesture-tap" size="20" aria-hidden="true" />
-          <span>{{ directLabel }}</span>
-        </button>
-        <button :id="centerId" type="button" class="point-picker__method" :aria-pressed="mode === 'center'" :disabled="disabled"
-          @click="$emit('mode', 'center')">
-          <v-icon icon="mdi-crosshairs" size="20" aria-hidden="true" />
-          <span>پین ثابت</span>
-        </button>
-      </div>
       <div class="point-picker__guide">
         <span class="point-picker__step" aria-hidden="true">{{ mode === 'center' ? '۱ ← ۲' : '۱' }}</span>
         <p v-if="mode === 'center'">نقشه را حرکت دهید تا محل زیر پین قرار بگیرد؛ سپس آن را تأیید کنید.</p>
