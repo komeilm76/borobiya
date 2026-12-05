@@ -544,10 +544,13 @@ watch(tripPickerEl, (el) => {
   tripPickerObserver = null;
   if (!el) {
     document.documentElement.style.removeProperty("--bb-map-trip-picker-height");
+    map.value?.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
     return;
   }
   const update = () => {
-    document.documentElement.style.setProperty("--bb-map-trip-picker-height", `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    const h = Math.ceil(el.getBoundingClientRect().height);
+    document.documentElement.style.setProperty("--bb-map-trip-picker-height", `${h}px`);
+    map.value?.setPadding({ top: 0, right: 0, bottom: window.innerWidth <= 900 ? h : 0, left: 0 });
   };
   update();
   if (typeof ResizeObserver !== "undefined") {
@@ -558,6 +561,7 @@ watch(tripPickerEl, (el) => {
 onBeforeUnmount(() => {
   tripPickerObserver?.disconnect();
   document.documentElement.style.removeProperty("--bb-map-trip-picker-height");
+  map.value?.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
 });
 const originPickMode = globalPickMode;
 const tripPickMode = globalPickMode;
@@ -778,6 +782,8 @@ function onOriginMapClick(event: MapMouseEvent): void {
 function useGpsOrigin(): void {
   if (!journey.point.value || !journey.sheetOpen.value || originPickerOpen.value ||
     journey.navigating.value || missionActive.value) return;
+  pendingTripOrigin.value = null;
+  syncPendingOriginMarker();
   journey.setManualOrigin(null);
   void nextTick(() => document.getElementById("map-origin-picker-open")?.focus({ preventScroll: true }));
 }

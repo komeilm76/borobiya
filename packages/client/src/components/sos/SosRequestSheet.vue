@@ -716,7 +716,6 @@ watch(
     cancellation.dismiss();
     detachPickerEvents?.();
     detachPickerEvents = null;
-    pickerMode.value = "direct";
     centerPreview.value = null;
     centerConfirmed.value = false;
     centerPickerError.value = null;
