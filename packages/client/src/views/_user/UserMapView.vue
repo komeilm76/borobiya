@@ -537,6 +537,28 @@ const mode = computed<MapMode>(() => {
   return modeAvailability.value.trips ? "trips" : "sharing";
 });
 const originPickerOpen = ref(false);
+const tripPickerEl = ref<HTMLElement | null>(null);
+let tripPickerObserver: ResizeObserver | null = null;
+watch(tripPickerEl, (el) => {
+  tripPickerObserver?.disconnect();
+  tripPickerObserver = null;
+  if (!el) {
+    document.documentElement.style.removeProperty("--bb-map-trip-picker-height");
+    return;
+  }
+  const update = () => {
+    document.documentElement.style.setProperty("--bb-map-trip-picker-height", `${Math.ceil(el.getBoundingClientRect().height)}px`);
+  };
+  update();
+  if (typeof ResizeObserver !== "undefined") {
+    tripPickerObserver = new ResizeObserver(update);
+    tripPickerObserver.observe(el);
+  }
+}, { immediate: true });
+onBeforeUnmount(() => {
+  tripPickerObserver?.disconnect();
+  document.documentElement.style.removeProperty("--bb-map-trip-picker-height");
+});
 const originPickMode = globalPickMode;
 const tripPickMode = globalPickMode;
 function toggleGlobalPickMode(): void {
