@@ -2731,7 +2731,9 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   left: 50%; transform: translateX(-50%); direction: rtl;
 }
 .user-map-view__trip-search-bar { margin-bottom: .5rem; }
-.user-map-view__saved-places { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .5rem; }
+.user-map-view__saved-places { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: .35rem; margin-bottom: .5rem; -webkit-overflow-scrolling: touch; }
+.user-map-view__saved-places::-webkit-scrollbar { display: none; }
+.user-map-view__saved-places > * { flex: 0 0 auto; white-space: nowrap; }
 .user-map-view__save-place-form { display: flex; align-items: center; gap: .35rem; margin-bottom: .5rem; }
 .user-map-view__point-picker--open {
   left: 50%; transform: translateX(-50%);
