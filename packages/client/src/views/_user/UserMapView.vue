@@ -20,27 +20,48 @@
       @ready="onMapReady"
       @coverage-changed="onMapCoverageChanged"
     />
-    <MapCenterPin v-if="mode === 'trips' && (tripPickerOpen && tripPickMode === 'center' || originPickerOpen && originPickMode === 'center')"
+    <MapCenterPin v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && !journey.point.value && !activeTool && ((tripStep === 'origin' && originPickMode === 'center') || (tripStep === 'destination' && tripPickMode === 'center'))"
       :marker-class="workspaceMarker" :moving="mapMoving" />
-    <div v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && !journey.point.value"
-      :class="{ 'user-map-view__point-picker--open': tripPickerOpen }" class="user-map-view__point-picker" role="group" aria-label="انتخاب مقصد سفر روی نقشه">
-      <button v-show="!tripPickerOpen && !originPickerOpen" id="map-trip-picker-open" type="button"
-        :disabled="!map || !auth.user || (auth.user.role === 'user' && !missionShare.verified)"
-        @click="openTripPicker">انتخاب مقصد</button>
-      <MapPointPickerControls v-if="tripPickerOpen" overlay place="مقصد سفر"
-        :mode="tripPickMode" :preview="tripCenterPreview" :error="tripPickError"
-        direct-label="لمس طولانی" direct-hint="برای تعیین مقصد، نقطهٔ دلخواه را روی نقشه نگه دارید."
-        confirm-id="map-trip-picker-confirm" cancel-id="map-trip-picker-cancel"
-        @mode="setTripPickMode" @confirm="confirmTripCenter" @cancel="cancelTripPicker" />
-    </div>
-    <div v-if="originPickerOpen && mode === 'trips'" class="user-map-view__point-picker user-map-view__point-picker--open"
-      role="group" aria-label="انتخاب مبدأ سفر روی نقشه">
-      <MapPointPickerControls overlay place="مبدأ سفر" :mode="originPickMode" :preview="originCenterPreview"
+    <div v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && !journey.point.value && !activeTool"
+      class="user-map-view__point-picker user-map-view__point-picker--open" role="group"
+      :aria-label="tripStep === 'origin' ? 'انتخاب مبدأ سفر روی نقشه' : 'انتخاب مقصد سفر روی نقشه'">
+      <div v-if="isPhone" class="user-map-view__trip-search-bar">
+        <v-text-field
+          :model-value="placeSearch.term.value"
+          density="compact"
+          variant="outlined"
+          rounded="lg"
+          hide-details
+          clearable
+          prepend-inner-icon="mdi-magnify"
+          placeholder="جست‌وجوی مکان یا آدرس…"
+          @focus="selectTool('search')"
+          @update:model-value="placeSearch.update(String($event ?? ''))"
+        />
+      </div>
+      <div v-if="savedPlaces.length" class="user-map-view__saved-places" role="list" aria-label="نقاط ذخیره‌شده">
+        <v-chip
+          v-for="sp in savedPlaces"
+          :key="sp.id"
+          size="small"
+          variant="tonal"
+          color="primary"
+          rounded="lg"
+          prepend-icon="mdi-bookmark-outline"
+          @click="chooseSavedPlace(sp)"
+        >{{ sp.label }}</v-chip>
+      </div>
+      <MapPointPickerControls v-if="tripStep === 'origin'" overlay place="مبدأ سفر" :mode="originPickMode" :preview="originCenterPreview"
         :error="originPickError" direct-label="لمس نقشه"
         direct-hint="برای تعیین مبدأ، نقطهٔ دلخواه را روی نقشه لمس کنید."
         gps-label="استفاده از موقعیت فعلی (GPS)" :gps-disabled="!own.position.value"
-        confirm-id="map-origin-picker-confirm" cancel-id="map-origin-picker-cancel"
-        @mode="setOriginPickMode" @confirm="confirmOriginCenter" @cancel="cancelOriginPicker" @gps="useGpsOriginFromPicker" />
+        confirm-id="map-origin-picker-confirm"
+        @mode="setOriginPickMode" @confirm="confirmOriginCenter" @gps="useGpsOriginFromPicker" />
+      <MapPointPickerControls v-else overlay place="مقصد سفر"
+        :mode="tripPickMode" :preview="tripCenterPreview" :error="tripPickError"
+        direct-label="لمس طولانی" direct-hint="برای تعیین مقصد، نقطهٔ دلخواه را روی نقشه نگه دارید."
+        confirm-id="map-trip-picker-confirm" cancel-id="map-trip-picker-cancel"
+        @mode="setTripPickMode" @confirm="confirmTripCenter" @cancel="backToOriginStep" />
     </div>
     <nav class="user-map-view__modes" aria-label="بخش‌های نقشه" dir="rtl">
       <button v-for="item in workspaceModes" :key="item.id" :id="`map-mode-${item.id}`" type="button"
