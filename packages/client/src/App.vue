@@ -449,6 +449,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+:global(.top-nav__bell-btn.v-btn--icon) { border-radius: 14px !important; }
 .app-route-pending { display: grid; align-content: center; gap: .35rem;
   min-height: min(65vh, 32rem); padding: 2rem; text-align: center;
   color: var(--bb-color-text); }
