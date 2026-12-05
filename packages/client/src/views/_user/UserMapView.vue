@@ -679,7 +679,7 @@ function chooseSavedPlace(sp: { id: string; label: string; lat: number; lon: num
 const pendingTripOrigin = ref<PickedMapPoint | null>(null);
 function chooseOrigin(point: PickedMapPoint): void {
   const instance = map.value;
-  if (!originPickerOpen.value || !instance || !auth.user?.id || mode.value !== "trips" ||
+  if (!instance || !auth.user?.id || mode.value !== "trips" ||
     missionActive.value ||
     journey.navigating.value || journey.navigationPending.value ||
     (auth.user.role === "user" && !missionShare.verified)) return;
