@@ -41,6 +41,15 @@
       </div>
       <div class="user-map-view__saved-places" role="list" aria-label="نقاط ذخیره‌شده">
         <v-chip
+          size="small"
+          variant="outlined"
+          color="primary"
+          rounded="lg"
+          prepend-icon="mdi-bookmark-plus-outline"
+          :disabled="!(tripStep === 'origin' ? originCenterPreview : tripCenterPreview)"
+          @click="openSavePlaceInput"
+        >ذخیرهٔ این نقطه</v-chip>
+        <v-chip
           v-for="sp in savedPlaces"
           :key="sp.id"
           size="small"
@@ -61,15 +70,6 @@
             @click.stop="startRenameSavedPlace(sp)"
           />
         </v-chip>
-        <v-chip
-          size="small"
-          variant="outlined"
-          color="primary"
-          rounded="lg"
-          prepend-icon="mdi-bookmark-plus-outline"
-          :disabled="!(tripStep === 'origin' ? originCenterPreview : tripCenterPreview)"
-          @click="openSavePlaceInput"
-        >ذخیرهٔ این نقطه</v-chip>
       </div>
       <div v-if="savePlaceFormOpen" class="user-map-view__save-place-form">
         <v-text-field
