@@ -31,7 +31,7 @@
       :aria-label="globalPickMode === 'center' ? 'تغییر حالت انتخاب به لمس نقشه' : 'تغییر حالت انتخاب به پین ثابت'"
       @click="toggleGlobalPickMode"
     >
-      <v-icon :icon="globalPickMode === 'center' ? 'mdi-crosshairs-gps' : 'mdi-gesture-tap'" color="primary" size="22" />
+      <v-icon :icon="globalPickMode === 'center' ? 'mdi-map-marker-outline' : 'mdi-gesture-tap'" color="primary" size="22" />
     </v-btn>
     <div v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && !journey.point.value && !activeTool"
       class="user-map-view__point-picker user-map-view__point-picker--open" role="group"
