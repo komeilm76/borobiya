@@ -3432,6 +3432,12 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
     inset-block-end: calc(var(--bb-map-trip-picker-height, 21rem) + 4.25rem) !important;
     bottom: calc(var(--bb-map-trip-picker-height, 21rem) + 4.25rem) !important;
   }
+  :global(.app-shell--map:has(.user-map-view--route-preview) .sos-fab),
+  :global(.app-shell--map:has(.user-map-view--navigating) .sos-fab) {
+    top: auto !important;
+    inset-block-end: calc(var(--bb-map-action-sheet-height, 15rem) + 4rem) !important;
+    bottom: calc(var(--bb-map-action-sheet-height, 15rem) + 4rem) !important;
+  }
   /* Leave the journey label a full row even on narrow phones; the controls wrap separately. */
   .user-map-view__reroute-status { top: calc(12.5rem + env(safe-area-inset-top, 0px)); }
   /* Guidance is a bottom dock on phones, not a floating card with a strip of
