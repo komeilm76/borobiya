@@ -503,6 +503,24 @@ function onOriginPickerEscape(event: KeyboardEvent): void {
   event.preventDefault(); event.stopPropagation();
   cancelOriginPicker();
 }
+let pendingOriginMarker: typeof selectedPlaceMarker = null;
+function syncPendingOriginMarker(): void {
+  const instance = map.value;
+  const origin = !journey.point.value && tripStep.value === "destination" ? pendingTripOrigin.value : null;
+  if (!instance || !markerConstructor || !origin) {
+    pendingOriginMarker?.remove();
+    pendingOriginMarker = null;
+    return;
+  }
+  if (!pendingOriginMarker) {
+    pendingOriginMarker = new markerConstructor({
+      element: createMapPointElement("start", "مبدأ سفر"),
+      anchor: "center",
+    }).setLngLat([origin.lon, origin.lat]).addTo(instance);
+  } else {
+    pendingOriginMarker.setLngLat([origin.lon, origin.lat]);
+  }
+}
 const tripStep = ref<"origin" | "destination">("origin");
 const savedPlaces = ref<Array<{ id: string; label: string; lat: number; lon: number }>>([
   { id: "home", label: "خانه", lat: 35.7219, lon: 51.3347 },
@@ -555,6 +573,7 @@ function chooseOrigin(point: PickedMapPoint): void {
   if (shouldOpenDestination) {
     pendingTripOrigin.value = selected;
     tripStep.value = "destination";
+    syncPendingOriginMarker();
   } else if (!journey.setManualOrigin(selected)) {
     originPickError.value = "این نقطه خارج از محدودهٔ نقشه است؛ مبدأ دیگری انتخاب کنید.";
     return;
@@ -590,6 +609,7 @@ function useGpsOriginFromPicker(): void {
   if (shouldOpenDestination) {
     pendingTripOrigin.value = null;
     tripStep.value = "destination";
+    syncPendingOriginMarker();
   } else journey.setManualOrigin(null);
   cancelOriginPicker(!shouldOpenDestination);
   if (shouldOpenDestination) openDestinationPicker();
