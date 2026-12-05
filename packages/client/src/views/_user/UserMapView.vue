@@ -726,7 +726,7 @@ const tripPickMode = ref<MapPickMode>("center");
 const tripCenterPreview = ref<PickedMapPoint | null>(null);
 const tripPickError = ref<string | null>(null);
 function useGpsOriginFromPicker(): void {
-  if (!originPickerOpen.value || journey.navigating.value || missionActive.value) return;
+  if (journey.navigating.value || missionActive.value) return;
   const shouldOpenDestination = !journey.point.value;
   if (shouldOpenDestination) {
     pendingTripOrigin.value = null;
