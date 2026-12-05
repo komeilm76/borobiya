@@ -34,6 +34,7 @@
       <v-icon :icon="globalPickMode === 'center' ? 'mdi-map-marker-outline' : 'mdi-gesture-tap'" color="primary" size="22" />
     </v-btn>
     <div v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && !journey.point.value && !activeTool"
+      ref="tripPickerEl"
       class="user-map-view__point-picker user-map-view__point-picker--open" role="group"
       :aria-label="tripStep === 'origin' ? 'انتخاب مبدأ سفر روی نقشه' : 'انتخاب مقصد سفر روی نقشه'">
       <div v-if="isPhone" class="user-map-view__trip-search-bar">
@@ -3401,13 +3402,13 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__share,
   .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__tools {
     top: auto !important;
-    inset-block-end: calc(21.5rem + env(safe-area-inset-bottom, 0px)) !important;
-    bottom: calc(21.5rem + env(safe-area-inset-bottom, 0px)) !important;
+    inset-block-end: calc(var(--bb-map-trip-picker-height, 21rem) + .75rem) !important;
+    bottom: calc(var(--bb-map-trip-picker-height, 21rem) + .75rem) !important;
   }
   :global(.app-shell--map:has(.user-map-view__point-picker--open) .sos-fab) {
     top: auto !important;
-    inset-block-end: calc(25rem + env(safe-area-inset-bottom, 0px)) !important;
-    bottom: calc(25rem + env(safe-area-inset-bottom, 0px)) !important;
+    inset-block-end: calc(var(--bb-map-trip-picker-height, 21rem) + 4.25rem) !important;
+    bottom: calc(var(--bb-map-trip-picker-height, 21rem) + 4.25rem) !important;
   }
   /* Leave the journey label a full row even on narrow phones; the controls wrap separately. */
   .user-map-view__reroute-status { top: calc(12.5rem + env(safe-area-inset-top, 0px)); }
