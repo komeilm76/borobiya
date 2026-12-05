@@ -3432,7 +3432,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   /* The shared two-row rail below follows the measured trip sheet. Keep
      MapLibre's scale above guidance, not underneath its bottom dock. */
   .user-map-view--navigating .user-map-view__canvas :deep(.maplibregl-ctrl-bottom-left) {
-    bottom: calc(var(--bb-map-navigation-sheet-height, 15rem) + 4rem);
+    bottom: calc(var(--bb-map-navigation-sheet-height, 15rem) + .5rem);
   }
   .user-map-view__search-map-actions {
     position: fixed; z-index: 6;
@@ -3662,7 +3662,15 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view--navigating { --bb-map-action-sheet-height: var(--bb-map-navigation-sheet-height, 15rem); }
   .user-map-view--route-preview .user-map-view__canvas :deep(.maplibregl-ctrl-top-right),
   .user-map-view--navigating .user-map-view__canvas :deep(.maplibregl-ctrl-top-right) {
-    top: auto; bottom: calc(var(--bb-map-action-sheet-height) + 4rem);
+    top: auto; bottom: calc(var(--bb-map-action-sheet-height) + 7.5rem);
+    right: calc(.75rem + env(safe-area-inset-right, 0px)); left: auto;
+  }
+  .user-map-view--navigating .user-map-view__search-action {
+    top: auto;
+    bottom: calc(var(--bb-map-action-sheet-height) - 3.25rem);
+    left: calc(.75rem + env(safe-area-inset-left, 0px));
+    right: auto;
+    z-index: 12;
   }
   .user-map-view--route-preview .user-map-view__share,
   .user-map-view--navigating .user-map-view__share {
@@ -3676,9 +3684,8 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view--navigating .user-map-view__share {
     right: calc(.75rem + env(safe-area-inset-right, 0px)); left: auto;
   }
-  .user-map-view--route-preview .user-map-view__canvas :deep(.maplibregl-ctrl-top-right),
-  .user-map-view--navigating .user-map-view__canvas :deep(.maplibregl-ctrl-top-right) {
-    right: calc(7.75rem + env(safe-area-inset-right, 0px)); left: auto;
+  .user-map-view--route-preview .user-map-view__canvas :deep(.maplibregl-ctrl-top-right) {
+    right: calc(.75rem + env(safe-area-inset-right, 0px)); left: auto;
   }
 }
 
