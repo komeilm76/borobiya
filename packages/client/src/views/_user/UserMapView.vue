@@ -3419,7 +3419,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
     background: transparent;
   }
   .user-map-view:has(.user-map-view__point-picker--open) :deep(.map-center-pin) {
-    --map-pin-y: calc(50% - var(--bb-map-trip-picker-height, 0px) / 2);
+    --map-pin-y: calc(50% - var(--bb-map-trip-picker-height, 0px) / 2) !important;
   }
   .user-map-view__canvas :deep(.maplibregl-ctrl-bottom-left) {
     display: flex !important;
