@@ -124,7 +124,7 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(trips).toContain('tripCenterPreview.value = centerPinPoint(map.value);');
     expect(trips).toContain('id="map-trip-picker-cancel"');
     expect(trips).toContain('@mode="setTripPickMode"');
-    expect(trips).toContain('bottom: calc(6rem + env(safe-area-inset-bottom, 0px));');
+    expect(trips).toContain('top: auto; left: 0; right: 0; bottom: 0; transform: none; z-index: 12;');
     expect(trips).not.toContain('@focus-map=');
     expect(trips).toContain('tripPickerOpen.value = false;\n  tripCenterPreview.value = null;');
   });
