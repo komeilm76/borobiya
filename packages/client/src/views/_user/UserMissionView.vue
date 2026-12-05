@@ -490,7 +490,7 @@ const followingGps = ref(true);
 const teamSharing = ref(false);
 const activeTool = ref<"status" | "route" | "team" | null>(null);
 const pickingWaypoint = ref(false);
-const waypointPickMode = ref<MapPickMode>("direct");
+const waypointPickMode = globalPickMode;
 const waypointCenterPreview = ref<PickedMapPoint | null>(null);
 const legendOpen = ref(false);
 function toggleLegend(): void {

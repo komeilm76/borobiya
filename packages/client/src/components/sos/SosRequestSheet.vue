@@ -523,7 +523,7 @@ function clearDirectPinFrame(): void {
   directPinFrame = null;
   directPinPixel.value = null;
 }
-const pickerMode = ref<MapPickMode>("direct");
+const pickerMode = globalPickMode;
 const centerPreview = ref<PickedMapPoint | null>(null);
 const centerConfirmed = ref(false);
 const centerPickerError = ref<string | null>(null);
