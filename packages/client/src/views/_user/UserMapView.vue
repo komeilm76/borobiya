@@ -710,7 +710,8 @@ function confirmOriginCenter(): void {
   chooseOrigin(point);
 }
 function onOriginMapClick(event: MapMouseEvent): void {
-  if (!originPickerOpen.value || originPickMode.value !== "direct") return;
+  const isOriginActive = originPickerOpen.value || (mode.value === "trips" && !journey.point.value && tripStep.value === "origin");
+  if (!isOriginActive || originPickMode.value !== "direct") return;
   const target = event.originalEvent.target;
   if (target instanceof Element && target.closest(".maplibregl-marker, .maplibregl-ctrl")) return;
   chooseOrigin({ lat: event.lngLat.lat, lon: event.lngLat.lng });
@@ -2528,8 +2529,8 @@ watch(() => journey.navigating.value, (active) => {
 
 function markUserCameraMove(event: MapMovementEvent): void {
   mapMoving.value = true;
-  if (tripPickerOpen.value && tripPickMode.value === "center") tripCenterPreview.value = null;
-  if (originPickerOpen.value && originPickMode.value === "center") originCenterPreview.value = null;
+  if ((tripPickerOpen.value || (mode.value === "trips" && !journey.point.value && tripStep.value === "destination")) && tripPickMode.value === "center") tripCenterPreview.value = null;
+  if ((originPickerOpen.value || (mode.value === "trips" && !journey.point.value && tripStep.value === "origin")) && originPickMode.value === "center") originCenterPreview.value = null;
   // MapLibre forwards originalEvent from drag/wheel/keyboard gestures and its zoom controls,
   // but not from our fitBounds/easeTo. Mark intent at movestart so a history read that finishes
   // while the user is still dragging cannot snap the camera back to the track.
@@ -2611,8 +2612,8 @@ function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
   markerConstructor = MarkerClass;
   map.value = instance;
   mapMoving.value = instance.isMoving();
-  tripCenterPreview.value = tripPickerOpen.value && tripPickMode.value === "center" ? centerPinPoint(instance) : null;
-  originCenterPreview.value = originPickerOpen.value && originPickMode.value === "center" ? centerPinPoint(instance) : null;
+  tripCenterPreview.value = (tripPickerOpen.value || (mode.value === "trips" && !journey.point.value && tripStep.value === "destination")) && tripPickMode.value === "center" ? centerPinPoint(instance) : null;
+  originCenterPreview.value = (originPickerOpen.value || (mode.value === "trips" && !journey.point.value && tripStep.value === "origin")) && originPickMode.value === "center" ? centerPinPoint(instance) : null;
   workspaceMarker.value = MarkerClass;
   // A theme change calls `setStyle`, whose diff drops layers the new style does not declare — so every
   // `ready` (and every `styledata`/`idle` after an async style reload) re-ensures the overlay instead
