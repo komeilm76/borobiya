@@ -40,7 +40,7 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(sos).toContain('pickerMapMoving.value = map.isMoving();');
     expect(mission).toContain('waypointMapMoving.value = map.isMoving();');
     expect(trips).toContain('mapMoving.value = instance.isMoving();');
-    expect(trips).toContain('mapMoving.value = false;\n  if (tripPickerOpen.value');
+    expect(trips).toContain('mapMoving.value = false;\n  if ((tripPickerOpen.value');
     // Geometry is independent of preview validity: a moving camera may be outside map bounds.
     expect(sos).toContain('if (pickerMode.value !== "center") return;\n    centerConfirmed.value = false;');
     expect(trips).toContain('if (tripPickerOpen.value && tripPickMode.value === "center") tripCenterPreview.value = centerPinPoint(map.value);');
