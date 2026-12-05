@@ -2551,8 +2551,8 @@ function onMapMoveEnd(event: MapMovementEvent): void {
   if (map.value) positionVisiblePointLabelsAfterMapMove(map.value);
   markUserCameraMove(event); // Also cover gestures whose start preceded this listener.
   mapMoving.value = false;
-  if (tripPickerOpen.value && tripPickMode.value === "center") tripCenterPreview.value = centerPinPoint(map.value);
-  if (originPickerOpen.value && originPickMode.value === "center") originCenterPreview.value = centerPinPoint(map.value);
+  if ((tripPickerOpen.value || (mode.value === "trips" && !journey.point.value && tripStep.value === "destination")) && tripPickMode.value === "center") tripCenterPreview.value = centerPinPoint(map.value);
+  if ((originPickerOpen.value || (mode.value === "trips" && !journey.point.value && tripStep.value === "origin")) && originPickMode.value === "center") originCenterPreview.value = centerPinPoint(map.value);
   // Screen-space collisions change with zoom, pan, fitBounds and flyTo, even
   // when the search snapshot itself did not change.
   syncResultMarkers();
