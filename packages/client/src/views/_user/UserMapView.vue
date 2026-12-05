@@ -633,7 +633,7 @@ function submitSavePlace(): void {
     const target = savedPlaces.value.find(p => p.id === editingSavedPlaceId.value);
     if (target) target.label = label;
   } else {
-    const point = tripStep.value === "origin" ? originCenterPreview.value : tripCenterPreview.value;
+    const point = (tripStep.value === "origin" ? originCenterPreview.value : tripCenterPreview.value) ?? centerPinPoint(map.value);
     if (!point) return;
     savedPlaces.value.push({
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
