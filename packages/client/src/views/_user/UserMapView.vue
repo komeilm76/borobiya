@@ -581,6 +581,20 @@ function onOriginPickerEscape(event: KeyboardEvent): void {
   cancelOriginPicker();
 }
 let pendingOriginMarker: typeof selectedPlaceMarker = null;
+let savedPlaceMarkers: Marker[] = [];
+function syncSavedPlacesMarkers(): void {
+  for (const m of savedPlaceMarkers) m.remove();
+  savedPlaceMarkers = [];
+  const instance = map.value;
+  if (!instance || !markerConstructor || mode.value !== "trips" || missionActive.value) return;
+  for (const sp of savedPlaces.value) {
+    const marker = new markerConstructor({
+      element: createMapPointElement("start", sp.label),
+      anchor: "center",
+    }).setLngLat([sp.lon, sp.lat]).addTo(instance);
+    savedPlaceMarkers.push(marker);
+  }
+}
 function syncPendingOriginMarker(): void {
   const instance = map.value;
   const origin = !journey.point.value && tripStep.value === "destination" ? pendingTripOrigin.value : null;
@@ -675,6 +689,8 @@ function backToOriginStep(): void {
   originPickerOpen.value = true;
 }
 function chooseSavedPlace(sp: { id: string; label: string; lat: number; lon: number }): void {
+  userControlledCamera.value = true;
+  map.value?.flyTo({ center: [sp.lon, sp.lat], zoom: Math.max(map.value.getZoom(), 15), duration: 450 });
   if (tripStep.value === "origin") {
     pendingTripOrigin.value = { lat: sp.lat, lon: sp.lon };
     tripStep.value = "destination";
