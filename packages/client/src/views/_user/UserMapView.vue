@@ -503,6 +503,39 @@ function onOriginPickerEscape(event: KeyboardEvent): void {
   event.preventDefault(); event.stopPropagation();
   cancelOriginPicker();
 }
+const tripStep = ref<"origin" | "destination">("origin");
+const savedPlaces = ref<Array<{ id: string; label: string; lat: number; lon: number }>>([
+  { id: "home", label: "خانه", lat: 35.7219, lon: 51.3347 },
+  { id: "work", label: "محل کار", lat: 35.7575, lon: 51.4099 },
+  { id: "parents", label: "خانهٔ پدر", lat: 35.7012, lon: 51.3911 },
+]);
+function backToOriginStep(): void {
+  tripStep.value = "origin";
+  tripPickerOpen.value = false;
+  originPickerOpen.value = true;
+}
+function chooseSavedPlace(sp: { id: string; label: string; lat: number; lon: number }): void {
+  if (tripStep.value === "origin") {
+    pendingTripOrigin.value = { lat: sp.lat, lon: sp.lon };
+    tripStep.value = "destination";
+    originPickerOpen.value = false;
+    tripPickerOpen.value = true;
+    tripCenterPreview.value = tripPickMode.value === "center" ? centerPinPoint(map.value) : null;
+  } else {
+    userControlledCamera.value = true;
+    removeSelectedCompanion();
+    routeChoicesOpen.value = false;
+    closeNearbyResults();
+    placeSearch.deselect();
+    journey.select({ lat: sp.lat, lon: sp.lon });
+    if (pendingTripOrigin.value && journey.point.value) {
+      journey.setManualOrigin(pendingTripOrigin.value);
+      pendingTripOrigin.value = null;
+    }
+    tripStep.value = "origin";
+    tripPickerOpen.value = false;
+  }
+}
 const pendingTripOrigin = ref<PickedMapPoint | null>(null);
 function chooseOrigin(point: PickedMapPoint): void {
   const instance = map.value;
@@ -521,6 +554,7 @@ function chooseOrigin(point: PickedMapPoint): void {
   const shouldOpenDestination = !journey.point.value;
   if (shouldOpenDestination) {
     pendingTripOrigin.value = selected;
+    tripStep.value = "destination";
   } else if (!journey.setManualOrigin(selected)) {
     originPickError.value = "این نقطه خارج از محدودهٔ نقشه است؛ مبدأ دیگری انتخاب کنید.";
     return;
@@ -553,8 +587,10 @@ const tripPickError = ref<string | null>(null);
 function useGpsOriginFromPicker(): void {
   if (!originPickerOpen.value || journey.navigating.value || missionActive.value) return;
   const shouldOpenDestination = !journey.point.value;
-  if (shouldOpenDestination) pendingTripOrigin.value = null;
-  else journey.setManualOrigin(null);
+  if (shouldOpenDestination) {
+    pendingTripOrigin.value = null;
+    tripStep.value = "destination";
+  } else journey.setManualOrigin(null);
   cancelOriginPicker(!shouldOpenDestination);
   if (shouldOpenDestination) openDestinationPicker();
 }
@@ -2548,6 +2584,8 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   position: absolute; z-index: 9; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
   left: 50%; transform: translateX(-50%); direction: rtl;
 }
+.user-map-view__trip-search-bar { margin-bottom: .5rem; }
+.user-map-view__saved-places { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .5rem; }
 .user-map-view__point-picker--open {
   left: 50%; transform: translateX(-50%);
   width: min(22rem, calc(100vw - 1.5rem)); max-height: min(55dvh, 25rem);
@@ -3576,6 +3614,24 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   /* The dark theme's light primary cannot carry a white arrow glyph. */
   :global(:root.dark .user-map-view .user-map-view__own-marker--mission[data-bb-point-edge] .user-map-view__own-marker-label) {
     --bb-edge-color: #0e6666;
+  }
+}
+@media (forced-colors: active) {
+  :global(.user-map-view [data-bb-point-edge] :is(.bb-map-point__caption, .user-map-view__selected-place-label:not([hidden]))) {
+    background: Canvas; color: CanvasText; outline: 1px solid CanvasText;
+    outline-offset: -1px; box-shadow: none;
+  }
+  :global(.user-map-view [data-bb-point-edge] :is(.bb-map-point__caption, .user-map-view__selected-place-label:not([hidden]))::before) { background: CanvasText; }
+  :global(.user-map-view [data-bb-point-edge] :is(.bb-map-point__caption, .user-map-view__selected-place-label:not([hidden]))::after) { background: Canvas; }
+}
+/* On a short landscape screen, a bottom dock would cover the stationary pin.
+   Keep the controls scrollable on the left half instead. */
+@media (max-width: 599px) and (max-height: 450px) {
+  .user-map-view__point-picker--open {
+    top: calc(4rem + env(safe-area-inset-top, 0px)); bottom: auto;
+    left: calc(.5rem + env(safe-area-inset-left, 0px)); right: auto;
+    width: min(18rem, calc(50% - 1rem));
+    max-height: calc(100dvh - 5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   }
 }
 @media (forced-colors: active) {
