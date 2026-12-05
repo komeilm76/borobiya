@@ -3320,8 +3320,11 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view__point-picker--open {
     top: auto; left: 0; right: 0; bottom: 0; transform: none; z-index: 12;
     width: 100%; max-height: min(55dvh, 26rem);
+    background: rgb(var(--v-theme-surface));
     border-radius: 22px 22px 0 0;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding: .85rem .85rem calc(.85rem + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -8px 28px rgba(8, 21, 38, .18);
+    overflow-y: auto;
   }
   .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__canvas :deep(.maplibregl-ctrl-bottom-right),
   .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__canvas :deep(.maplibregl-ctrl-bottom-left),
