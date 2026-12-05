@@ -3418,16 +3418,19 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
     padding: 0;
     background: transparent;
   }
-  .user-map-view:has(.user-map-view__point-picker--open) :deep(.center-pin) {
-    top: calc(50% - var(--bb-map-trip-picker-height, 0px) / 2);
+  .user-map-view:has(.user-map-view__point-picker--open) :deep(.map-center-pin) {
+    top: calc(50% - var(--bb-map-trip-picker-height, 0px) / 2) !important;
   }
   .user-map-view__canvas :deep(.maplibregl-ctrl-bottom-left) {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: .35rem;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: .35rem !important;
   }
   .user-map-view__canvas :deep(.maplibregl-ctrl-bottom-left > .maplibregl-ctrl) {
+    position: static !important;
+    float: none !important;
+    clear: both !important;
     margin: 0 !important;
   }
   .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__canvas :deep(.maplibregl-ctrl-bottom-right),
