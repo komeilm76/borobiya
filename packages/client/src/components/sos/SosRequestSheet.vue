@@ -432,7 +432,7 @@ import type { Map as MapLibreMap, MapMouseEvent, Marker } from "maplibre-gl";
 import MapCanvas from "@/components/map/MapCanvas.vue";
 import MapCenterPin from "@/components/map/MapCenterPin.vue";
 import MapPointPickerControls from "@/components/map/MapPointPickerControls.vue";
-import { centerPinPoint, type MapPickMode, type PickedMapPoint } from "@/map/center-pin";
+import { centerPinPoint, globalPickMode, type MapPickMode, type PickedMapPoint } from "@/map/center-pin";
 import { MAP_SELECTION_PIN_COLOR, selectionPinPixel } from "@/map/selection-pin";
 import { mapStyleForTheme } from "@/components/map/map-canvas-options";
 import { useSosRequest } from "@/composables/use-sos-request";

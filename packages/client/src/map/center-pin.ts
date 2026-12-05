@@ -1,7 +1,10 @@
+import { ref } from "vue";
 import type { Map as MapLibreMap } from "maplibre-gl";
 
 export type MapPickMode = "direct" | "center";
 export interface PickedMapPoint { lat: number; lon: number }
+
+export const globalPickMode = ref<MapPickMode>("center");
 
 /** Read the point directly beneath a viewport-fixed pin, never a moving camera
  * frame. Normalize MapLibre's wrapped-world longitude before persisting it. */

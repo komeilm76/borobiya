@@ -420,7 +420,7 @@ import { spreadCoincidentPoints } from "@/components/map/coincident-points";
 import MapPointKey from "@/components/map/MapPointKey.vue";
 import MapCenterPin from "@/components/map/MapCenterPin.vue";
 import MapPointPickerControls from "@/components/map/MapPointPickerControls.vue";
-import { centerPinPoint, type MapPickMode, type PickedMapPoint } from "@/map/center-pin";
+import { centerPinPoint, globalPickMode, type MapPickMode, type PickedMapPoint } from "@/map/center-pin";
 import MissionLivePanel from "@/components/mission/MissionLivePanel.vue";
 import MissionStatusPanel from "@/components/mission/MissionStatusPanel.vue";
 import MissionMapCards from "@/components/mission/MissionMapCards.vue";

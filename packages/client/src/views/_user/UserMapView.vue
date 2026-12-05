@@ -427,7 +427,7 @@ import type { Map as MapLibreMap, MapMovementEvent, MapMouseEvent, Marker } from
 import MapCanvas from "@/components/map/MapCanvas.vue";
 import MapCenterPin from "@/components/map/MapCenterPin.vue";
 import MapPointPickerControls from "@/components/map/MapPointPickerControls.vue";
-import { centerPinPoint, type MapPickMode, type PickedMapPoint } from "@/map/center-pin";
+import { centerPinPoint, globalPickMode, type MapPickMode, type PickedMapPoint } from "@/map/center-pin";
 import UserMissionView from "./UserMissionView.vue";
 import { mapModeAvailability, type MapMode } from "@/map/map-mode-policy";
 import { workspaceTabQuery } from "@/map/workspace-tab-query";
@@ -536,7 +536,6 @@ const mode = computed<MapMode>(() => {
   return modeAvailability.value.trips ? "trips" : "sharing";
 });
 const originPickerOpen = ref(false);
-const globalPickMode = ref<MapPickMode>("center");
 const originPickMode = globalPickMode;
 const tripPickMode = globalPickMode;
 function toggleGlobalPickMode(): void {
