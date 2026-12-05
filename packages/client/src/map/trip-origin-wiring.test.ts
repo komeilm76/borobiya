@@ -14,9 +14,9 @@ describe("manual travel origin map picker", () => {
     expect(sheet).toContain("مسیر پیش‌نمایش");
     expect(sheet).toContain("شروع راهبری از GPS");
     expect(sheet).toContain("شروع و انتظار برای GPS");
-    expect(map).toContain('role="group" aria-label="انتخاب مبدأ سفر روی نقشه"');
-    expect(map).toContain('<MapPointPickerControls overlay place="مبدأ سفر"');
-    expect(map).toContain('confirm-id="map-origin-picker-confirm" cancel-id="map-origin-picker-cancel"');
+    expect(map).toContain(":aria-label=\"tripStep === 'origin' ? 'انتخاب مبدأ سفر روی نقشه' : 'انتخاب مقصد سفر روی نقشه'\"");
+    expect(map).toContain('<MapPointPickerControls v-if="tripStep === \'origin\'" overlay place="مبدأ سفر"');
+    expect(map).toContain('confirm-id="map-origin-picker-confirm"');
     expect(map).toContain('@choose-origin="openOriginPicker" @use-gps-origin="useGpsOrigin"');
     expect(map).toContain('journey.setManualOrigin(selected)');
     expect(map).toContain('journey.setManualOrigin(null)');
