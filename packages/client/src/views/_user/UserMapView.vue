@@ -20,8 +20,20 @@
       @ready="onMapReady"
       @coverage-changed="onMapCoverageChanged"
     />
-    <MapCenterPin v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && !journey.point.value && !activeTool && ((tripStep === 'origin' && originPickMode === 'center') || (tripStep === 'destination' && tripPickMode === 'center'))"
+    <MapCenterPin v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && !journey.point.value && !activeTool && globalPickMode === 'center'"
       :marker-class="workspaceMarker" :moving="mapMoving" />
+    <v-btn
+      class="user-map-view__pick-mode-btn"
+      icon
+      size="small"
+      variant="elevated"
+      :color="globalPickMode === 'center' ? 'primary' : 'surface'"
+      :title="globalPickMode === 'center' ? 'حالت انتخاب: پین ثابت (تغییر به لمس نقشه)' : 'حالت انتخاب: لمس نقشه (تغییر به پین ثابت)'"
+      :aria-label="globalPickMode === 'center' ? 'تغییر حالت انتخاب به لمس نقشه' : 'تغییر حالت انتخاب به پین ثابت'"
+      @click="toggleGlobalPickMode"
+    >
+      <v-icon :icon="globalPickMode === 'center' ? 'mdi-crosshairs-gps' : 'mdi-gesture-tap'" size="20" />
+    </v-btn>
     <div v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && !journey.point.value && !activeTool"
       class="user-map-view__point-picker user-map-view__point-picker--open" role="group"
       :aria-label="tripStep === 'origin' ? 'انتخاب مبدأ سفر روی نقشه' : 'انتخاب مقصد سفر روی نقشه'">
@@ -525,7 +537,17 @@ const mode = computed<MapMode>(() => {
   return modeAvailability.value.trips ? "trips" : "sharing";
 });
 const originPickerOpen = ref(false);
-const originPickMode = ref<MapPickMode>("center");
+const globalPickMode = ref<MapPickMode>("center");
+const originPickMode = globalPickMode;
+const tripPickMode = globalPickMode;
+function toggleGlobalPickMode(): void {
+  const next: MapPickMode = globalPickMode.value === "center" ? "direct" : "center";
+  globalPickMode.value = next;
+  originPickError.value = null;
+  tripPickError.value = null;
+  originCenterPreview.value = next === "center" ? centerPinPoint(map.value) : null;
+  tripCenterPreview.value = next === "center" ? centerPinPoint(map.value) : null;
+}
 const originCenterPreview = ref<PickedMapPoint | null>(null);
 const originPickError = ref<string | null>(null);
 function openOriginPicker(): void {
@@ -723,7 +745,7 @@ function useGpsOrigin(): void {
   void nextTick(() => document.getElementById("map-origin-picker-open")?.focus({ preventScroll: true }));
 }
 const tripPickerOpen = ref(false);
-const tripPickMode = ref<MapPickMode>("center");
+// globalPickMode is shared with originPickMode
 const tripCenterPreview = ref<PickedMapPoint | null>(null);
 const tripPickError = ref<string | null>(null);
 function useGpsOriginFromPicker(): void {
@@ -2731,6 +2753,14 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   left: 50%; transform: translateX(-50%); direction: rtl;
 }
 .user-map-view__trip-search-bar { margin-bottom: .5rem; }
+.user-map-view__pick-mode-btn {
+  position: fixed;
+  top: calc(4.25rem + env(safe-area-inset-top, 0px));
+  left: 1rem;
+  z-index: 12;
+  border-radius: 12px !important;
+  box-shadow: var(--bb-shadow-overlay);
+}
 .user-map-view__saved-places { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: .35rem; margin-bottom: .5rem; padding-bottom: .25rem; -webkit-overflow-scrolling: touch; }
 @media (pointer: coarse) {
   .user-map-view__saved-places { scrollbar-width: none; padding-bottom: 0; }
