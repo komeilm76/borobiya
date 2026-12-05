@@ -25,14 +25,13 @@
     <v-btn
       class="user-map-view__pick-mode-btn"
       icon
-      size="small"
       variant="elevated"
       :color="globalPickMode === 'center' ? 'primary' : 'surface'"
       :title="globalPickMode === 'center' ? 'حالت انتخاب: پین ثابت (تغییر به لمس نقشه)' : 'حالت انتخاب: لمس نقشه (تغییر به پین ثابت)'"
       :aria-label="globalPickMode === 'center' ? 'تغییر حالت انتخاب به لمس نقشه' : 'تغییر حالت انتخاب به پین ثابت'"
       @click="toggleGlobalPickMode"
     >
-      <v-icon :icon="globalPickMode === 'center' ? 'mdi-crosshairs-gps' : 'mdi-gesture-tap'" size="20" />
+      <v-icon :icon="globalPickMode === 'center' ? 'mdi-crosshairs-gps' : 'mdi-gesture-tap'" size="22" />
     </v-btn>
     <div v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && !journey.point.value && !activeTool"
       class="user-map-view__point-picker user-map-view__point-picker--open" role="group"
