@@ -39,7 +39,7 @@
           @update:model-value="placeSearch.update(String($event ?? ''))"
         />
       </div>
-      <div v-if="savedPlaces.length" class="user-map-view__saved-places" role="list" aria-label="نقاط ذخیره‌شده">
+      <div class="user-map-view__saved-places" role="list" aria-label="نقاط ذخیره‌شده">
         <v-chip
           v-for="sp in savedPlaces"
           :key="sp.id"
@@ -48,8 +48,44 @@
           color="primary"
           rounded="lg"
           prepend-icon="mdi-bookmark-outline"
+          closable
           @click="chooseSavedPlace(sp)"
-        >{{ sp.label }}</v-chip>
+          @click:close.stop="deleteSavedPlace(sp.id)"
+        >
+          {{ sp.label }}
+          <v-icon
+            icon="mdi-pencil-outline"
+            size="14"
+            class="ms-1"
+            aria-label="ویرایش نام"
+            @click.stop="startRenameSavedPlace(sp)"
+          />
+        </v-chip>
+        <v-chip
+          size="small"
+          variant="outlined"
+          color="primary"
+          rounded="lg"
+          prepend-icon="mdi-bookmark-plus-outline"
+          :disabled="!(tripStep === 'origin' ? originCenterPreview : tripCenterPreview)"
+          @click="openSavePlaceInput"
+        >ذخیرهٔ این نقطه</v-chip>
+      </div>
+      <div v-if="savePlaceFormOpen" class="user-map-view__save-place-form">
+        <v-text-field
+          v-model="savePlaceLabel"
+          density="compact"
+          variant="outlined"
+          rounded="lg"
+          hide-details
+          autofocus
+          maxlength="40"
+          placeholder="نام مکان (مثلاً خانه، محل کار)…"
+          @keydown.enter.prevent="submitSavePlace"
+          @keydown.esc.prevent="cancelSavePlace"
+        />
+        <v-btn size="small" color="primary" variant="flat" rounded="lg" :disabled="!savePlaceLabel.trim()" @click="submitSavePlace">ثبت</v-btn>
+        <v-btn size="small" variant="text" rounded="lg" @click="cancelSavePlace">لغو</v-btn>
       </div>
       <MapPointPickerControls v-if="tripStep === 'origin'" overlay place="مبدأ سفر" :mode="originPickMode" :preview="originCenterPreview"
         :error="originPickError" direct-label="لمس نقشه"
@@ -543,11 +579,76 @@ function syncPendingOriginMarker(): void {
   }
 }
 const tripStep = ref<"origin" | "destination">("origin");
-const savedPlaces = ref<Array<{ id: string; label: string; lat: number; lon: number }>>([
-  { id: "home", label: "خانه", lat: 35.7219, lon: 51.3347 },
-  { id: "work", label: "محل کار", lat: 35.7575, lon: 51.4099 },
-  { id: "parents", label: "خانهٔ پدر", lat: 35.7012, lon: 51.3911 },
-]);
+interface SavedPlace { id: string; label: string; lat: number; lon: number }
+function savedPlacesStorageKey(): string {
+  return `borobiya:saved-places:${auth.user?.id ?? "guest"}`;
+}
+function loadSavedPlaces(): SavedPlace[] {
+  try {
+    const raw = localStorage.getItem(savedPlacesStorageKey());
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((p): p is SavedPlace =>
+          p && typeof p.id === "string" && typeof p.label === "string" &&
+          typeof p.lat === "number" && typeof p.lon === "number")
+      : [];
+  } catch {
+    return [];
+  }
+}
+const savedPlaces = ref<SavedPlace[]>(loadSavedPlaces());
+function persistSavedPlaces(): void {
+  try {
+    localStorage.setItem(savedPlacesStorageKey(), JSON.stringify(savedPlaces.value));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+watch(() => auth.user?.id, () => {
+  savedPlaces.value = loadSavedPlaces();
+});
+const savePlaceFormOpen = ref(false);
+const savePlaceLabel = ref("");
+const editingSavedPlaceId = ref<string | null>(null);
+function openSavePlaceInput(): void {
+  editingSavedPlaceId.value = null;
+  savePlaceLabel.value = "";
+  savePlaceFormOpen.value = true;
+}
+function startRenameSavedPlace(sp: SavedPlace): void {
+  editingSavedPlaceId.value = sp.id;
+  savePlaceLabel.value = sp.label;
+  savePlaceFormOpen.value = true;
+}
+function cancelSavePlace(): void {
+  savePlaceFormOpen.value = false;
+  savePlaceLabel.value = "";
+  editingSavedPlaceId.value = null;
+}
+function submitSavePlace(): void {
+  const label = savePlaceLabel.value.trim();
+  if (!label) return;
+  if (editingSavedPlaceId.value) {
+    const target = savedPlaces.value.find(p => p.id === editingSavedPlaceId.value);
+    if (target) target.label = label;
+  } else {
+    const point = tripStep.value === "origin" ? originCenterPreview.value : tripCenterPreview.value;
+    if (!point) return;
+    savedPlaces.value.push({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      label,
+      lat: point.lat,
+      lon: point.lon,
+    });
+  }
+  persistSavedPlaces();
+  cancelSavePlace();
+}
+function deleteSavedPlace(id: string): void {
+  savedPlaces.value = savedPlaces.value.filter(p => p.id !== id);
+  persistSavedPlaces();
+}
 function backToOriginStep(): void {
   tripStep.value = "origin";
   tripPickerOpen.value = false;
@@ -2627,6 +2728,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 }
 .user-map-view__trip-search-bar { margin-bottom: .5rem; }
 .user-map-view__saved-places { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .5rem; }
+.user-map-view__save-place-form { display: flex; align-items: center; gap: .35rem; margin-bottom: .5rem; }
 .user-map-view__point-picker--open {
   left: 50%; transform: translateX(-50%);
   width: min(22rem, calc(100vw - 1.5rem)); max-height: min(55dvh, 25rem);
