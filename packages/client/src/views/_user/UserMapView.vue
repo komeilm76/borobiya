@@ -542,11 +542,11 @@ function openOriginPicker(): void {
   userControlledCamera.value = true;
   void nextTick(() => document.getElementById("map-origin-picker-cancel")?.focus({ preventScroll: true }));
 }
-function setOriginPickMode(mode: MapPickMode): void {
-  if (!originPickerOpen.value) return;
-  originPickMode.value = mode;
+function setOriginPickMode(pickMode: MapPickMode): void {
+  if (!originPickerOpen.value && !(mode.value === "trips" && !journey.point.value && tripStep.value === "origin")) return;
+  originPickMode.value = pickMode;
   originPickError.value = null;
-  originCenterPreview.value = mode === "center" ? centerPinPoint(map.value) : null;
+  originCenterPreview.value = pickMode === "center" ? centerPinPoint(map.value) : null;
 }
 function cancelOriginPicker(restoreFocus = true): void {
   if (!originPickerOpen.value) return;
@@ -762,11 +762,11 @@ function openTripPicker(): void {
   userControlledCamera.value = true;
   void nextTick(() => document.getElementById("map-origin-picker-cancel")?.focus({ preventScroll: true }));
 }
-function setTripPickMode(mode: MapPickMode): void {
-  if (!tripPickerOpen.value) return;
-  tripPickMode.value = mode;
+function setTripPickMode(pickMode: MapPickMode): void {
+  if (!tripPickerOpen.value && !(mode.value === "trips" && !journey.point.value && tripStep.value === "destination")) return;
+  tripPickMode.value = pickMode;
   tripPickError.value = null;
-  tripCenterPreview.value = mode === "center" ? centerPinPoint(map.value) : null;
+  tripCenterPreview.value = pickMode === "center" ? centerPinPoint(map.value) : null;
 }
 function cancelTripPicker(): void {
   tripPickerOpen.value = false;
@@ -775,7 +775,8 @@ function cancelTripPicker(): void {
   void nextTick(() => document.getElementById("map-trip-picker-open")?.focus({ preventScroll: true }));
 }
 function confirmTripCenter(): void {
-  if (!tripPickerOpen.value || tripPickMode.value !== "center" || !auth.user?.id || mode.value !== "trips" ||
+  if ((!tripPickerOpen.value && !(mode.value === "trips" && !journey.point.value && tripStep.value === "destination")) ||
+    tripPickMode.value !== "center" || !auth.user?.id || mode.value !== "trips" ||
     missionActive.value || journey.navigating.value || journey.navigationPending.value ||
     (auth.user.role === "user" && !missionShare.verified)) return;
   const instance = map.value;
