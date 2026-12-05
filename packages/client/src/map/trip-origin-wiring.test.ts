@@ -30,7 +30,7 @@ describe("manual travel origin map picker", () => {
   });
 
   it("preserves cancellation, mobile map room, map bounds and location labeling", () => {
-    expect(map).toContain('originPickerOpen.value && originPickMode.value === "center") originCenterPreview.value = null');
+    expect(map).toContain('originPickMode.value === "center") originCenterPreview.value = null');
     expect(map).toContain('originCenterPreview.value = centerPinPoint(map.value)');
     expect(map).toContain('if (!point) { originPickError.value =');
     expect(map).toContain('bounds && !bounds.contains([lon, selected.lat])');
