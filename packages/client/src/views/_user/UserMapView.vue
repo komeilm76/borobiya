@@ -3401,13 +3401,13 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__share,
   .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__tools {
     top: auto !important;
-    inset-block-end: calc(min(55dvh, 26rem) + .75rem + env(safe-area-inset-bottom, 0px)) !important;
-    bottom: calc(min(55dvh, 26rem) + .75rem + env(safe-area-inset-bottom, 0px)) !important;
+    inset-block-end: calc(21.5rem + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(21.5rem + env(safe-area-inset-bottom, 0px)) !important;
   }
-  .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__sos {
+  :global(.app-shell--map:has(.user-map-view__point-picker--open) .sos-fab) {
     top: auto !important;
-    inset-block-end: calc(min(55dvh, 26rem) + 4.25rem + env(safe-area-inset-bottom, 0px)) !important;
-    bottom: calc(min(55dvh, 26rem) + 4.25rem + env(safe-area-inset-bottom, 0px)) !important;
+    inset-block-end: calc(25rem + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(25rem + env(safe-area-inset-bottom, 0px)) !important;
   }
   /* Leave the journey label a full row even on narrow phones; the controls wrap separately. */
   .user-map-view__reroute-status { top: calc(12.5rem + env(safe-area-inset-top, 0px)); }
