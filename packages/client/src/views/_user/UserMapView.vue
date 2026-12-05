@@ -2755,9 +2755,12 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 .user-map-view__pick-mode-btn {
   position: fixed;
   top: calc(4.25rem + env(safe-area-inset-top, 0px));
-  left: 1rem;
+  right: 1rem;
+  left: auto;
+  width: 44px;
+  height: 44px;
   z-index: 12;
-  border-radius: 12px !important;
+  border-radius: 14px !important;
   box-shadow: var(--bb-shadow-overlay);
 }
 .user-map-view__saved-places { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: .35rem; margin-bottom: .5rem; padding-bottom: .25rem; -webkit-overflow-scrolling: touch; }
