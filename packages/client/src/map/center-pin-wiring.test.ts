@@ -18,7 +18,7 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(sos).toContain(':position="pickerMode === \'direct\' ? directPinPixel : null"');
     expect(sos).toContain('.sos-sheet__map-wrap {\n  position: relative;');
     expect(mission).toContain("<MapCenterPin v-if=\"pickingWaypoint && waypointPickMode === 'center'\" :marker-class=\"mapReady ? markerConstructor : null\" :moving=\"waypointMapMoving\" />");
-    expect(trips).toContain("tripPickerOpen && tripPickMode === 'center' || originPickerOpen && originPickMode === 'center'");
+    expect(trips).toContain("(tripStep === 'origin' && originPickMode === 'center') || (tripStep === 'destination' && tripPickMode === 'center')");
     expect(trips).toContain(':marker-class="workspaceMarker" :moving="mapMoving" />');
   });
 
