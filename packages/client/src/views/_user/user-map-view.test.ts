@@ -356,7 +356,7 @@ describe("hold-to-select destination and map navigation", () => {
     expect(paint).toContain('id: ROUTE_COMPLETED_LAYER');
     expect(paint).toContain('"line-color": "#82949e", "line-width": 5, "line-opacity": .55');
     expect(paint).toContain('instance.getLayer(ROUTE_LAYER) ? ROUTE_LAYER : undefined');
-    expect(paint).toContain('"line-color": "#0d7770", "line-width": 8, "line-opacity": .98');
+    expect(paint).toContain('"line-color": "#0d7770", "line-width": 11, "line-opacity": .98');
     expect(paint).toContain('pointRouteFeatures(geometries, journey.index.value, journey.navigating.value, completedRouteMetres)');
     expect(paint).toContain('instance.removeLayer(ROUTE_COMPLETED_LAYER)');
     expect(body("repaintOverlays")).toContain('!!instance.getLayer(ROUTE_COMPLETED_LAYER)');

@@ -2379,7 +2379,7 @@ function paintPointRoute(): void {
   if (!instance.getLayer(ROUTE_LAYER)) instance.addLayer({ id: ROUTE_LAYER, source: ROUTE_SOURCE,
     type: "line", filter: ["all", ["==", ["get", "selected"], true], ["==", ["get", "completed"], false]],
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": "#0d7770", "line-width": 8, "line-opacity": .98 } });
+    paint: { "line-color": "#0d7770", "line-width": 11, "line-opacity": .98 } });
 }
 /** GPS updates only advance the completed line on the same selected route. Weak,
  * missing or off-route fixes retain the last trustworthy progress, not a guess. */
