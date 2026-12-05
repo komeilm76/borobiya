@@ -704,8 +704,8 @@ function chooseOrigin(point: PickedMapPoint): void {
   if (shouldOpenDestination) openDestinationPicker();
 }
 function confirmOriginCenter(): void {
-  if (!originPickerOpen.value || originPickMode.value !== "center") return;
-  const point = centerPinPoint(map.value);
+  if (originPickMode.value !== "center") return;
+  const point = originCenterPreview.value ?? centerPinPoint(map.value);
   if (!point) { originPickError.value = "نقشه را متوقف کنید و محل معتبر زیر پین را دوباره تأیید کنید."; return; }
   chooseOrigin(point);
 }
@@ -2589,6 +2589,8 @@ function onMapResize(): void {
 function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
   // A replacement or reloaded basemap may carry new sources under familiar IDs.
   lastPlaybackPaint = null;
+  if (originPickMode.value === "center") originCenterPreview.value = centerPinPoint(instance);
+  if (tripPickMode.value === "center") tripCenterPreview.value = centerPinPoint(instance);
   if (map.value !== instance) {
     fittedFor = null; // The new MapLibre instance has not received this track's camera fit.
     userControlledCamera.value = false; // A gesture on the old instance cannot control the new one.
