@@ -69,18 +69,25 @@
           color="primary"
           rounded="lg"
           :prepend-icon="sp.icon || 'mdi-bookmark-outline'"
-          closable
           @click="chooseSavedPlace(sp)"
-          @click:close.stop="requestDeleteSavedPlace(sp)"
         >
           {{ sp.label }}
-          <v-icon
-            icon="mdi-pencil-outline"
-            size="14"
-            class="ms-1"
-            aria-label="ویرایش نام"
-            @click.stop="startRenameSavedPlace(sp)"
-          />
+          <v-menu location="bottom end">
+            <template #activator="{ props: menuProps }">
+              <v-icon
+                v-bind="menuProps"
+                icon="mdi-dots-vertical"
+                size="16"
+                class="ms-1"
+                aria-label="گزینه‌های مکان"
+                @click.stop
+              />
+            </template>
+            <v-list density="compact" dir="rtl">
+              <v-list-item prepend-icon="mdi-pencil-outline" title="ویرایش" @click="startRenameSavedPlace(sp)" />
+              <v-list-item prepend-icon="mdi-delete-outline" title="حذف" base-color="error" @click="requestDeleteSavedPlace(sp)" />
+            </v-list>
+          </v-menu>
         </v-chip>
       </div>
       <v-dialog v-model="savePlaceFormOpen" max-width="400" dir="rtl">
