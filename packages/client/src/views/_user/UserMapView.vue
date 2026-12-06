@@ -539,7 +539,7 @@ const mode = computed<MapMode>(() => {
 const originPickerOpen = ref(false);
 const tripPickerEl = ref<HTMLElement | null>(null);
 let tripPickerObserver: ResizeObserver | null = null;
-watch([tripPickerEl, () => map.value], ([el]) => {
+watch(tripPickerEl, (el) => {
   tripPickerObserver?.disconnect();
   tripPickerObserver = null;
   if (!el) {
