@@ -18,7 +18,7 @@ describe("sharing from the map companions widget", () => {
     expect(view).not.toContain('@click="broadcast.toggle()"');
     expect(view).toContain('if (shareOpen.value) shareOpen.value = false;');
     expect(view).toContain('document.getElementById("map-share-location-button")?.focus()');
-    expect(dialog).toContain(':close-on-back="!fullscreen"');
+    expect(dialog).toContain(':close-on-back="!managedBack && !fullscreen"');
   });
 
   it("gives each companion the full list width and makes freshness, age and accuracy readable", () => {

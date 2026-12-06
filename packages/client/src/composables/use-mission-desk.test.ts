@@ -107,7 +107,9 @@ describe("mission desk cancellation", () => {
   it("renders the hidden more-action and explicit reason+confirmation in the accessible view", () => {
     const view = readFileSync(new URL("../views/_user/UserMissionView.vue", import.meta.url), "utf8") +
       readFileSync(new URL("../components/mission/MissionMapCards.vue", import.meta.url), "utf8");
-    expect(view).toContain("<v-menu location=\"top end\">");
+    expect(view).toContain('<v-menu v-model="moreOpen" :close-on-back="!managedBack"');
+    expect(view).toContain('location="top end"');
+    expect(view).toContain('managedBack?: boolean;'); // V1 retains native Back by default.
     expect(view).toContain("قادر به ادامه نیستم");
     expect(view).toContain('v-radio-group v-if="desk.reasons.value.length && !desk.missionChanged.value"');
     expect(view).toContain('desk.selectedReason.value?.requiresCustomText');

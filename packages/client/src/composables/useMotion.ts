@@ -11,11 +11,12 @@ import { motion, type MotionDurationName, type MotionEasingName } from "@/styles
  * has a global reduced-motion guard as a second line of defense.
  */
 export function useReducedMotion() {
-  return usePreferredReducedMotion();
+  const preference = usePreferredReducedMotion();
+  return computed(() => preference.value === "reduce");
 }
 
 export function useMotion() {
-  const reducedMotion = usePreferredReducedMotion();
+  const reducedMotion = useReducedMotion();
 
   const shouldAnimate = computed(() => !reducedMotion.value);
 

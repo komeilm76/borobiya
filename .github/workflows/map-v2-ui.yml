@@ -1,0 +1,40 @@
+name: Map V2 UI
+
+on:
+  pull_request:
+    paths:
+      - 'packages/client/**'
+      - 'packages/shared/**'
+      - 'map-server/routing-gateway/**'
+      - 'bun.lock'
+      - '.github/workflows/map-v2-ui.yml'
+  push:
+    paths:
+      - 'packages/client/**'
+      - 'packages/shared/**'
+      - 'map-server/routing-gateway/**'
+      - 'bun.lock'
+      - '.github/workflows/map-v2-ui.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+      - run: bun install --frozen-lockfile
+      - name: Install browser and system dependencies
+        working-directory: packages/client
+        run: bunx playwright install --with-deps chromium
+      - name: Verify local UI with intercepted services (no production writes)
+        working-directory: packages/client
+        run: bun run test:e2e:map-v2

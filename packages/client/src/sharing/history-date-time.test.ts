@@ -20,6 +20,12 @@ describe("Vuetify history calendar and clock", () => {
     expect(field).toContain('<v-time-picker');
     expect(field).toContain(':fullscreen="$vuetify.display.smAndDown"');
     expect(field).toContain('fa-IR-u-ca-gregory');
+    expect(field.match(/:close-on-back="!managedBack"/g)).toHaveLength(2);
+    expect(field.match(/:data-v2-secondary="managedBack/g)).toHaveLength(2);
+    expect(field).toContain('defineExpose({ dismiss });');
+    expect(field).toContain('props.disabled || props.active === false');
+    expect(field).toContain(':label="`${label}، تاریخ میلادی`"');
+    expect(field).toContain(':label="`${label}، ساعت`"');
     expect(vuetify).toContain('fa: "fa-IR-u-ca-gregory"');
   });
 

@@ -23,7 +23,7 @@
       <v-alert v-if="inbox.acceptedMissionId && (!compactMap || !inbox.acceptedOffer?.details)" class="mb-5" type="success" variant="tonal" role="status">
         مأموریت پذیرفته شد. پیشنهادهای دیگر شما به‌صورت خودکار بسته شدند. شناسهٔ مأموریت:
         <bdi dir="ltr">{{ inbox.acceptedMissionId }}</bdi>
-        <v-btn class="ms-3" to="/_user/map?tab=missions" color="primary" variant="tonal" size="small">مشاهدهٔ مأموریت</v-btn>
+        <v-btn class="ms-3" :to="missionDestination" color="primary" variant="tonal" size="small">مشاهدهٔ مأموریت</v-btn>
       </v-alert>
       <v-alert v-if="!compactMap && inbox.failed && inbox.proposals.length" class="mb-5" type="warning" variant="tonal" role="alert">
         به‌روزرسانی پیشنهادها انجام نشد؛ موارد زیر آخرین فهرست شناخته‌شده‌اند و ممکن است تغییر کرده باشند.
@@ -37,7 +37,7 @@
             <p v-if="compactMap">محل حادثه و اعضا روی نقشهٔ همین زبانه نمایش داده می‌شوند.</p>
             <p v-else>محل حادثه و اعضای مأموریت روی نقشهٔ اصلی در زبانهٔ مأموریت‌ها نمایش داده می‌شوند؛ اینجا نقشهٔ دوم یا درخواست GPS جداگانه باز نمی‌شود.</p>
           </div>
-          <v-btn color="primary" variant="tonal" rounded="lg" to="/_user/map?tab=missions" @click="emit('close')">نمایش روی نقشه</v-btn>
+          <v-btn color="primary" variant="tonal" rounded="lg" :to="missionDestination" @click="emit('close')">نمایش روی نقشه</v-btn>
         </div>
         <p class="accepted-map__caption" role="status">
           محل حادثه: <bdi dir="ltr">{{ inbox.acceptedOffer.details.sosRequest.location.lat.toFixed(5) }}, {{ inbox.acceptedOffer.details.sosRequest.location.lon.toFixed(5) }}</bdi>
@@ -65,7 +65,7 @@
       <div v-else-if="!inbox.proposals.length && !inbox.acceptedMissionId" class="offers__empty">
         <div class="offers__empty-icon"><v-icon icon="mdi-hand-heart-outline" size="34" /></div>
         <h3>فعلاً پیشنهادی در انتظار نیست</h3>
-        <p>هنگام دریافت درخواست تازه، زنگ نقشه به شما خبر می‌دهد. این فهرست هر ۳۰ ثانیه نیز تازه می‌شود.</p>
+        <p>پیشنهادهای تازه در همین فهرست نمایش داده می‌شوند؛ فهرست هر ۳۰ ثانیه نیز تازه می‌شود.</p>
         <v-btn variant="text" color="primary" rounded="lg" @click="emit('close')">بازگشت به نقشه</v-btn>
       </div>
       <div v-else-if="inbox.proposals.length" class="offers__layout">
@@ -221,7 +221,7 @@
       </div>
     </div>
 
-    <v-dialog :model-value="confirmAction !== null" max-width="460" scrollable persistent @update:model-value="(open: boolean) => { if (!open) confirmAction = null; }">
+    <v-dialog :model-value="confirmAction !== null" max-width="460" scrollable :close-on-back="!backOwner" :data-v2-back="backOwner" :persistent="!backOwner || !!inbox.decidingId" @update:model-value="(open: boolean) => { if (!open) confirmAction = null; }">
       <v-card rounded="xl" class="pa-2">
         <v-card-title>{{ confirmAction === 'accept' ? mapTripSession.navigating.value ? 'پایان سفر فعلی و شروع مأموریت' : 'پذیرش مأموریت' : 'رد پیشنهاد' }}</v-card-title>
         <v-card-text>
@@ -248,6 +248,8 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { useRoute } from "vue-router";
+import { workspaceTabQuery } from "@/map/workspace-tab-query";
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
 import { createMapPointElement, positionMapPointLabels } from "@/components/map/map-point";
 import { clearOfferRoute, paintOfferRoute } from "@/map/offer-route-overlay";
@@ -268,9 +270,14 @@ import { useAuthStore } from "@/stores/auth";
 import { useProposalInboxStore } from "@/stores/proposal-inbox";
 
 const props = withDefaults(defineProps<{
+  missionMapPath?: "/_user/map" | "/_user/map_v2";
+  backOwner?: "offer" | "mission";
   selectedOfferId: string | null; compactMap?: boolean; visible?: boolean;
   map?: MapLibreMap | null; markerClass?: typeof Marker | null; ownPosition?: RoutePoint | null;
-}>(), { compactMap: false, visible: true });
+}>(), { compactMap: false, visible: true, missionMapPath: "/_user/map" });
+const route = useRoute();
+const missionDestination = computed(() => ({ path: props.missionMapPath,
+  query: workspaceTabQuery(route.path === props.missionMapPath ? route.query : {}, "missions"), hash: route.path === props.missionMapPath ? route.hash : "" }));
 const emit = defineEmits<{ close: []; 'detail-change': [open: boolean]; 'request-location': [] }>();
 const inbox = useProposalInboxStore();
 const auth = useAuthStore();
@@ -468,6 +475,20 @@ async function closeMapDetail(): Promise<void> {
 const confirmAction = ref<"accept" | "decline" | null>(null);
 const tripEndError = ref<string | null>(null);
 watch(confirmAction, () => { tripEndError.value = null; });
+watch(confirmAction, (next, previous) => {
+  if (next || !previous || !props.backOwner) return;
+  void nextTick(() => detailRef.value?.querySelector<HTMLButtonElement>(previous === "accept"
+    ? '[aria-label="بررسی پذیرش این مأموریت"]' : '[aria-label="بررسی رد این پیشنهاد"]')?.focus({ preventScroll: true }));
+});
+/** Cancel UI only: never submit a decision or stop a personal trip on Back. */
+function dismiss(): boolean {
+  if (inbox.decidingId) return true;
+  if (confirmAction.value) { confirmAction.value = null; return true; }
+  if (pickingOrigin.value) { pickingOrigin.value = false; return true; }
+  if (props.compactMap && detailOpen.value) { void closeMapDetail(); return true; }
+  return false;
+}
+defineExpose({ dismiss });
 const declineReason = ref("");
 const photoSrc = ref<string | null>(null);
 const photoError = ref<string | null>(null);

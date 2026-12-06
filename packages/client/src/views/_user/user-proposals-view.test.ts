@@ -30,7 +30,9 @@ describe("rescuer inbox content in the map dialog", () => {
   it("links accepted incident coordinates to the one map workspace", () => {
     expect(view).toContain('v-if="inbox.acceptedOffer?.details"');
     expect(view).toContain('aria-label="نمای مأموریت پذیرفته‌شده"');
-    expect(view).toContain('to="/_user/map?tab=missions"');
+    expect(view).toContain(':to="missionDestination"');
+    expect(view).toContain('missionMapPath: "/_user/map"'); // Standalone/V1 default is preserved.
+    expect(view).toContain('workspaceTabQuery(route.path === props.missionMapPath ? route.query : {}, "missions")');
     expect(view).toContain('inbox.acceptedOffer.details.sosRequest.location.lat.toFixed(5)');
     expect(view).not.toContain('onAcceptedMapReady');
   });
@@ -38,7 +40,9 @@ describe("rescuer inbox content in the map dialog", () => {
   it("keeps proposal confirmation reachable on short and narrow phones", () => {
     const dialog = view.split('    <v-dialog :model-value="confirmAction !== null"')[1]?.split("    </v-dialog>")[0];
     expect(dialog).toBeDefined();
-    expect(dialog).toContain('max-width="460" scrollable persistent');
+    expect(dialog).toContain('max-width="460" scrollable');
+    expect(dialog).toContain(':persistent="!backOwner || !!inbox.decidingId"'); // Legacy remains persistent; V2 blocks pending writes.
+    expect(dialog).toContain(':close-on-back="!backOwner"');
     expect(dialog).toContain('<v-card-text>');
     expect(dialog).toContain('<v-textarea v-model="declineReason" label="دلیل رد (اختیاری)" :counter="500" maxlength="500" rows="3" variant="outlined" />');
     expect(dialog).toContain('<v-card-actions class="offer-confirm-actions">');

@@ -1,11 +1,13 @@
 <template>
   <v-bottom-sheet
     :model-value="modelValue"
+    :close-on-back="!managedBack" :data-v2-back="managedBack ? 'sos' : undefined"
     inset
     scrollable
     max-width="740"
     :persistent="sos.submitting.value || cancellation.submitting.value || confirmNewRequestOpen"
     @update:model-value="onVisibility"
+    @after-leave="emit('closed')"
   >
     <v-card rounded="t-xl" class="sos-sheet bb-motion-rise">
       <v-card-title class="sos-sheet__header">
@@ -34,7 +36,7 @@
       <v-divider />
 
       <v-card-text class="sos-sheet__body">
-        <div v-if="cancellation.cancelled.value" class="sos-sheet__result" role="status" aria-live="polite">
+        <div v-if="cancellation.cancelled.value" id="sos-cancelled-result" tabindex="-1" class="sos-sheet__result" role="status" aria-live="polite">
           <v-alert type="info" variant="tonal" rounded="lg" class="mb-4">
             <strong>درخواست امداد شما لغو شد.</strong>
             <div class="mt-1 text-sm">پیشنهادهای در انتظار اعزام نیز بسته شدند.</div>
@@ -66,7 +68,7 @@
             </div>
           </v-alert>
           <div class="flex flex-wrap justify-end gap-2">
-            <v-btn v-if="!cancellation.blocked.value" variant="text" color="error" rounded="lg" prepend-icon="mdi-close-circle-outline" @click="cancellation.show()">
+            <v-btn id="sos-cancel-request-open" v-if="!cancellation.blocked.value" variant="text" color="error" rounded="lg" prepend-icon="mdi-close-circle-outline" @click="cancellation.show()">
               لغو این درخواست
             </v-btn>
             <v-btn variant="tonal" color="primary" rounded="lg" :to="{ path: '/_user/sos-history', query: { request: sos.createdRequestId.value } }" @click="close">
@@ -86,7 +88,7 @@
             <div v-if="sos.submitError.value" class="mt-1 text-sm">{{ sos.submitError.value }}</div>
           </v-alert>
           <div class="flex flex-wrap justify-end gap-2">
-            <v-btn variant="text" color="error" rounded="lg" :disabled="sos.submitting.value" @click="cancellation.show()">
+            <v-btn id="sos-cancel-request-open" variant="text" color="error" rounded="lg" :disabled="sos.submitting.value" @click="cancellation.show()">
               لغو این درخواست
             </v-btn>
             <v-btn id="sos-new-request-open" variant="text" rounded="lg" :disabled="sos.submitting.value" @click="requestFresh">
@@ -190,7 +192,8 @@
             </v-alert>
 
             <v-select
-              v-model="sos.incidentTypeId.value"
+              v-model="sos.incidentTypeId.value" v-model:menu="incidentMenuOpen"
+              :menu-props="incidentMenuProps"
               :items="sos.incidentTypes.value"
               item-title="name"
               item-value="id"
@@ -245,7 +248,7 @@
               </v-btn>
             </div>
 
-            <p v-if="sos.locationHint.value" id="sos-location-hint" class="sos-sheet__help mb-2 text-warning" role="status">
+            <p v-if="sos.locationHint.value" id="sos-location-hint" class="sos-sheet__help sos-sheet__location-hint mb-2" role="status">
               {{ sos.locationHint.value }}
             </p>
             <p v-else-if="showValidation && locationIssue" id="sos-location-hint" class="sos-sheet__help mb-2 text-error" role="alert">
@@ -406,8 +409,8 @@
         </v-btn>
       </v-card-actions>
     </v-card>
-    <SosCancellationDialog :cancellation="cancellation" />
-    <v-dialog v-model="confirmNewRequestOpen" max-width="30rem" scrollable
+    <SosCancellationDialog :managed-back="managedBack" :cancellation="cancellation" @after-leave="restoreCancellationFocus" />
+    <v-dialog :close-on-back="!managedBack" :data-v2-back="managedBack ? 'sos' : undefined" v-model="confirmNewRequestOpen" max-width="30rem" scrollable
       aria-labelledby="sos-new-request-title" aria-describedby="sos-new-request-description"
       @after-enter="focusNewRequestCancel" @after-leave="restoreNewRequestFocus">
       <v-card class="sos-sheet__new-confirm" rounded="xl" dir="rtl">
@@ -442,9 +445,10 @@ import { SOS_DESCRIPTION_MAX_LENGTH, SOS_SEVERITY_OPTIONS, shouldConfirmNewSos, 
 import { useAuthStore } from "@/stores/auth";
 import { useThemeStore } from "@/stores/theme";
 
-const props = defineProps<{ modelValue: boolean }>();
+const props = defineProps<{ managedBack?: boolean; modelValue: boolean }>();
 const emit = defineEmits<{
   (event: "update:modelValue", value: boolean): void;
+  (event: "closed"): void;
 }>();
 
 const auth = useAuthStore();
@@ -458,6 +462,18 @@ const sos = useSosRequest({
 
 const cancellation = useSosCancellation(computed(() => auth.accessToken), sos.createdRequestId, computed(() => auth.user?.id ?? null));
 
+const incidentMenuOpen = ref(false);
+// Keep the typed Vuetify props and fallthrough data attributes in one stable object.
+const incidentMenuProps = computed(() => props.managedBack ? {
+  closeOnBack: false, "data-v2-back": "sos", "data-v2-surface": "incident", onAfterLeave: restoreIncidentFocus
+} : undefined);
+function restoreIncidentFocus(): void {
+  if (props.managedBack && props.modelValue && !incidentMenuOpen.value && !sos.submitting.value && !cancellation.open.value && !confirmNewRequestOpen.value)
+    formElement.value?.querySelector<HTMLInputElement>('[data-test="sos-incident-type"] input')?.focus({ preventScroll: true });
+}
+watch([() => props.modelValue, sos.submitting, sos.createdRequestId], ([open, submitting, created]) => {
+  if (!open || submitting || created) incidentMenuOpen.value = false;
+}, { flush: "sync" });
 const severityOptions = SOS_SEVERITY_OPTIONS;
 const maxDescriptionLength = SOS_DESCRIPTION_MAX_LENGTH;
 const mapStyleUrl = computed(() => mapStyleForTheme(theme.isDark));
@@ -667,6 +683,11 @@ function confirmFresh(): void {
   confirmNewRequestOpen.value = false;
   startFresh();
 }
+function restoreCancellationFocus(): void {
+  if (!props.managedBack || !props.modelValue || cancellation.open.value || confirmNewRequestOpen.value) return;
+  (document.getElementById("sos-cancel-request-open") ?? document.getElementById("sos-cancelled-result") ??
+    document.getElementById("sos-new-request-open"))?.focus({ preventScroll: true });
+}
 function focusNewRequestCancel(): void { document.getElementById("sos-new-request-cancel")?.focus(); }
 function restoreNewRequestFocus(): void {
   if (!props.modelValue) return;
@@ -689,6 +710,16 @@ function onVisibility(next: boolean): void {
   emit("update:modelValue", next);
 }
 
+/** App/V2 adapter: nested consent first, never abort an in-flight server write. */
+function dismiss(): boolean {
+  if (!props.modelValue) return false;
+  if (sos.submitting.value || cancellation.submitting.value) return true;
+  if (incidentMenuOpen.value) { incidentMenuOpen.value = false; return true; }
+  if (confirmNewRequestOpen.value) { confirmNewRequestOpen.value = false; return true; }
+  if (cancellation.open.value) { cancellation.dismiss(); return true; }
+  close(); return true;
+}
+defineExpose({ dismiss });
 function close(): void {
   if (sos.submitting.value || cancellation.submitting.value) return;
   cancellation.dismiss();
@@ -811,6 +842,7 @@ onBeforeUnmount(() => {
 .sos-sheet__readiness small { font-size: var(--bb-rescue-font-caption); }
 .sos-sheet__ready { border: 1px solid var(--bb-rescue-sosReadyEdge);
   background: var(--bb-rescue-sosReadyFill); color: rgb(var(--v-theme-on-surface)); }
+.sos-sheet__location-hint { color: var(--bb-color-muted); }
 .sos-sheet__help { margin: .3rem 0 0; font-size: var(--bb-rescue-font-supporting); line-height: var(--bb-rescue-leading-notice); }
 .sos-sheet__section + .sos-sheet__section {
   margin-top: 1.15rem;

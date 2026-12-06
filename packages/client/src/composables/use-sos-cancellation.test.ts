@@ -35,7 +35,7 @@ describe("requester SOS cancellation confirmation", () => {
   it("keeps the reason selector and explicit confirmation in the post-submit sheet", () => {
     const sheet = readFileSync(new URL("../components/sos/SosRequestSheet.vue", import.meta.url), "utf8");
     expect(sheet).toContain('v-if="cancellation.cancelled.value"');
-    expect(sheet).toContain('<SosCancellationDialog :cancellation="cancellation" />');
+    expect(sheet).toContain('<SosCancellationDialog :managed-back="managedBack" :cancellation="cancellation" @after-leave="restoreCancellationFocus" />');
     const dialog = readFileSync(new URL("../components/sos/SosCancellationDialog.vue", import.meta.url), "utf8");
     expect(dialog).toContain('v-radio-group v-if="cancellation.reasons.value.length"');
     expect(dialog).toContain(':disabled="!cancellation.canConfirm.value"');
@@ -295,4 +295,38 @@ describe("requester SOS cancellation confirmation", () => {
     expect(cancel.open.value).toBe(false);
     expect(listSosCancellationReasons).toHaveBeenCalledTimes(1);
   });
+  it("keeps a pending requester write locked across same-login JWT renewal and acknowledges it once", async () => {
+    const bearer = (nonce: number) => `e30.${btoa(JSON.stringify({ sub: "owner", sessionId: "same-login", nonce }))}.sig`;
+    const token = ref<string | null>(bearer(0));
+    const scope = effectScope();
+    const cancel = scope.run(() => useSosCancellation(token, ref(requesterId), ref("owner")))!;
+    try {
+      await cancel.show(); cancel.reasonId.value = reasons[0]!.id;
+      const response = deferred<void>(); vi.mocked(cancelSosRequest).mockReturnValueOnce(response.promise);
+      const write = cancel.confirm(); token.value = bearer(1);
+      cancel.dismiss(); await cancel.confirm();
+      expect(cancel.open.value).toBe(true); expect(cancel.submitting.value).toBe(true);
+      expect(cancelSosRequest).toHaveBeenCalledOnce();
+      response.resolve(); await write;
+      expect(cancel.cancelled.value).toBe(true); expect(cancel.submitting.value).toBe(false);
+    } finally { scope.stop(); }
+  });
+
+  it("does not let an old login's held conflict poison a new login's in-flight cancellation", async () => {
+    const bearer = (sessionId: string) => `e30.${btoa(JSON.stringify({ sub: "owner", sessionId }))}.sig`;
+    const token = ref<string | null>(bearer("old-login")), scope = effectScope();
+    const cancel = scope.run(() => useSosCancellation(token, ref(requesterId), ref("owner")))!;
+    try {
+      const old = deferred<void>(), fresh = deferred<void>();
+      vi.mocked(cancelSosRequest).mockReturnValueOnce(old.promise).mockReturnValueOnce(fresh.promise);
+      await cancel.show(); cancel.reasonId.value = reasons[0]!.id; const oldWrite = cancel.confirm();
+      token.value = bearer("new-login"); expect(cancel.open.value).toBe(false);
+      await cancel.show(); cancel.reasonId.value = reasons[0]!.id; const newWrite = cancel.confirm();
+      old.reject(new ApiError(409, "SOS_ALREADY_IN_PROGRESS", "late conflict")); await oldWrite;
+      expect(cancel.blocked.value).toBe(false); expect(cancel.error.value).toBeNull();
+      expect(cancel.submitting.value).toBe(true); expect(cancel.open.value).toBe(true);
+      fresh.resolve(); await newWrite; expect(cancel.cancelled.value).toBe(true);
+    } finally { scope.stop(); }
+  });
+
 });

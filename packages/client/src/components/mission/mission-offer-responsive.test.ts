@@ -9,7 +9,7 @@ const offers = readFileSync(new URL("../shell/ProposalInboxContent.vue", import.
 describe("offers inside the idle mission map", () => {
   it("opts the map into one bounded, list-first surface while preserving the full-page inbox", () => {
     expect(mission).toContain('<h3>در حال حاضر مأموریت فعالی ندارید</h3>');
-    expect(mission).toContain('<ProposalInboxContent :selected-offer-id="null" :compact-map="embedded" :map="externalMap"');
+    expect(mission).toContain('<ProposalInboxContent ref="missionInbox" :back-owner="managedBack ? \'mission\' : undefined" :selected-offer-id="null" :compact-map="embedded" :map="externalMap"');
     expect(mission).toContain(':marker-class="externalMarker" :own-position="ownPosition" :visible="visible"');
     expect(mission).toContain("@detail-change=\"offerDetailOpen = $event\"");
     expect(offers).toContain("'offers--map': compactMap, 'offers--detail-open': compactMap && detailOpen");

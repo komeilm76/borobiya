@@ -1,6 +1,7 @@
 <template>
   <v-dialog
     v-model="open"
+    :close-on-back="!managedBack" :data-v2-back="managedBack ? 'menu' : undefined"
     class="map-sidebar__dialog"
     :width="336"
     transition="slide-x-transition"
@@ -50,7 +51,7 @@
 
         <nav aria-label="بخش‌های برنامه" class="map-sidebar__navigation">
           <p class="map-sidebar__section-label">پیمایش</p>
-          <v-list class="map-sidebar__links" density="comfortable" nav>
+          <v-list class="map-sidebar__links" role="presentation" density="comfortable" nav>
             <v-list-item
               v-for="item in items"
               :key="item.to"
@@ -103,6 +104,7 @@ import type { AuthUser, UserCategorySummary } from "@shared/index";
 import type { ThemePreference } from "@/theme/theme-preference";
 
 const props = defineProps<{
+  managedBack?: boolean;
   items: { to: string; label: string; icon: string }[];
   user: AuthUser | null;
   categories: UserCategorySummary[];
@@ -115,6 +117,7 @@ const emit = defineEmits<{
 }>();
 const route = useRoute();
 const open = ref(false);
+defineExpose({ dismiss: () => { if (!open.value) return false; open.value = false; return true; } });
 const launcherTarget = ref<HTMLElement | null>(null);
 let launcherObserver: MutationObserver | null = null;
 

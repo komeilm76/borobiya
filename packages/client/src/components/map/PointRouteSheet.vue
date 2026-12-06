@@ -91,7 +91,7 @@
   </section>
   </Transition>
   <!-- Destructive removal still needs explicit confirmation. -->
-  <v-dialog v-model="confirmDeleteOpen" max-width="24rem" :close-on-back="false"
+  <v-dialog v-model="confirmDeleteOpen" max-width="24rem" :close-on-back="false" :data-v2-back="managedBack ? 'trip' : undefined" :data-v2-surface="managedBack ? 'delete' : undefined"
     aria-labelledby="point-route-delete-title" aria-describedby="point-route-delete-description"
     @after-enter="focusCancelRemoval">
     <v-card class="point-route__delete-confirm" rounded="xl" dir="rtl">
@@ -128,6 +128,7 @@ const props = defineProps<{
   choicesOpen: boolean;
   pickingOrigin?: boolean;
   canChooseOrigin?: boolean;
+  managedBack?: boolean;
   showSearch: boolean;
   searchPlace?: GeocodeResult | null;
 }>();

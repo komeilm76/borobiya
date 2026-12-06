@@ -154,7 +154,7 @@ describe("progressive trip planning and editing", () => {
     expect(map).not.toContain('map-route-choices-toggle');
     expect(map).not.toContain('user-map-view__route-choices-toggle');
     expect(shell).not.toContain('user-map-view__route-choices-toggle');
-    expect(app).toContain('<SosTriggerButton v-if="showSosButton"');
+    expect(app).toContain(`<SosTriggerButton v-if="showSosButton && route.name !== 'user-map-v2'"`);
     expect(sheet).toContain('title="انتخاب مسیر دیگر" @click="emit(\'choose-route\')"');
     expect(map).toContain('@search="openRouteSearch" @choose-route="openRouteChoices"');
     const phone = shell.slice(shell.indexOf('@media (max-width: 599px) {', shell.indexOf('/* Tablet panels still scroll')));

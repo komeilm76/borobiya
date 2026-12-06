@@ -66,7 +66,8 @@ describe("dark surfaces and widget boundaries", () => {
     const files = ["App.vue", "views/PlaceholderPage.vue", ...directories.flatMap((directory) =>
       readdirSync(join(root, directory)).filter((file) => file.endsWith(".vue"))
         .map((name) => `${directory}/${name}`))];
-    expect(files).toHaveLength(59); // Includes the center-pin overlay, shared picker controls and admin create-user dialog.
+    expect(files).toContain("views/_user/UserMapV2View.vue"); // New views must remain in the audit.
+    expect(files.length).toBeGreaterThanOrEqual(60);
     for (const path of files) {
       expect(source(path), path).not.toMatch(/rgba?\(27,\s*41,\s*42(?:,|\))/);
     }

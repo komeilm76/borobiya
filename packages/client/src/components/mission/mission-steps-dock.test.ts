@@ -29,7 +29,7 @@ describe("mission steps beside Navigate's bottom dock", () => {
     expect(steps).toContain('overflow-y: auto; overscroll-behavior: contain; pointer-events: auto;');
     expect(mission).toContain('id="mission-steps-stack" class="mission-desk__bottom-stack"');
     expect(mission).toContain('<MissionStatusPanel v-if="activeTool === \'status\'"');
-    expect(mission).toContain('<MissionMapCards :desk="desk" :steps="steps"');
+    expect(mission).toContain('<MissionMapCards ref="missionCards" :managed-back="managedBack" :desk="desk" :steps="steps"');
     const cards = readFileSync(new URL("./MissionMapCards.vue", import.meta.url), "utf8");
     expect(cards).toContain('@click="desk.advanceStatus()"');
     expect(cards).toContain(':disabled="!desk.canAdvance.value"');

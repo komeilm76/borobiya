@@ -92,7 +92,7 @@
     </v-app-bar>
 
     <MapSidebar
-      v-if="isMapRoute"
+      v-if="isMapRoute" ref="mapSidebar" :managed-back="route.name === 'user-map-v2'"
       :items="mapNavItems"
       :user="auth.user"
       :categories="auth.userCategories"
@@ -189,13 +189,13 @@
         </div>
         <Transition v-else mode="out-in" :name="pageTransitionName">
           <!-- Map query changes must not tear down a live trip, dispatch selection or MapLibre. -->
-          <component :is="Component" :key="route.name === 'user-map' || route.name === 'admin-dispatch' ? route.path : route.fullPath" />
+          <component :is="Component" :key="route.name === 'user-map' || route.name === 'user-map-v2' || route.name === 'admin-dispatch' ? route.path : route.fullPath" />
         </Transition>
       </RouterView>
     </v-main>
 
-    <SosTriggerButton v-if="showSosButton" @trigger="sosSheet.openSheet()" />
-    <SosRequestSheet v-if="showSosButton" v-model="sosSheet.open" />
+    <SosTriggerButton v-if="showSosButton && route.name !== 'user-map-v2'" @trigger="sosSheet.openSheet()" />
+    <SosRequestSheet v-if="showSosButton" ref="sosRequestSheet" :managed-back="route.name === 'user-map-v2'" v-model="sosSheet.open" @closed="restoreSosFocus" />
     <v-snackbar :model-value="Boolean(missionShare.statusError || missionShare.gpsError) && (missionShare.hadActiveMission || !!proposalInbox.acceptedMissionId || route.name === 'user-mission')"
       color="warning" location="top" multi-line :timeout="-1" role="alert">
       {{ missionShare.statusError || missionShare.gpsError }}
@@ -262,7 +262,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from "vue";
+import { appBackBridge } from "@/map-v2/app-back-bridge";
+import { provide, computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import AccountProfileMenu from "./components/shell/AccountProfileMenu.vue";
 import NetworkStatusIcon from "./components/shell/NetworkStatusIcon.vue";
@@ -271,6 +272,12 @@ import SosTriggerButton from "./components/sos/SosTriggerButton.vue";
 // or SOS form. They load in parallel with the map route (or when auth resolves).
 const MapSidebar = defineAsyncComponent(() => import("./components/shell/MapSidebar.vue"));
 const MapProposalSidebar = defineAsyncComponent(() => import("./components/shell/MapProposalSidebar.vue"));
+function restoreSosFocus(): void {
+  if (route.name === "user-map-v2" && !sosSheet.open) document.getElementById("v2-sos")?.focus({ preventScroll: true });
+}
+const mapSidebar = ref<{ dismiss: () => boolean } | null>(null);
+const sosRequestSheet = ref<{ dismiss: () => boolean } | null>(null);
+provide(appBackBridge, { dismiss: owner => (owner === "sos" ? sosRequestSheet.value : mapSidebar.value)?.dismiss() ?? false });
 const SosRequestSheet = defineAsyncComponent(() => import("./components/sos/SosRequestSheet.vue"));
 import { useLogoutConfirmation } from "./composables/use-logout-confirmation";
 import { useMotion } from "./composables/useMotion";
@@ -387,7 +394,7 @@ const mapNavItems = computed(() => {
   const items = auth.user?.role === "admin" && !auth.mustCompleteSecurityQuestions
     ? [{ to: "/_user/map", label: "نقشه", icon: "mdi-map-outline" }, ...navItems.value]
     : navItems.value;
-  if (route.name !== "user-map") return items;
+  if (route.name !== "user-map" && route.name !== "user-map-v2") return items;
   return items.filter((item) => {
     if (item.to === "/_user/mission-history" && (mapTripSession.navigating.value || missionShare.mission || proposalInbox.acceptedMissionId)) return false;
     return true;
@@ -397,7 +404,7 @@ const router = useRouter();
 const route = useRoute();
 // Map-first workspaces use the same full-viewport shell and navigation drawer.
 // Proposal and route-choice overlays remain specific to the companion map.
-const isMapRoute = computed(() => route.name === "user-map" || route.name === "user-mission" || route.name === "admin-dispatch");
+const isMapRoute = computed(() => route.name === "user-map-v2" || route.name === "user-map" || route.name === "user-mission" || route.name === "admin-dispatch");
 const isAuthRoute = computed(() => route.name === "auth-login" || route.name === "auth-register" || route.name === "auth-forgot-password");
 const isPublicRoute = computed(() => route.name === "public-landing" || route.name === "public-health" || route.name === "not-found");
 const logoutUnconfirmed = ref(false);

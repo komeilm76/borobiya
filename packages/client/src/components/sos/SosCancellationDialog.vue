@@ -1,5 +1,5 @@
 <template>
-  <v-dialog :model-value="cancellation.open.value" max-width="500" scrollable :persistent="cancellation.submitting.value"
+  <v-dialog :model-value="cancellation.open.value" max-width="500" scrollable :close-on-back="!managedBack" :data-v2-back="managedBack ? 'sos' : undefined" :persistent="cancellation.submitting.value"
       @update:model-value="(visible: boolean) => { if (!visible) cancellation.dismiss(); }">
       <v-card rounded="xl" class="pa-2 bb-motion-scale">
         <v-card-title class="text-wrap">لغو درخواست امداد</v-card-title>
@@ -33,7 +33,7 @@
 <script setup lang="ts">
 import type { useSosCancellation } from "@/composables/use-sos-cancellation";
 
-defineProps<{ cancellation: ReturnType<typeof useSosCancellation> }>();
+defineProps<{ managedBack?: boolean; cancellation: ReturnType<typeof useSosCancellation> }>();
 </script>
 
 <style scoped>

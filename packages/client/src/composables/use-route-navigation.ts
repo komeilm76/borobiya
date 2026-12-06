@@ -5,15 +5,16 @@ import { decodeRoutePolyline } from "@/sos/route-preview";
 import { navigationCamera, type NavigationCamera } from "@/sos/navigation-follow";
 
 export type NavigationFix = { lat: number; lon: number };
+export type NavigationObservation = NavigationFix & { accuracy: number | null; timestamp: number };
 export interface NavigationRuntime {
-  subscribe: (onFix: (fix: NavigationFix) => void, onError: (denied: boolean) => void) => () => void;
+  subscribe: (onFix: (fix: NavigationObservation) => void, onError: (denied: boolean) => void) => () => void;
   now: () => number;
 }
 const browserRuntime: NavigationRuntime = {
   subscribe: (onFix, onError) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) throw new Error("GEOLOCATION_UNAVAILABLE");
     const id = navigator.geolocation.watchPosition(
-      ({ coords }) => onFix({ lat: coords.latitude, lon: coords.longitude }),
+      ({ coords, timestamp }) => onFix({ lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy, timestamp }),
       (error) => onError(error.code === 1),
       { enableHighAccuracy: true, maximumAge: 1000, timeout: 12_000 }
     );
@@ -35,6 +36,7 @@ export function useRouteNavigation(
   let unsubscribe: (() => void) | null = null;
   let generation = 0;
   let lastCameraAt = Number.NEGATIVE_INFINITY;
+  let lastObservedAt: number | null = null;
   let removePageListeners: (() => void) | null = null;
   const BACKGROUND_MESSAGE = "راهبری در پس‌زمینه متوقف شد؛ برای ادامه دوباره شروع کنید.";
   // Match the private map GPS freshness window: a silent native watch is not a live fix.
@@ -55,6 +57,7 @@ export function useRouteNavigation(
     unsubscribe = null;
     active.value = false;
     fix.value = null;
+    lastObservedAt = null;
     lastCameraAt = Number.NEGATIVE_INFINITY;
     // A native bridge may fail to clearWatch; do not let that preserve the private fix,
     // block route teardown, or prevent the camera from returning to overview.
@@ -91,10 +94,26 @@ export function useRouteNavigation(
         if (current !== generation) return;
         if (owner.value !== account || missionId.value !== mission ||
             selectedRoute.value !== route || profile.value !== transport) { stop(); return; }
-        const result = coordinatesSchema.safeParse(candidate);
-        if (!result.success) return;
+        const result = coordinatesSchema.safeParse({ lat: candidate.lat, lon: candidate.lon });
+        const receivedAt = Date.now();
+        // Observation timestamps are wall-clock values; runtime.now is only the camera throttle clock.
+        // Ignore replay/invalid timing without withdrawing a newer accepted observation.
+        if (!result.success || !Number.isFinite(candidate.timestamp) || candidate.timestamp > receivedAt + 1_000 ||
+          candidate.timestamp <= receivedAt - FIX_STALE_AFTER_MS ||
+          lastObservedAt !== null && candidate.timestamp < lastObservedAt) return;
+        if (candidate.accuracy === null || !Number.isFinite(candidate.accuracy) || candidate.accuracy < 0 || candidate.accuracy > 80) {
+          clearFreshnessTimer(); lastCameraAt = Number.NEGATIVE_INFINITY;
+          lastObservedAt = Math.min(candidate.timestamp, receivedAt);
+          fix.value = null;
+          if (current !== generation || !active.value) return;
+          error.value = "GPS دقیق نیست؛ برای راهبری منتظر موقعیت دقیق‌تر بمانید.";
+          return;
+        }
+        const observedAt = Math.min(candidate.timestamp, receivedAt);
+        lastObservedAt = observedAt;
         clearFreshnessTimer();
         fix.value = result.data;
+        if (current !== generation || !active.value) return;
         error.value = null;
         if (current !== generation || !active.value) return;
         freshnessTimer = setTimeout(() => {
@@ -104,7 +123,7 @@ export function useRouteNavigation(
           fix.value = null;
           lastCameraAt = Number.NEGATIVE_INFINITY;
           error.value = "دادهٔ GPS تازه دریافت نشد؛ موقعیت قبلی دیگر زنده نیست.";
-        }, FIX_STALE_AFTER_MS);
+        }, FIX_STALE_AFTER_MS - (receivedAt - observedAt));
         const now = runtime.now();
         if (now - lastCameraAt < 1000) return;
         lastCameraAt = now;
@@ -156,6 +175,13 @@ export function useRouteNavigation(
   /** Explicit camera recenter uses the still-fresh fix, never starts a new GPS watch. */
   function recenter(): boolean {
     if (!active.value || !fix.value || !selectedRoute.value) return false;
+    // Timers may be delayed by the browser. Explicit recenter must independently check the observation age.
+    const age = lastObservedAt === null ? Infinity : Date.now() - lastObservedAt;
+    if (age < 0 || age >= FIX_STALE_AFTER_MS) {
+      clearFreshnessTimer(); fix.value = null; lastCameraAt = Number.NEGATIVE_INFINITY;
+      error.value = "دادهٔ GPS تازه دریافت نشد؛ موقعیت قبلی دیگر زنده نیست.";
+      return false;
+    }
     try {
       follow(navigationCamera(fix.value, decodeRoutePolyline(selectedRoute.value.polyline), profile.value));
       lastCameraAt = runtime.now();

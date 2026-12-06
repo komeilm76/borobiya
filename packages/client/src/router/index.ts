@@ -57,6 +57,11 @@ export const routeRecords: RouteRecordRaw[] = [
     component: () => import("@client/views/_user/UserMapView.vue")
   },
   {
+    path: "/_user/map_v2",
+    name: "user-map-v2",
+    component: () => import("@client/views/_user/UserMapV2View.vue")
+  },
+  {
     path: "/_user/location-shares",
     name: "user-location-shares",
     component: () => import("@client/views/_user/UserLocationSharesView.vue")

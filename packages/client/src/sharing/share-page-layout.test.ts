@@ -12,7 +12,7 @@ describe("sharing surface by device size", () => {
     expect(map).toContain("const isPhone = useIsPhone()");
     expect(map).not.toContain('<ShareDialog v-model="shareOpen" fullscreen');
     expect(dialog).toContain(':fullscreen="fullscreen ?? $vuetify.display.xs"');
-    expect(dialog).toContain(':close-on-back="!fullscreen"');
+    expect(dialog).toContain(':close-on-back="!managedBack && !fullscreen"');
     expect(dialog).toContain('max-width="660"');
     expect(dialog).toContain('    scrollable\n');
   });

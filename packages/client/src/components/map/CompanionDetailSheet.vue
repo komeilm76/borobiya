@@ -62,13 +62,15 @@
 </template>
 
 <script setup lang="ts">
+import { nextTick, onScopeDispose, watch } from "vue";
 import type { ReverseGeocodeResult, UserSearchResult } from "@shared/index";
 import type { CompanionView } from "@/live/companion-locations";
 import { ageWords } from "@/live/companion-locations";
 import { avatarInitial } from "@/live/avatar-initial";
 import PublicProfileFacts from "@/components/sharing/PublicProfileFacts.vue";
 
-defineProps<{
+const props = defineProps<{
+  managedFocus?: boolean;
   peer: CompanionView | null;
   observedAtMs: number | null;
   profile: UserSearchResult | null;
@@ -78,6 +80,15 @@ defineProps<{
   placeLoading: boolean;
   placeFailed: boolean;
 }>();
+// Focus immediately after rendering, not after the opening animation: Escape must
+// work even while motion is still entering and focus remains on the map behind it.
+let disposed = false;
+onScopeDispose(() => { disposed = true; });
+watch(() => props.peer?.userId, id => {
+  if (id && props.managedFocus) void nextTick(() => {
+    if (!disposed && props.peer?.userId === id) document.querySelector<HTMLButtonElement>("#companion-detail-sheet button")?.focus({ preventScroll: true });
+  });
+}, { immediate: true, flush: "post" });
 const emit = defineEmits<{ close: []; 'retry-profile': []; 'retry-place': [] }>();
 function onVisible(visible: boolean): void {
   if (!visible) emit("close");

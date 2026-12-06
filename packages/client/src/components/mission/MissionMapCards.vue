@@ -22,7 +22,7 @@
           :title="expanded ? 'جمع‌کردن مراحل' : 'همهٔ مراحل'"
           aria-controls="mission-progress-steps" :aria-expanded="expanded" @click="expanded = !expanded" />
         <slot name="team" />
-        <v-menu location="top end">
+        <v-menu v-model="moreOpen" :close-on-back="!managedBack" :data-v2-back="managedBack ? 'mission' : undefined" location="top end">
           <template #activator="{ props }">
             <v-btn v-bind="props" class="mission-map-cards__more" variant="text" color="error" size="small" icon="mdi-dots-horizontal"
               aria-label="گزینه‌های بیشتر مأموریت" title="گزینه‌های بیشتر مأموریت"
@@ -63,6 +63,7 @@ import { ref, watch } from "vue";
 import type { useMissionDesk } from "@/composables/use-mission-desk";
 
 const props = defineProps<{
+  managedBack?: boolean;
   desk: ReturnType<typeof useMissionDesk>;
   teamSharing: boolean;
   nextStatusLabel: string;
@@ -70,8 +71,10 @@ const props = defineProps<{
   activeStep: number;
   steps: { status: string; label: string }[];
 }>();
+const moreOpen = ref(false);
+defineExpose({ dismiss: () => { if (!moreOpen.value) return false; moreOpen.value = false; return true; } });
 const expanded = ref(false);
-watch(() => props.desk.activeMission.value?.id, () => { expanded.value = false; });
+watch(() => props.desk.activeMission.value?.id, () => { expanded.value = false; moreOpen.value = false; });
 </script>
 
 <style scoped>

@@ -54,8 +54,8 @@
           <h3>در حال حاضر مأموریت فعالی ندارید</h3>
           <p>پیشنهادهای دریافتی و جزئیات پذیرش در همین زبانه در دسترس‌اند.</p>
         </template>
-        <ProposalInboxContent :selected-offer-id="null" :compact-map="embedded" :map="externalMap"
-          :marker-class="externalMarker" :own-position="ownPosition" :visible="visible"
+        <ProposalInboxContent ref="missionInbox" :back-owner="managedBack ? 'mission' : undefined" :selected-offer-id="null" :compact-map="embedded" :map="externalMap"
+          :marker-class="externalMarker" :own-position="ownPosition" :visible="visible" :mission-map-path="missionMapPath"
           @detail-change="offerDetailOpen = $event" @request-location="emit('focus-own')" />
       </section>
       <div v-if="desk.activeMission.value" id="mission-workspace" class="mission-desk__workspace">
@@ -322,7 +322,7 @@
             @close="closeTool('status')" />
           <div v-else class="mission-desk__bottom-panel">
             <div class="mission-desk__map-cards">
-              <MissionMapCards :desk="desk" :steps="steps" :active-step="activeStep" :team-sharing="teamSharing"
+              <MissionMapCards ref="missionCards" :managed-back="managedBack" :desk="desk" :steps="steps" :active-step="activeStep" :team-sharing="teamSharing"
                 :current-status-label="currentStatusLabel" :next-status-label="nextStatusLabel">
                 <template #team>
                   <div class="mission-desk__header-actions">
@@ -358,7 +358,7 @@
       </div>
     </div>
 
-    <v-dialog v-model="routeDeleteConfirmOpen" max-width="24rem" :close-on-back="false"
+    <v-dialog v-model="routeDeleteConfirmOpen" max-width="24rem" :close-on-back="false" :data-v2-back="managedBack ? 'mission' : undefined"
       aria-labelledby="mission-route-delete-title" @keydown.esc.stop="routeDeleteConfirmOpen = false">
       <v-card class="bb-floating-card" rounded="xl" dir="rtl">
         <v-card-title id="mission-route-delete-title">برنامهٔ مسیر پاک شود؟</v-card-title>
@@ -370,6 +370,7 @@
       </v-card>
     </v-dialog>
     <v-dialog :model-value="desk.cancellationOpen.value" max-width="510" scrollable :persistent="desk.cancelling.value"
+      :close-on-back="!managedBack" :data-v2-back="managedBack ? 'mission' : undefined"
       @update:model-value="(visible: boolean) => { if (!visible) desk.dismissCancellation(); }">
       <v-card rounded="xl" class="pa-2" dir="rtl">
         <v-card-title class="text-wrap">واقعاً قادر به ادامهٔ مأموریت نیستید؟</v-card-title>
@@ -446,13 +447,17 @@ import { useRescuerMissionShareStore } from "@/stores/rescuer-mission-share";
 // Standalone support is retained only while old bookmarks migrate; the map
 // workspace passes its existing MapCanvas and Marker constructor here.
 const props = withDefaults(defineProps<{
+  managedBack?: boolean;
+  missionMapPath?: "/_user/map" | "/_user/map_v2";
   embedded?: boolean; visible?: boolean; externalMap?: MapLibreMap | null; externalMarker?: typeof Marker | null;
   ownRecenterLabel?: string; ownLocationError?: boolean; ownPosition?: { lat: number; lon: number } | null;
-}>(), { embedded: false, visible: true, ownRecenterLabel: "نمایش موقعیت من روی نقشه", ownLocationError: false });
+}>(), { missionMapPath: "/_user/map", embedded: false, visible: true, ownRecenterLabel: "نمایش موقعیت من روی نقشه", ownLocationError: false });
 const emit = defineEmits<{ "focus-own": [] }>();
 const auth = useAuthStore();
 const inbox = useProposalInboxStore();
 const offerDetailOpen = ref(false);
+const missionCards = ref<{ dismiss: () => boolean } | null>(null);
+const missionInbox = ref<{ dismiss: () => boolean } | null>(null);
 const assignment = useRescuerMissionShareStore();
 watch(() => assignment.mission?.id, (id) => { if (id) void desk.load(); }, { flush: "post" });
 // The workspace remains mounted through offer acceptance; the desk no longer
@@ -606,8 +611,9 @@ function focusRouteStep(index: number): void {
 }
 // Shared map search proposes a stop, never a new incident. The parent requires
 // a second explicit confirmation; guidance is stopped before altering its route.
-function addSearchWaypoint(lat: number, lon: number): boolean {
-  if (!desk.activeMission.value || desk.error.value || desk.terminalHold.value || !routing.target.value ||
+function addSearchWaypoint(lat: number, lon: number, expectedMissionId?: string): boolean {
+  if (!desk.activeMission.value || (expectedMissionId && desk.activeMission.value.id !== expectedMissionId) ||
+    desk.error.value || desk.terminalHold.value || !routing.target.value || routing.target.value.missionId !== desk.activeMission.value.id ||
     routing.via.value.length >= 6 || !Number.isFinite(lat) || lat < -90 || lat > 90 ||
     !Number.isFinite(lon) || lon < -180 || lon > 180) return false;
   if (navigation.active.value) stopGuidance();
@@ -615,7 +621,9 @@ function addSearchWaypoint(lat: number, lon: number): boolean {
   if (added) openRouteWorkspace();
   return added;
 }
-defineExpose({ addSearchWaypoint, hasOfferPreview: computed(() => offerDetailOpen.value && !desk.activeMission.value),
+defineExpose({ addSearchWaypoint, dismiss: dismissWorkspace,
+  canSearchWaypoint: computed(() => !!desk.activeMission.value && !desk.loading.value && !desk.error.value && !desk.terminalHold.value &&
+    routing.target.value?.missionId === desk.activeMission.value.id), hasOfferPreview: computed(() => offerDetailOpen.value && !desk.activeMission.value),
   hasActiveMission: computed(() => !!desk.activeMission.value),
   hasOpenMapTool: computed(() => !!desk.activeMission.value && !!activeTool.value),
   hasDockedToolSheet: computed(() => !!desk.activeMission.value && !desk.terminalHold.value && !pickingWaypoint.value && !!activeTool.value),
@@ -659,6 +667,27 @@ function closeTool(tool: "status" | "route" | "team"): void {
   const focusTarget = `mission-tool-${tool}`;
   activeTool.value = null;
   void nextTick(() => document.getElementById(focusTarget)?.focus({ preventScroll: true }));
+}
+/** Compatibility adapter for the V2 shell; dismissal never mutates the mission or route. */
+function dismissWorkspace(): boolean {
+  if (!props.visible) return false;
+  if (desk.cancellationOpen.value) {
+    if (!desk.cancelling.value) {
+      desk.dismissCancellation();
+      void nextTick(() => (document.querySelector<HTMLButtonElement>(".mission-map-cards__more") ??
+        document.getElementById("mission-tool-status"))?.focus({ preventScroll: true }));
+    }
+    return true;
+  }
+  if (routeDeleteConfirmOpen.value) {
+    routeDeleteConfirmOpen.value = false;
+    void nextTick(() => document.getElementById("mission-route-panel")?.focus({ preventScroll: true }));
+    return true;
+  }
+  if (missionInbox.value?.dismiss()) return true;
+  if (missionCards.value?.dismiss()) return true;
+  if (pickingWaypoint.value || legendOpen.value || activeTool.value) { dismissTool(); return true; }
+  return false;
 }
 function dismissTool(): void {
   if (routeDeleteConfirmOpen.value) { routeDeleteConfirmOpen.value = false; return; }

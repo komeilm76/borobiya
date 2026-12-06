@@ -34,6 +34,8 @@
 | [API.md](./API.md) | Route prefixes, auth guards, OpenAPI, examples | Backend, Frontend |
 | [SECURITY.md](./SECURITY.md) | Hashing, rate-limit, suspension, secrets | Backend |
 | [MAP_SERVER.md](./MAP_SERVER.md) | Martin/OSRM/Photon setup, tile pipeline, update | DevOps, Backend |
+| [MAP_V2_SPECIFICATION.md](./MAP_V2_SPECIFICATION.md) | Opt-in map redesign audit, implementation brief, parity and retirement gates | Frontend, QA |
+| [MAP_V2_VERIFICATION.md](./MAP_V2_VERIFICATION.md) | Executed V2 checks, reproduction and explicit remaining work | Frontend, QA |
 | [MAP_LIBRARY.md](./MAP_LIBRARY.md) | External standardized map storage, snapshots, cache/update/offline policy, pruning | DevOps, Backend |
 | [UBUNTU_VM_QUICKSTART.md](./UBUNTU_VM_QUICKSTART.md) | Short Ubuntu VM installer, configuration, map selection and safe operations | DevOps, User |
 | [UBUNTU_VM_DIAGNOSTICS.md](./UBUNTU_VM_DIAGNOSTICS.md) | Read-only launch and runtime troubleshooting | DevOps, User |

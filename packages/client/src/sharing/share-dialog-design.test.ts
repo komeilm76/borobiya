@@ -125,7 +125,7 @@ describe("location share form design", () => {
     expect(dialog).toMatch(/:disabled="submitting"\s+:max="historyToInput"/);
     expect(dateField).toContain('disabled?: boolean');
     expect(dateField).toContain(':disabled="disabled"');
-    expect(dateField).toContain('if (props.disabled) return;');
+    expect(dateField.match(/if \(disposed \|\| props.disabled \|\| props.active === false\) return;/g)).toHaveLength(2);
     expect(dialog).toContain('const submission = submissionFence.begin();');
   });
 });

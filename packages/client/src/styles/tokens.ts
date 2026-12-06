@@ -34,7 +34,8 @@ export const motion = {
   easings: {
     standard: "cubic-bezier(0.2, 0, 0, 1)",
     emphasized: "cubic-bezier(0.2, 0.8, 0.2, 1)",
-    decelerate: "cubic-bezier(0, 0, 0.2, 1)"
+    decelerate: "cubic-bezier(0, 0, 0.2, 1)",
+    spring: "cubic-bezier(0.22, 1.12, 0.36, 1)"
   },
   distances: {
     small: "4px",

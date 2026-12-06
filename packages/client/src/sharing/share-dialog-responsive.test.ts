@@ -38,7 +38,7 @@ describe("location-share mobile dialog (source-pinned; no Vue mount)", () => {
     expect(source).toMatch(/await fetchUserDevices\(accessToken\.value!\)\.catch\(\(\) => \[\]\);\s*if \(!submissionFence\.isCurrent\(submission\)\) return;/);
     expect(source).not.toContain('knownDevices.value = await fetchUserDevices(token).catch(() => []);');
     expect(source).toContain('submissionFence.invalidate();');
-    expect(source).toContain('onBeforeUnmount(() => { invalidateSubmission(); cancelPending(); });');
+    expect(source).toContain('onBeforeUnmount(() => { disposed = true; invalidateSubmission(); cancelPending(); });');
     expect(source).toContain('flush: "sync"');
   });
 
@@ -87,14 +87,16 @@ describe("location-share mobile dialog (source-pinned; no Vue mount)", () => {
   it("keeps the multi-device chooser scrollable with reachable actions on short phones", () => {
     const chooser = source.split('<v-dialog v-model="deviceChooserOpen"')[1]?.split('</v-dialog>')[0];
     expect(chooser).toBeDefined();
-    expect(source).toContain('<v-dialog v-model="deviceChooserOpen" max-width="480" scrollable persistent aria-labelledby="share-device-title">');
+    expect(source).toContain('<v-dialog v-model="deviceChooserOpen" max-width="480" scrollable :persistent="submitting || !managedBack" aria-labelledby="share-device-title"');
+    expect(chooser).toContain(':close-on-back="!managedBack"');
     expect(chooser).toContain('<v-card-text class="share-device-chooser__body">');
     expect(source).toContain('.share-device-chooser__body { min-height: 0; overflow-y: auto; }');
     expect(source).toContain('.share-device-chooser__body :deep(.v-label) { white-space: normal; overflow-wrap: anywhere; }');
     expect(chooser).toContain('<v-radio-group v-model="chosenDeviceId"');
     expect(chooser).toContain('<v-card-actions class="share-device-chooser__actions">');
     expect(chooser).toContain(':disabled="submitting" @click="deviceChooserOpen = false"');
-    expect(chooser).toContain(':disabled="!chosenDeviceId"');
+    expect(chooser).toContain(':disabled="submitting || !chosenDeviceId"');
+    expect(chooser).toContain('hide-details :disabled="submitting"');
     expect(chooser).toContain(':loading="submitting"');
     const phone = source.split('@media (max-width: 599px) {')[1]!;
     expect(phone).toContain('.share-device-chooser__actions { flex-wrap: wrap; }');

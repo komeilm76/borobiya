@@ -5,7 +5,8 @@
     scrollable
     :persistent="submitting"
     :fullscreen="fullscreen ?? $vuetify.display.xs"
-    :close-on-back="!fullscreen"
+    :close-on-back="!managedBack && !fullscreen"
+    :data-v2-secondary="managedBack ? '' : undefined"
     aria-labelledby="share-dialog-title"
     @update:model-value="onVisibility"
   >
@@ -315,14 +316,14 @@
                   <div v-show="historyCustomOpen" id="share-history-custom-fields" class="share-dialog__history-custom">
                     <p>شروع و پایان را جداگانه تعیین کنید؛ هر تاریخ و ساعت با زمان محلی دستگاه شما تفسیر می‌شود.</p>
                     <div class="share-dialog__history-fields">
-                      <HistoryDateTimeField
+                      <HistoryDateTimeField ref="historyFromPicker" :managed-back="managedBack" :active="modelValue && mode === 'history'"
                         v-model="historyFromInput"
                         label="شروع بازه"
                         :disabled="submitting"
                         :max="historyToInput"
                         @update:model-value="activeHistoryPresetHours = null"
                       />
-                      <HistoryDateTimeField
+                      <HistoryDateTimeField ref="historyToPicker" :managed-back="managedBack" :active="modelValue && mode === 'history'"
                         v-model="historyToInput"
                         label="پایان بازه"
                         :disabled="submitting"
@@ -405,7 +406,9 @@
     </v-card>
   </v-dialog>
 
-  <v-dialog v-model="deviceChooserOpen" max-width="480" scrollable persistent aria-labelledby="share-device-title">
+  <v-dialog v-model="deviceChooserOpen" max-width="480" scrollable :persistent="submitting || !managedBack" aria-labelledby="share-device-title"
+    @after-leave="restoreDeviceFocus"
+    :close-on-back="!managedBack" :data-v2-secondary="managedBack ? '' : undefined">
     <v-card rounded="xl" class="share-device-chooser" dir="rtl">
       <header class="share-dialog__header">
         <span class="share-dialog__header-icon" aria-hidden="true"><v-icon icon="mdi-cellphone-marker" size="25" /></span>
@@ -422,7 +425,7 @@
         <v-alert v-if="formError" class="mb-4" type="error" variant="tonal" density="compact" role="alert">
           {{ formError }}
         </v-alert>
-        <v-radio-group v-model="chosenDeviceId" density="compact" hide-details>
+        <v-radio-group v-model="chosenDeviceId" density="compact" hide-details :disabled="submitting">
           <v-radio
             v-for="(deviceId, index) in deviceIds"
             :key="deviceId"
@@ -437,7 +440,7 @@
         <v-btn
           color="primary"
           variant="flat"
-          :disabled="!chosenDeviceId"
+          :disabled="submitting || !chosenDeviceId"
           :loading="submitting"
           @click="submit"
         >
@@ -449,7 +452,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import {
   MAX_LOCATION_HISTORY_SHARE_POINTS,
   MAX_LOCATION_SHARE_MINUTES,
@@ -501,7 +504,7 @@ import {
  * `@/composables/use-target-search`, where they are tested without a browser.
  */
 // An explicit map breakpoint wins; the standalone form defaults to phone-only fullscreen.
-const props = defineProps<{ modelValue: boolean; fullscreen?: boolean }>();
+const props = defineProps<{ modelValue: boolean; fullscreen?: boolean; managedBack?: boolean }>();
 const emit = defineEmits<{
   (event: "update:modelValue", value: boolean): void;
   (event: "shared", result: ShareCreatedResult): void;
@@ -583,6 +586,16 @@ const formError = ref<string | null>(null);
 const createdCount = ref(0);
 const reusedCount = ref(0);
 const deviceChooserOpen = ref(false);
+const historyFromPicker = ref<InstanceType<typeof HistoryDateTimeField> | null>(null);
+const historyToPicker = ref<InstanceType<typeof HistoryDateTimeField> | null>(null);
+let disposed = false;
+function restoreDeviceFocus(): void {
+  if (!props.managedBack) return;
+  void nextTick(() => {
+    if (!disposed && props.modelValue && !deviceChooserOpen.value)
+      document.querySelector<HTMLButtonElement>('button[form="share-location-fields"]')?.focus({ preventScroll: true });
+  });
+}
 const deviceIds = ref<string[]>([]);
 const knownDevices = ref<UserDevice[]>([]);
 const chosenDeviceId = ref<string | null>(null);
@@ -700,9 +713,11 @@ function remove(id: string): void {
 /** One submit path for both the first attempt and the retry after a device was chosen. */
 async function submit(): Promise<void> {
   if (submitting.value) return;
+  if (deviceChooserOpen.value && (!chosenDeviceId.value || !deviceIds.value.includes(chosenDeviceId.value))) return;
   const submission = submissionFence.begin();
   if (!submission) return;
   const current = draft.value;
+  const priorityDeviceId = deviceChooserOpen.value ? chosenDeviceId.value : null;
   formError.value = null;
   const found = shareDraftIssues(current);
   if (found.length > 0) {
@@ -739,8 +754,8 @@ async function submit(): Promise<void> {
     const payload = buildLiveSharePayload(current);
     // Only send the chosen device while the chooser is up: once the account is down to one live
     // device, a stale `priorityDeviceId` would be refused as unavailable.
-    const body = deviceChooserOpen.value && chosenDeviceId.value
-      ? { ...payload, priorityDeviceId: chosenDeviceId.value }
+    const body = priorityDeviceId
+      ? { ...payload, priorityDeviceId }
       : payload;
 
     const created = await createLocationShare(body, token);
@@ -812,12 +827,23 @@ function issueText(code: string | undefined): string {
   }
 }
 
+// A parent-owned Back stack consumes a pending submit without cancelling its server write.
+defineExpose({ dismiss: () => {
+  if (!props.modelValue) return false;
+  if (submitting.value) return true;
+  if (historyToPicker.value?.dismiss() || historyFromPicker.value?.dismiss()) return true;
+  if (deviceChooserOpen.value) deviceChooserOpen.value = false;
+  else close();
+  return true;
+} });
 function onVisibility(value: boolean): void {
+  if (!value && submitting.value) return;
   if (!value) invalidateSubmission();
   emit("update:modelValue", value);
 }
 
 function close(): void {
+  if (submitting.value) return;
   invalidateSubmission();
   emit("update:modelValue", false);
 }
@@ -862,7 +888,7 @@ watch(
   },
   { flush: "sync" }
 );
-onBeforeUnmount(() => { invalidateSubmission(); cancelPending(); });
+onBeforeUnmount(() => { disposed = true; invalidateSubmission(); cancelPending(); });
 </script>
 
 <style scoped>
