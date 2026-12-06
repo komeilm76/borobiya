@@ -910,6 +910,7 @@ watch(mode, (next) => {
   paintPlayback(); paintLive(); syncPeerAvatars();
   syncOwnMarker(); syncDestinationMarker(); syncRouteOriginMarker(); syncSelectedPlaceMarker(); syncSavedPlacesMarkers(); paintPointRoute();
 }, { flush: "post" });
+watch([savedPlaces, mode, missionActive], () => syncSavedPlacesMarkers(), { deep: true });
 const mapStyleUrl = computed(() => mapStyleForTheme(theme.isDark));
 const mapPlaybackSession = computed(() => shareSessionKey(auth.user?.id ?? null, auth.accessToken));
 
