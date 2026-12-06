@@ -68,7 +68,7 @@
           variant="tonal"
           color="primary"
           rounded="lg"
-          prepend-icon="mdi-bookmark-outline"
+          :prepend-icon="sp.icon || 'mdi-bookmark-outline'"
           closable
           @click="chooseSavedPlace(sp)"
           @click:close.stop="requestDeleteSavedPlace(sp)"
@@ -101,6 +101,35 @@
               @keydown.enter.prevent="submitSavePlace"
               @keydown.esc.prevent="cancelSavePlace"
             />
+            <div class="mt-3">
+              <div class="text-caption text-medium-emphasis mb-1">آیکون</div>
+              <div class="d-flex flex-wrap ga-1">
+                <v-btn
+                  v-for="ic in SAVED_PLACE_ICONS"
+                  :key="ic"
+                  :icon="ic"
+                  size="small"
+                  :variant="savePlaceIcon === ic ? 'flat' : 'tonal'"
+                  :color="savePlaceIcon === ic ? 'primary' : undefined"
+                  @click="savePlaceIcon = ic"
+                />
+              </div>
+            </div>
+            <div class="mt-3">
+              <div class="text-caption text-medium-emphasis mb-1">رنگ</div>
+              <div class="d-flex flex-wrap ga-2">
+                <button
+                  v-for="c in SAVED_PLACE_COLORS"
+                  :key="c"
+                  type="button"
+                  class="user-map-view__color-swatch"
+                  :class="{ 'user-map-view__color-swatch--active': savePlaceColor === c }"
+                  :style="{ backgroundColor: c }"
+                  :aria-label="c"
+                  @click="savePlaceColor = c"
+                />
+              </div>
+            </div>
           </v-card-text>
           <v-card-actions class="px-0 pb-0 justify-end">
             <v-btn variant="text" rounded="lg" @click="cancelSavePlace">لغو</v-btn>
@@ -638,6 +667,25 @@ function onOriginPickerEscape(event: KeyboardEvent): void {
 }
 let pendingOriginMarker: typeof selectedPlaceMarker = null;
 let savedPlaceMarkers: Marker[] = [];
+function createSavedPlaceMarkerElement(sp: SavedPlace): HTMLElement {
+  const wrap = document.createElement("div");
+  wrap.className = "bb-saved-poi";
+  wrap.setAttribute("role", "img");
+  wrap.setAttribute("aria-label", sp.label);
+  const badge = document.createElement("span");
+  badge.className = "bb-saved-poi__pin";
+  badge.style.backgroundColor = sp.color || "#7C3AED";
+  const icon = document.createElement("i");
+  icon.className = `mdi ${sp.icon || "mdi-star"}`;
+  icon.setAttribute("aria-hidden", "true");
+  badge.appendChild(icon);
+  const caption = document.createElement("span");
+  caption.className = "bb-saved-poi__label";
+  caption.textContent = sp.label;
+  wrap.appendChild(badge);
+  wrap.appendChild(caption);
+  return wrap;
+}
 function syncSavedPlacesMarkers(): void {
   for (const m of savedPlaceMarkers) m.remove();
   savedPlaceMarkers = [];
@@ -645,7 +693,7 @@ function syncSavedPlacesMarkers(): void {
   if (!instance || !markerConstructor || mode.value !== "trips" || missionActive.value) return;
   for (const sp of savedPlaces.value) {
     const marker = new markerConstructor({
-      element: createMapPointElement("start", sp.label, { caption: sp.label }),
+      element: createSavedPlaceMarkerElement(sp),
       anchor: "center",
     }).setLngLat([sp.lon, sp.lat]).addTo(instance);
     savedPlaceMarkers.push(marker);
@@ -669,7 +717,18 @@ function syncPendingOriginMarker(): void {
   }
 }
 const tripStep = ref<"origin" | "destination">("origin");
-interface SavedPlace { id: string; label: string; lat: number; lon: number }
+interface SavedPlace { id: string; label: string; lat: number; lon: number; icon?: string; color?: string }
+const SAVED_PLACE_ICONS = [
+  "mdi-home",
+  "mdi-briefcase",
+  "mdi-star",
+  "mdi-heart",
+  "mdi-map-marker",
+  "mdi-hospital-box",
+  "mdi-school",
+  "mdi-cart",
+];
+const SAVED_PLACE_COLORS = ["#7C3AED", "#2563EB", "#D97706", "#DB2777", "#0D9488", "#EA580C"];
 function savedPlacesStorageKey(): string {
   return `borobiya:saved-places:${auth.user?.id ?? "guest"}`;
 }
@@ -700,15 +759,21 @@ watch(() => auth.user?.id, () => {
 });
 const savePlaceFormOpen = ref(false);
 const savePlaceLabel = ref("");
+const savePlaceIcon = ref(SAVED_PLACE_ICONS[2]);
+const savePlaceColor = ref(SAVED_PLACE_COLORS[0]);
 const editingSavedPlaceId = ref<string | null>(null);
 function openSavePlaceInput(): void {
   editingSavedPlaceId.value = null;
   savePlaceLabel.value = "";
+  savePlaceIcon.value = SAVED_PLACE_ICONS[2];
+  savePlaceColor.value = SAVED_PLACE_COLORS[0];
   savePlaceFormOpen.value = true;
 }
 function startRenameSavedPlace(sp: SavedPlace): void {
   editingSavedPlaceId.value = sp.id;
   savePlaceLabel.value = sp.label;
+  savePlaceIcon.value = sp.icon || SAVED_PLACE_ICONS[2];
+  savePlaceColor.value = sp.color || SAVED_PLACE_COLORS[0];
   savePlaceFormOpen.value = true;
 }
 function cancelSavePlace(): void {
@@ -721,7 +786,11 @@ function submitSavePlace(): void {
   if (!label) return;
   if (editingSavedPlaceId.value) {
     const target = savedPlaces.value.find(p => p.id === editingSavedPlaceId.value);
-    if (target) target.label = label;
+    if (target) {
+      target.label = label;
+      target.icon = savePlaceIcon.value;
+      target.color = savePlaceColor.value;
+    }
   } else {
     const point = (tripStep.value === "origin" ? originCenterPreview.value : tripCenterPreview.value) ?? centerPinPoint(map.value);
     if (!point) return;
@@ -730,6 +799,8 @@ function submitSavePlace(): void {
       label,
       lat: point.lat,
       lon: point.lon,
+      icon: savePlaceIcon.value,
+      color: savePlaceColor.value,
     });
   }
   persistSavedPlaces();
@@ -2806,6 +2877,45 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 </script>
 
 <style scoped>
+.user-map-view__color-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.user-map-view__color-swatch--active {
+  border-color: rgb(var(--v-theme-on-surface));
+  transform: scale(1.1);
+}
+:global(.bb-saved-poi) {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+}
+:global(.bb-saved-poi__pin) {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  color: #fff;
+  font-size: 16px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+:global(.bb-saved-poi__label) {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(var(--v-theme-surface), 0.92);
+  color: rgb(var(--v-theme-on-surface));
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
 .user-map-view {
   position: relative;
   width: 100%;
