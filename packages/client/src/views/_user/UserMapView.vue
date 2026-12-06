@@ -71,7 +71,7 @@
           prepend-icon="mdi-bookmark-outline"
           closable
           @click="chooseSavedPlace(sp)"
-          @click:close.stop="deleteSavedPlace(sp.id)"
+          @click:close.stop="requestDeleteSavedPlace(sp)"
         >
           {{ sp.label }}
           <v-icon
@@ -83,22 +83,43 @@
           />
         </v-chip>
       </div>
-      <div v-if="savePlaceFormOpen" class="user-map-view__save-place-form">
-        <v-text-field
-          v-model="savePlaceLabel"
-          density="compact"
-          variant="outlined"
-          rounded="lg"
-          hide-details
-          autofocus
-          maxlength="40"
-          placeholder="نام مکان (مثلاً خانه، محل کار)…"
-          @keydown.enter.prevent="submitSavePlace"
-          @keydown.esc.prevent="cancelSavePlace"
-        />
-        <v-btn size="small" color="primary" variant="flat" rounded="lg" :disabled="!savePlaceLabel.trim()" @click="submitSavePlace">ثبت</v-btn>
-        <v-btn size="small" variant="text" rounded="lg" @click="cancelSavePlace">لغو</v-btn>
-      </div>
+      <v-dialog v-model="savePlaceFormOpen" max-width="400" dir="rtl">
+        <v-card rounded="xl" class="pa-4">
+          <v-card-title class="text-subtitle-1 font-weight-bold px-0 pt-0">
+            {{ editingSavedPlaceId ? "ویرایش نام مکان ذخیره‌شده" : "ذخیرهٔ این نقطه" }}
+          </v-card-title>
+          <v-card-text class="px-0 py-2">
+            <v-text-field
+              v-model="savePlaceLabel"
+              density="compact"
+              variant="outlined"
+              rounded="lg"
+              hide-details
+              autofocus
+              maxlength="40"
+              placeholder="نام مکان (مثلاً خانه، محل کار)…"
+              @keydown.enter.prevent="submitSavePlace"
+              @keydown.esc.prevent="cancelSavePlace"
+            />
+          </v-card-text>
+          <v-card-actions class="px-0 pb-0 justify-end">
+            <v-btn variant="text" rounded="lg" @click="cancelSavePlace">لغو</v-btn>
+            <v-btn color="primary" variant="flat" rounded="lg" :disabled="!savePlaceLabel.trim()" @click="submitSavePlace">ثبت</v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
+      <v-dialog v-model="deletePlaceConfirmOpen" max-width="380" dir="rtl">
+        <v-card rounded="xl" class="pa-4">
+          <v-card-title class="text-subtitle-1 font-weight-bold px-0 pt-0">حذف مکان ذخیره‌شده</v-card-title>
+          <v-card-text class="px-0 py-2 text-body-2">
+            آیا از حذف «{{ pendingDeletePlace?.label }}» مطمئن هستید؟
+          </v-card-text>
+          <v-card-actions class="px-0 pb-0 justify-end">
+            <v-btn variant="text" rounded="lg" @click="cancelDeleteSavedPlace">لغو</v-btn>
+            <v-btn color="error" variant="flat" rounded="lg" @click="confirmDeleteSavedPlace">حذف</v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
       <MapPointPickerControls v-if="tripStep === 'origin'" overlay place="مبدأ سفر" :mode="originPickMode" :preview="originCenterPreview"
         :error="originPickError" direct-label="لمس نقشه"
         direct-hint="برای تعیین مبدأ، نقطهٔ دلخواه را روی نقشه لمس کنید."
@@ -713,6 +734,20 @@ function submitSavePlace(): void {
   }
   persistSavedPlaces();
   cancelSavePlace();
+}
+const deletePlaceConfirmOpen = ref(false);
+const pendingDeletePlace = ref<{ id: string; label: string } | null>(null);
+function requestDeleteSavedPlace(sp: { id: string; label: string }): void {
+  pendingDeletePlace.value = sp;
+  deletePlaceConfirmOpen.value = true;
+}
+function cancelDeleteSavedPlace(): void {
+  deletePlaceConfirmOpen.value = false;
+  pendingDeletePlace.value = null;
+}
+function confirmDeleteSavedPlace(): void {
+  if (pendingDeletePlace.value) deleteSavedPlace(pendingDeletePlace.value.id);
+  cancelDeleteSavedPlace();
 }
 function deleteSavedPlace(id: string): void {
   savedPlaces.value = savedPlaces.value.filter(p => p.id !== id);
