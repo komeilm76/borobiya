@@ -159,6 +159,17 @@ export default defineConfig(async ({ command, mode, isPreview }) => {
       host: "0.0.0.0",
       allowedHosts: ["localhost", "127.0.0.1", ".e2b.app"]
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (id.includes("node_modules/vuetify")) return "vuetify";
+            if (id.includes("node_modules/vue") || id.includes("node_modules/pinia") || id.includes("node_modules/vue-router")) return "vue-vendor";
+            if (id.includes("node_modules/socket.io-client") || id.includes("node_modules/engine.io-client")) return "socket-io";
+          }
+        }
+      }
+    },
     test: {
       environment: "node",
       include: ["src/**/*.test.ts"]

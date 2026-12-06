@@ -776,7 +776,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useMediaQuery } from "@vueuse/core";
 import { useRoute } from "vue-router";
 import { useMotion } from "@/composables/useMotion";
@@ -806,8 +806,8 @@ import {
 } from "@/admin/sos-alerts";
 import MapCanvas from "@/components/map/MapCanvas.vue";
 import { MAP_POINT_META } from "@/components/map/map-point";
-import MissionLivePanel from "@/components/mission/MissionLivePanel.vue";
-import MissionTimelinePanel from "@/components/mission/MissionTimelinePanel.vue";
+const MissionLivePanel = defineAsyncComponent(() => import("@/components/mission/MissionLivePanel.vue"));
+const MissionTimelinePanel = defineAsyncComponent(() => import("@/components/mission/MissionTimelinePanel.vue"));
 import { statusLabel } from "@/mission/timeline-presentation";
 import { DEFAULT_DARK_MAP_STYLE, DEFAULT_MAP_STYLE } from "@/components/map/map-canvas-options";
 import { needsOverlayRestore } from "@/map/overlay-restore";
@@ -821,7 +821,7 @@ import { pinia } from "@/stores";
 import { useAdminSosStore } from "@/stores/admin-sos";
 import { useAuthStore } from "@/stores/auth";
 import { useThemeStore } from "@/stores/theme";
-import AdminUserProfileDialog from "./AdminUserProfileDialog.vue";
+const AdminUserProfileDialog = defineAsyncComponent(() => import("./AdminUserProfileDialog.vue"));
 import { dispatchDraggedHeight, dispatchSheetBounds, dispatchSheetShouldExpand, ignoreDispatchHandleClick } from "@/admin/dispatch-sheet-gesture";
 import { dispatchMapPanelState } from "@/admin/dispatch-map-panel-state";
 import { mobileDispatchStepTarget, nextHiddenResponderFocusId } from "@/admin/dispatch-mobile-focus";
