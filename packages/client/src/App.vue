@@ -17,7 +17,7 @@
         <NetworkStatusIcon />
         <v-menu v-if="auth.isAuthenticated && auth.user?.role === 'user' && !auth.mustCompleteSecurityQuestions" location="bottom end">
           <template #activator="{ props: inboxProps }">
-            <v-btn v-bind="inboxProps" class="top-nav__bell-btn" icon variant="text" aria-label="پیشنهادهای مأموریت" @click="proposalInbox.refresh()">
+            <v-btn v-bind="inboxProps" class="top-nav__bell-btn" icon variant="text" style="border-radius: 14px !important" aria-label="پیشنهادهای مأموریت" @click="proposalInbox.refresh()">
               <v-badge :content="proposalInbox.total" :model-value="!proposalInbox.failed && proposalInbox.total > 0" color="error">
                 <v-icon icon="mdi-bell-outline" />
               </v-badge>
