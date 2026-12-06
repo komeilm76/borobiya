@@ -300,7 +300,8 @@ describe("progressive trip planning and editing", () => {
   });
 
   it("opens a separate vehicle chooser and applies a draft only after explicit confirmation", () => {
-    expect(sheet).toContain('aria-controls="map-point-transport-choices-sheet"');
+    expect(sheet).not.toContain('aria-controls="map-point-transport-choices-sheet"'); // Chooser replaces this view; its target is not mounted here.
+    expect(sheet).toContain('وسیلهٔ حرکت؛ انتخاب وسیلهٔ دیگر؛ وسیلهٔ فعلی: ${modeLabel}');
     expect(sheet).toContain("@click=\"emit('choose-transport')\"");
     expect(sheet).not.toContain('modeOpen');
     expect(sheet).not.toContain('api.changeProfile('); // No inline picker/recalculation.

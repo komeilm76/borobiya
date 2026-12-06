@@ -1109,3 +1109,67 @@ for (const width of [1280, 390]) {
     await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1); expect(errors).toEqual([]);
   });
 }
+
+for (const width of [1280, 390]) {
+  test(`trip foreground suspension releases only navigation consent and needs explicit restart at width ${width}`, async ({ page }) => {
+    test.setTimeout(120_000); await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: "reduce" });
+    await page.clock.install(); await installGpsFixture(page); await interceptServices(page);
+    const origins: { lat: number; lon: number }[] = [], leases: boolean[] = [], errors: string[] = [];
+    const otherWrites: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("request", request => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() !== "POST") return;
+      if (path.endsWith("/route")) origins.push(request.postDataJSON().from);
+      else if (path.endsWith("/_user/location/trip")) leases.push(request.postDataJSON().active);
+      else if (path.startsWith("/api/_user/")) otherWrites.push(path);
+    });
+    await page.goto("/_user/map_v2"); await page.locator("#v2-confirm-point").click();
+    await page.getByRole("button", { name: "جست‌وجوی مکان یا آدرس" }).click();
+    await page.getByRole("textbox", { name: "نام مکان یا خیابان" }).fill("پارک");
+    await page.getByRole("button", { name: /پارک نمونه/ }).click();
+    await page.getByRole("button", { name: "سفر", exact: true }).click();
+    await expect.poll(() => origins.length).toBeGreaterThan(0);
+    await page.getByRole("button", { name: "شروع و انتظار برای GPS", exact: true }).click();
+    await sendGpsFix(page, { ...origins.at(-1)!, accuracy: 10 });
+    const guidance = page.getByRole("region", { name: "راهبری سفر", exact: true });
+    await expect(guidance.locator(".v2-trip-metrics strong").first()).not.toHaveText("—");
+    await expect.poll(() => leases).toEqual([true]);
+    let starts = await page.evaluate(() => window.__mapV2Gps.starts());
+    for (const event of ["visibilitychange", "pagehide"]) {
+      await page.evaluate(event => {
+        if (event === "visibilitychange") {
+          Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+          document.dispatchEvent(new Event(event));
+        } else window.dispatchEvent(new Event(event));
+      }, event);
+      await expect(guidance).toHaveCount(0);
+      await expect.poll(() => leases.at(-1)).toBe(false);
+      expect(await page.evaluate(() => window.__mapV2Gps.watches())).toBe(0);
+      await expect(page.locator('.v2-map-marker[data-kind="own"]')).toHaveCount(0);
+      await expect(page.locator('.v2-map-marker[data-kind="destination"]')).toHaveCount(1);
+      await expect(page.getByText("۲ کیلومتر", { exact: true })).toBeVisible();
+      await expect(page.getByText(/راهبری و نمایش موقعیت در پس‌زمینه متوقف شد/)).toBeVisible();
+      const stoppedLeases = [...leases];
+      await page.evaluate(() => {
+        Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+        document.dispatchEvent(new Event("visibilitychange")); window.dispatchEvent(new Event("pageshow"));
+      });
+      await sendGpsFix(page, { ...origins.at(-1)!, accuracy: 10 });
+      await expect(guidance).toHaveCount(0); expect(leases).toEqual(stoppedLeases);
+      expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts);
+      await expectAccessible(page, "foreground-suspended trip plan");
+      await page.getByRole("button", { name: "شروع و انتظار برای GPS", exact: true }).click();
+      await expect(guidance).toBeVisible();
+      await expect(guidance.locator(".v2-trip-metrics strong").first()).not.toHaveText("—");
+      await expect.poll(() => leases.length).toBe(stoppedLeases.length + 1); expect(leases.at(-1)).toBe(true);
+      starts = await page.evaluate(() => window.__mapV2Gps.starts());
+    }
+    expect(leases).toEqual([true, false, true, false, true]); expect(otherWrites).toEqual([]);
+    await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1); expect(errors).toEqual([]);
+    await guidance.getByRole("button", { name: "پایان سفر", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "پایان سفر", exact: true }).click();
+    await expect.poll(() => leases).toEqual([true, false, true, false, true, false]);
+  });
+}

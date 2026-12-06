@@ -17,6 +17,7 @@ import { navigationCameraOffset, navigationFollowZoom } from "@/sos/navigation-f
 import { NAVIGATION_MOTION_MS, navigationMotionEase } from "@/sos/navigation-marker-motion";
 import { createNavigationAlert } from "@/map/navigation-alert";
 import { accountSessionKey } from "@/composables/device-identity";
+import { useTripForeground } from "./use-trip-foreground";
 import { attachTripHold } from "./trip-hold";
 import { palettes } from "@/styles/tokens";
 import { useSavedPlaces } from "./use-saved-places";
@@ -103,6 +104,17 @@ export function useTripWorkspace(options: {
   let completed = 0;
   let fitPending = false;
   let disposed = false;
+  let focusOnFix = false, foregroundVersion = 0;
+  const foregroundMessage = "راهبری و نمایش موقعیت در پس‌زمینه متوقف شد؛ برای ادامه دوباره شروع کنید.";
+  const canUseGps = useTripForeground(() => {
+    foregroundVersion++;
+    const guiding = journey.navigating.value;
+    if (!guiding && !own.active.value) return;
+    own.stop(); follow.value = false; focusOnFix = false;
+    if (guiding) journey.editNavigation();
+    own.error.value = foregroundMessage;
+    paint();
+  });
   const palette = computed(() => ({ primary: palettes[options.dark.value ? "dark" : "light"].primary, muted: palettes[options.dark.value ? "dark" : "light"].muted }));
   const style = computed(() => tripStyle(palette.value.primary, palette.value.muted));
   const geometries = computed(() => journey.routes.value.map(route => {
@@ -205,17 +217,19 @@ export function useTripWorkspace(options: {
     else error.value = "نقشه را متوقف کنید و نقطهٔ زیر پین را دوباره تأیید کنید.";
   }
   function useGpsOrigin(): void {
-    if (!workspace.canPlan.value) return;
+    if (!canUseGps() || !workspace.canPlan.value) return;
     if (!own.position.value) { locate(); error.value = "در انتظار GPS؛ پس از دریافت موقعیت دوباره تأیید کنید."; return; }
     if (journey.point.value) { journey.setManualOrigin(null); editingOrigin.value = false; }
     else { origin.value = null; step.value = "destination"; }
     error.value = null;
   }
-  let focusOnFix = false;
   function locate(): void {
+    if (!canUseGps()) return;
+    const foreground = foregroundVersion;
     follow.value = true;
     if (journey.navigating.value) journey.focus();
     if (!own.active.value) own.start();
+    if (!canUseGps() || foreground !== foregroundVersion) return;
     const fix = own.position.value;
     if (fix && !journey.navigating.value) map.value?.easeTo({ center: [fix.lon, fix.lat], zoom: 16, duration: reduced.value ? 0 : 240 });
     else focusOnFix = !journey.navigating.value;
@@ -274,13 +288,14 @@ export function useTripWorkspace(options: {
     onMove(); paint(); paintResults();
   }
   function start(): void {
-    if (workspace.missionActive.value || !workspace.canPlan.value) return;
+    if (!canUseGps() || workspace.missionActive.value || !workspace.canPlan.value) return;
+    const foreground = foregroundVersion;
     alert.arm(); follow.value = true; focusOnFix = false;
     if (!own.active.value) own.start();
-    journey.start();
+    if (canUseGps() && foreground === foregroundVersion) journey.start();
   }
   function retryGps(): void {
-    if (!disposed && journey.navigating.value && !own.active.value && sessionKey.value) own.start();
+    if (canUseGps() && !disposed && journey.navigating.value && !own.active.value && sessionKey.value) own.start();
   }
   function chooseSaved(place: SavedPlace): void {
     if (select(place)) map.value?.easeTo({ center: [place.lon, place.lat], duration: reduced.value ? 0 : 240 });
@@ -294,5 +309,5 @@ export function useTripWorkspace(options: {
     searchOpen, search, showResults, showAllResults, nearby, saved, follow, arrivalOpen, confirmCenter, select, useGpsOrigin, locate, clear, attach, paint, fit, start, chooseSaved,
     dismissArrival: () => { arrivalOpen.value = false; alert.cancelArrival(); },
     edit: () => { journey.editNavigation(); queueFit(); },
-    retryGps, resume: () => { follow.value = true; journey.focus(); } };
+    retryGps, resume: () => { if (canUseGps()) { follow.value = true; journey.focus(); } } };
 }

@@ -55,8 +55,8 @@
 
         <template v-else>
           <div class="point-route__choices" role="group" aria-label="تنظیمات سفر">
-            <button type="button" class="point-route__choice" aria-controls="map-point-transport-choices-sheet"
-              :aria-label="`انتخاب وسیلهٔ دیگر؛ وسیلهٔ فعلی: ${modeLabel}`" title="انتخاب وسیلهٔ دیگر"
+            <button type="button" class="point-route__choice"
+              :aria-label="`وسیلهٔ حرکت؛ انتخاب وسیلهٔ دیگر؛ وسیلهٔ فعلی: ${modeLabel}`" title="انتخاب وسیلهٔ دیگر"
               @click="emit('choose-transport')">
               <v-icon icon="mdi-car-multiple" aria-hidden="true" />
               <span><strong>وسیلهٔ حرکت</strong><small>وسیلهٔ فعلی: {{ modeLabel }}</small></span>
