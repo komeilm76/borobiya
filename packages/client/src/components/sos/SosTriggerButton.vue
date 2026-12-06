@@ -31,7 +31,7 @@ defineEmits<{
   height: 48px;
   padding: 0;
   border: 2px solid var(--bb-rescue-sosFabEdge);
-  border-radius: 50%;
+  border-radius: var(--bb-map-action-radius, var(--bb-radius-control, 14px));
   background: var(--bb-rescue-sosFabFill);
   color: var(--bb-rescue-sosFabInk);
   cursor: pointer;
