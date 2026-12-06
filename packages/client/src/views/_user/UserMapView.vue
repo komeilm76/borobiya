@@ -761,26 +761,6 @@ function backToOriginStep(): void {
 function chooseSavedPlace(sp: { id: string; label: string; lat: number; lon: number }): void {
   userControlledCamera.value = true;
   map.value?.flyTo({ center: [sp.lon, sp.lat], zoom: Math.max(map.value.getZoom(), 15), duration: 450 });
-  if (tripStep.value === "origin") {
-    pendingTripOrigin.value = { lat: sp.lat, lon: sp.lon };
-    tripStep.value = "destination";
-    originPickerOpen.value = false;
-    tripPickerOpen.value = true;
-    tripCenterPreview.value = tripPickMode.value === "center" ? centerPinPoint(map.value) : null;
-  } else {
-    userControlledCamera.value = true;
-    removeSelectedCompanion();
-    routeChoicesOpen.value = false;
-    closeNearbyResults();
-    placeSearch.deselect();
-    journey.select({ lat: sp.lat, lon: sp.lon });
-    if (pendingTripOrigin.value && journey.point.value) {
-      journey.setManualOrigin(pendingTripOrigin.value);
-      pendingTripOrigin.value = null;
-    }
-    tripStep.value = "origin";
-    tripPickerOpen.value = false;
-  }
 }
 const pendingTripOrigin = ref<PickedMapPoint | null>(null);
 function chooseOrigin(point: PickedMapPoint): void {
