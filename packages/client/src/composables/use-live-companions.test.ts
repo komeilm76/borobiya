@@ -901,3 +901,99 @@ describe("useLiveCompanions", () => {
     expect(harness.closeCalls()).toBe(1);
   });
 });
+
+function timedGrant(id: string, milliseconds: number | null, userId = ALICE): LocationSharesResponse["sharedWithMe"][number] {
+  return { id, ownerId: userId, targetUserId: ME, mode: milliseconds === null ? "permanent" : "timed",
+    expiresAt: milliseconds === null ? null : new Date(Date.now() + milliseconds).toISOString(), isRevoked: false,
+    priorityDeviceId: null, note: null, createdAt: new Date(Date.now()).toISOString(),
+    owner: { ...SHARE_OWNER, id: userId } };
+}
+function mountTimed(rows: LocationSharesResponse["sharedWithMe"]) {
+  const socket = fakeSocket(), scope = effectScope(), token = ref<string | null>("fixture");
+  const read = vi.fn(async (_token: string, _signal?: AbortSignal) => ({ sharedWithMe: rows }));
+  const api = scope.run(() => useLiveCompanions({ accessToken: token, ownUserId: ref(ME), readShares: read,
+    openSocket: () => ({ socket, close: vi.fn(), connect: vi.fn(), updateToken: vi.fn() }) as unknown as RealtimeClient }))!;
+  return { api, scope, socket, read, token };
+}
+describe("known incoming grant expiry", () => {
+  it("withdraws exactly at expiry while connected even if grant verification fails", async () => {
+    const s = mountTimed([timedGrant("timed", 2400)]);
+    try {
+      await settle(); s.read.mockRejectedValue(new Error("offline")); s.socket.dispatch("connect"); await settle();
+      expect(s.api.readFailed.value).toBe(true); expect(s.api.connected.value).toBe(true);
+      const reads = s.read.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(2399); expect(s.api.peers.value).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1); expect(s.api.peers.value).toEqual([]);
+      expect(s.api.registry.value).toEqual({}); expect(s.api.overlay.value.features).toEqual([]);
+      expect(s.api.shareCount.value).toBe(0); expect(s.read).toHaveBeenCalledTimes(reads);
+    } finally { s.scope.stop(); }
+  });
+  it("expires duplicate backing grants individually without regressing the retained live fix", async () => {
+    const s = mountTimed([timedGrant("early", 1000), timedGrant("later", 3000)]);
+    try {
+      await settle(); s.socket.dispatch("location:peer-update", { userId: ALICE, lat: 36.9, lon: 50.2, timestamp: Date.now() });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(s.api.shareCount.value).toBe(1); expect(s.api.registry.value[ALICE]?.shareIds).toEqual(["later"]);
+      expect(s.api.peers.value[0]).toMatchObject({ position: [50.2, 36.9], stale: false });
+      s.socket.dispatch("location:share-ended", { shareId: "early", userId: ALICE, reason: "expired" });
+      expect(s.api.shareCount.value).toBe(1);
+      await vi.advanceTimersByTimeAsync(2000); expect(s.api.peers.value).toEqual([]); expect(s.api.shareCount.value).toBe(0);
+    } finally { s.scope.stop(); }
+  });
+  it("cannot resurrect an expired grant from a held response but admits a genuinely extended grant", async () => {
+    const row = timedGrant("timed", 1000), s = mountTimed([row]);
+    let resolve!: (value: { sharedWithMe: typeof row[] }) => void;
+    try {
+      await settle(); s.read.mockImplementationOnce(() => new Promise(done => { resolve = done; }));
+      let completed = false;
+      const pending = s.api.refresh().then(() => { completed = true; });
+      await vi.advanceTimersByTimeAsync(1000); expect(s.api.peers.value).toEqual([]);
+      expect(completed).toBe(false); expect(s.api.shareCount.value).toBe(0);
+      expect(s.read.mock.lastCall?.[1]?.aborted).toBe(false);
+      resolve({ sharedWithMe: [row] }); await pending; expect(s.api.peers.value).toEqual([]);
+      s.read.mockResolvedValue({ sharedWithMe: [timedGrant("timed", 2000)] });
+      s.socket.dispatch("disconnect"); s.socket.dispatch("connect"); await settle();
+      expect(s.api.peers.value).toHaveLength(1); expect(s.api.shareCount.value).toBe(1);
+      await vi.advanceTimersByTimeAsync(2000); expect(s.api.peers.value).toEqual([]);
+    } finally { s.scope.stop(); }
+  });
+  it("does not restore a revoked permanent grant while reconciling another peer's expiry", async () => {
+    const s = mountTimed([timedGrant("permanent", null), timedGrant("timed", 1000, BOB)]);
+    try {
+      await settle(); s.socket.dispatch("location:share-ended", { shareId: "permanent", userId: ALICE, reason: "revoked" });
+      expect(s.api.registry.value[ALICE]).toBeUndefined(); expect(s.api.shareCount.value).toBe(1);
+      await vi.advanceTimersByTimeAsync(1000); expect(s.api.registry.value).toEqual({}); expect(s.api.shareCount.value).toBe(0);
+    } finally { s.scope.stop(); }
+  });
+  it("rejects an expired peer update even before a delayed expiry timer has run", async () => {
+    const s = mountTimed([timedGrant("timed", 1000)]);
+    try {
+      await settle(); vi.setSystemTime(Date.now() + 2000);
+      s.socket.dispatch("location:peer-update", { userId: ALICE, lat: 36, lon: 51, timestamp: Date.now() });
+      expect(s.api.registry.value).toEqual({}); expect(s.api.shareCount.value).toBe(0);
+      await settle(); expect(s.api.peers.value).toEqual([]); // The triggered re-read still contains the old expired row.
+    } finally { s.scope.stop(); }
+  });
+  it("replaces an old expiry timer after a verified extension and caps very long waits", async () => {
+    const s = mountTimed([timedGrant("timed", 1000)]);
+    try {
+      await settle();
+      s.read.mockResolvedValue({ sharedWithMe: [timedGrant("timed", 4000)] }); await s.api.refresh();
+      await vi.advanceTimersByTimeAsync(1000); expect(s.api.shareCount.value).toBe(1);
+      await vi.advanceTimersByTimeAsync(3000); expect(s.api.shareCount.value).toBe(0);
+      s.read.mockResolvedValue({ sharedWithMe: [timedGrant("timed", 3_000_000_000)] }); await s.api.refresh();
+      const reads = s.read.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(s.api.shareCount.value).toBe(1); expect(s.read).toHaveBeenCalledTimes(reads);
+      expect(vi.getTimerCount()).toBe(2); // No overflowing timeout / immediate loop for a long-lived grant.
+    } finally { s.scope.stop(); }
+  });
+  it("rejects expired/revoked rows on admission and cancels expiry work at logout/disposal", async () => {
+    const s = mountTimed([timedGrant("expired", 0), { ...timedGrant("revoked", null), isRevoked: true }, timedGrant("active", 5000, BOB)]);
+    await settle(); expect(s.api.shareCount.value).toBe(1); expect(Object.keys(s.api.registry.value)).toEqual([BOB]);
+    expect(vi.getTimerCount()).toBe(2); // One age/verification interval and one earliest-expiry timer.
+    s.token.value = null; expect(s.api.registry.value).toEqual({}); expect(vi.getTimerCount()).toBe(1);
+    s.scope.stop(); expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(10_000); expect(s.api.peers.value).toEqual([]);
+  });
+});

@@ -45,4 +45,33 @@ describe("V2 companion selection authorization", () => {
     });
   }
 
+  for (const pending of [false, true]) it(`clears private refs and rejects retained retry callbacks after disposal (pending=${pending})`, async () => {
+    let resolveProfile!: (value: unknown) => void, resolvePlace!: (value: unknown) => void;
+    if (pending) {
+      reads.profile.mockImplementation(() => new Promise(resolve => { resolveProfile = resolve; }));
+      reads.place.mockImplementation(() => new Promise(resolve => { resolvePlace = resolve; }));
+    } else {
+      reads.profile.mockResolvedValue({ items: [{ id: "peer", username: "Private profile" }] });
+      reads.place.mockResolvedValue({ city: "Private address" });
+    }
+    const live = { registry: ref({ peer: { fix: { observedAtMs: 123 } } }),
+      peers: ref([{ userId: "peer", name: "Companion", position: [51, 35], stale: false }]) } as unknown as ReturnType<typeof useLiveCompanions>;
+    const scope = effectScope(), detail = scope.run(() => useCompanionDetail(live, ref("fixture"), ref(true)))!;
+    detail.id.value = "peer"; await Promise.resolve(); await Promise.resolve();
+    if (!pending) { expect(detail.profile.value).not.toBeNull(); expect(detail.place.value).not.toBeNull(); }
+    const profileSignal = reads.profile.mock.calls[0]![2] as AbortSignal;
+    const placeSignal = reads.place.mock.calls[0]![1] as AbortSignal;
+    scope.stop(); expect(detail.peer.value).toBeNull(); expect(detail.observedAt.value).toBeNull();
+    expect(detail.profile.value).toBeNull(); expect(detail.place.value).toBeNull();
+    if (pending) {
+      expect(profileSignal.aborted).toBe(true); expect(placeSignal.aborted).toBe(true);
+      resolveProfile({ items: [{ id: "peer" }] }); resolvePlace({ city: "Late private address" });
+    }
+    detail.id.value = "peer"; await detail.loadProfile(); await detail.loadPlace();
+    expect(reads.profile).toHaveBeenCalledOnce(); expect(reads.place).toHaveBeenCalledOnce();
+    expect(detail.peer.value).toBeNull(); expect(detail.observedAt.value).toBeNull();
+    expect(detail.profile.value).toBeNull(); expect(detail.place.value).toBeNull();
+    expect(detail.profileLoading.value).toBe(false); expect(detail.placeLoading.value).toBe(false);
+  });
+
 });

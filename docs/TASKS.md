@@ -9,7 +9,7 @@ Legend: `→` dependency, `AI` ideal for AI agent, `H` human-preferred.
 The opt-in `/_user/map_v2` implementation, capability audit and local tests are recorded in
 [MAP_V2_SPECIFICATION.md](MAP_V2_SPECIFICATION.md) and [MAP_V2_VERIFICATION.md](MAP_V2_VERIFICATION.md).
 Sharing companion controls plus V2-owned mission/search/offer/trip/app-menu/SOS Back now have local
-executable/browser coverage (63 intercepted-service scenarios, not live acceptance). The independent
+executable/browser coverage (67 intercepted-service scenarios, not live acceptance). The independent
 V2 mission-shell composition is implemented and locally verified. Requester SOS cancellation,
 priority-device sharing retries, held history grants and nested history calendar/clock Back now have
 local coverage. The SOS incident menu now has managed Back/Escape and retained-draft/focus checks;
@@ -20,7 +20,10 @@ recovery in Trips/Missions; mission guidance requires observation accuracy/time 
 fixes from delivery time. Trip retry preserves its journey and keyboard focus. Real GPS/permission and
 operating-system behavior are still unverified. V2 trip guidance now suspends private GPS/navigation
 consent on simulated visibility loss/pagehide, retains safe planning state and requires explicit restart;
-independent sharing/mission ownership remains unchanged. Exhaustive mission/visual parity, unowned popover/native/cross-document Back and
+independent sharing/mission ownership remains unchanged. Incoming companions now withdraw on known grant
+expiry even during failed/held verification; duplicate-grant/live-fix preservation and disposed private-detail
+retry/late-result cleanup have executable coverage plus desktop/phone marker/detail/chooser focus checks.
+Exhaustive mission/visual parity, unowned popover/native/cross-document Back and
 real-backend/device acceptance remain open. V1 code and tests must remain until those gates pass. This does not close the existing
 responsive, accessibility, performance or full real-backend E2E acceptance tasks below.
 

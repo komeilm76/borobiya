@@ -1173,3 +1173,46 @@ for (const width of [1280, 390]) {
     await expect.poll(() => leases).toEqual([true, false, true, false, true, false]);
   });
 }
+
+for (const width of [1280, 390]) for (const kind of ["single", "group"] as const) {
+  test(`known grant expiry withdraws ${kind} during ${kind === "single" ? "failed" : "held"} verification at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: width === 390 ? "reduce" : "no-preference" });
+    await page.clock.install(); await interceptServices(page, true, { companions: kind });
+    const shares = companionShares(kind), writes: string[] = [];
+    page.on("request", request => { if (request.url().includes("/api/_user/") && request.method() !== "GET") writes.push(request.url()); });
+    let expiresAt = 0;
+    await page.route("**/api/_user/location/shares", async route => {
+      expiresAt = await page.evaluate(() => Date.now()) + 70_000;
+      await route.fulfill({ json: { ...shares, sharedWithMe: shares.sharedWithMe.map(row => ({ ...row, mode: "timed", expiresAt: new Date(expiresAt).toISOString() })) } });
+    });
+    await page.goto("/_user/map_v2?tab=sharing");
+    await page.getByRole("dialog", { name: "همراهان", exact: true }).getByRole("button", { name: "بازگشت به نقشه" }).click();
+    if (kind === "single") {
+      await page.getByRole("button", { name: "اطلاعات همراه همراه اول؛ موقعیت قدیمی یا بدون زمان", exact: true }).click();
+      await expect(page.locator("#companion-detail-sheet")).toBeVisible();
+    } else {
+      await page.getByRole("button", { name: "انتخاب از ۲ همراه نزدیک هم", exact: true }).click();
+      await expect(page.getByRole("dialog", { name: "انتخاب همراهان نزدیک هم" })).toBeVisible();
+    }
+    let reads = 0, release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/api/_user/location/shares", async route => {
+      reads++;
+      if (kind === "group") await held;
+      await route.fulfill({ status: 503, json: { error: true, code: "UNAVAILABLE", message: "offline" } });
+    });
+    try {
+      await page.clock.fastForward(65_000); await expect.poll(() => reads).toBeGreaterThan(0);
+      // The detail card and its Vuetify overlay both expose dialog semantics.
+      await expect(kind === "single" ? page.locator("#companion-detail-sheet") : page.getByRole("dialog", { name: "انتخاب همراهان نزدیک هم" })).toBeVisible();
+      const remaining = expiresAt - await page.evaluate(() => Date.now());
+      await page.clock.fastForward(Math.max(1, remaining + 1));
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.locator(".v2-companions__control")).toHaveCount(0);
+      await expect(page.locator("#v2-section-sharing")).toBeFocused();
+      await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1);
+      expect(writes).toEqual([]);
+    } finally { release(); }
+  });
+}

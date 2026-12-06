@@ -3,6 +3,7 @@ import type { LocationSharesResponse } from "@shared/index";
 import type { OverlayCollection } from "@/map/overlay-sync";
 import { PEER_UPDATE_EVENT, SHARE_ENDED_EVENT } from "@/services/socket-events";
 import type { RealtimeClient } from "@/services/socket";
+import { incomingGrantActive, nextIncomingExpiry } from "@/live/incoming-grants";
 import { listLocationShares } from "@/api/location";
 import { decodeAccessTokenClaims } from "@/composables/device-identity";
 import {
@@ -147,6 +148,33 @@ export function useLiveCompanions(options: UseLiveCompanionsOptions) {
   let authGeneration = 0;
   let timer: ReturnType<typeof setInterval> | null = null;
   let openShareIds = new Set<string>();
+  let knownShares: LocationSharesResponse["sharedWithMe"] = [];
+  let expiryTimer: ReturnType<typeof setTimeout> | null = null;
+  function clearExpiryTimer(): void {
+    if (expiryTimer !== null) clearTimeout(expiryTimer);
+    expiryTimer = null;
+  }
+  function scheduleExpiry(): void {
+    clearExpiryTimer();
+    if (disposed) return;
+    const deadline = nextIncomingExpiry(knownShares);
+    if (deadline === null) return;
+    expiryTimer = setTimeout(() => {
+      expiryTimer = null;
+      expireKnownGrants(); scheduleExpiry();
+    }, Math.min(2_147_483_647, Math.max(0, deadline - clock())));
+  }
+  function reconcileKnownGrants(): void {
+    openShareIds = new Set(knownShares.map(row => row.id).filter(id => typeof id === "string" && id.length > 0));
+    shareCount.value = knownShares.length;
+    registry.value = applyShareList(registry.value, knownShares);
+  }
+  function expireKnownGrants(): void {
+    const active = knownShares.filter(row => incomingGrantActive(row, clock()));
+    if (active.length === knownShares.length) return;
+    knownShares = active;
+    reconcileKnownGrants();
+  }
   let restartQueued = false;
   let disposed = false;
 
@@ -185,13 +213,8 @@ export function useLiveCompanions(options: UseLiveCompanionsOptions) {
   function applyShares(shares: Awaited<ReturnType<typeof readShares>>): void {
     // Only `sharedWithMe` is a source of markers: `owned` rows are about who follows *me*, and drawing
     // my own followers' targets would put a dot on the map for somebody who never shared anything.
-    openShareIds = new Set(
-      shares.sharedWithMe
-        .map((row) => row.id)
-        .filter((id): id is string => typeof id === "string" && id.length > 0)
-    );
-    shareCount.value = shares.sharedWithMe.length;
-    registry.value = applyShareList(registry.value, shares.sharedWithMe);
+    knownShares = shares.sharedWithMe.filter(row => incomingGrantActive(row, clock()));
+    reconcileKnownGrants(); scheduleExpiry();
     sharesVerified.value = true;
     readFailed.value = false;
   }
@@ -215,6 +238,7 @@ export function useLiveCompanions(options: UseLiveCompanionsOptions) {
     }
     if (request !== requestId || options.ownUserId.value !== owner || disposed) return;
     if (!token || !owner || !bearerBelongsToOwner(token, owner)) {
+      clearExpiryTimer(); knownShares = [];
       registry.value = emptyRegistry;
       openShareIds = new Set();
       shareCount.value = 0;
@@ -274,6 +298,7 @@ export function useLiveCompanions(options: UseLiveCompanionsOptions) {
   }
 
   function onPeerUpdate(payload: unknown): void {
+    expireKnownGrants();
     const result = applyPeerUpdate(
       registry.value,
       payload as { userId?: unknown; lat?: unknown; lon?: unknown; accuracy?: unknown; timestamp?: unknown },
@@ -292,10 +317,15 @@ export function useLiveCompanions(options: UseLiveCompanionsOptions) {
   }
 
   function onShareEnded(payload: unknown): void {
+    expireKnownGrants();
     const candidate = payload as { shareId?: unknown; userId?: unknown; reason?: unknown } | null | undefined;
     const result = applyShareEnded(registry.value, candidate, openShareIds);
     if (result.shareEnded) {
-      if (typeof candidate?.shareId === "string") openShareIds.delete(candidate.shareId);
+      if (typeof candidate?.shareId === "string") {
+        openShareIds.delete(candidate.shareId);
+        knownShares = knownShares.filter(row => row.id !== candidate.shareId);
+        scheduleExpiry();
+      }
       shareCount.value = Math.max(0, shareCount.value - 1);
     }
     if (result.registry !== registry.value) {
@@ -372,6 +402,7 @@ export function useLiveCompanions(options: UseLiveCompanionsOptions) {
     refreshingAuth = false;
     inRefreshRetry = false;
     teardownClient();
+    clearExpiryTimer(); knownShares = [];
     registry.value = emptyRegistry;
     openShareIds = new Set();
     shareCount.value = 0;
@@ -409,6 +440,7 @@ export function useLiveCompanions(options: UseLiveCompanionsOptions) {
 
   timer = setInterval(() => {
     nowMs.value = clock();
+    expireKnownGrants();
     const pruned = pruneRegistry(registry.value, nowMs.value, DISCARD_AFTER_MS);
     if (pruned.changed) registry.value = pruned.registry;
     // A room emit may fail after the expiry/revocation committed. An uninterrupted

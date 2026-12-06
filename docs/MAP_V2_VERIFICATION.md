@@ -17,9 +17,10 @@ The audit, implementation brief, capability inventory, deletion report, two revi
 | Shared/server/client typechecks | Passed | Includes V2 Vue components, both Playwright configurations and local browser scenarios. |
 | Shared Vitest suite | 65 passed, 11 files | Contracts; not backend deployment acceptance. |
 | Server Vitest suite | 607 passed, 60 files | Includes existing PGlite/API tests; not a live server or GPS device. |
-| Client Vitest regression | 2,028 passed, 322 files | Includes V2/motion, telemetry and navigation observation safety tests. Existing V1 tests retained; intentional shell source-contract expectations updated. |
+| Client Vitest regression | 2,041 passed, 323 files | Includes V2/motion, telemetry and navigation observation safety tests. Existing V1 tests retained; intentional shell source-contract expectations updated. |
+| Incoming grant expiry/detail safety | 59 passed, 3 files | Pure lifetime predicates, receiving controller failure/expiry/extension/duplicate/session/timer boundaries and disposed private-detail retries. |
 | Focused V2 and motion tests | 80 passed, 18 files (within focused foreground run) | Companion geometry/frame lifecycle/visibility revocation, mission consent/revocation, offer query validation, canvas hold lifecycle, policy, storage CRUD/account isolation, loading-style/overlay restoration/removal, pending-GPS trip handoff, remote-assignment cleanup, revoked companion lookup, committed Back history/overlay ownership and deferred-query cleanup, independent mission session/route/GPS coordination, map ownership/style/hidden-section cleanup, boolean reduced-motion adaptation, modal isolation/restoration/disposal, reactive telemetry/retry consent and SFC compilation. |
-| Chromium local UI | 63 passed | Intercepted same-origin API/config/style/geocoder/router responses; actual Vue/Vuetify components and MapLibre canvas execute. |
+| Chromium local UI | 67 passed | Intercepted same-origin API/config/style/geocoder/router responses; actual Vue/Vuetify components and MapLibre canvas execute. |
 | Focused foreground/route compatibility | 94 passed, 19 files | All V2/motion plus retained trip-plan/vehicle-action source contracts. Eight new executable lifecycle/race cases. |
 | Prior focused navigation safety regression | 156 passed, 21 files | All V2/motion plus mission navigation, own-map position, trip routing and shared telemetry. Includes original behavior assertions. |
 | Prior focused V2/submission compatibility | 104 passed, 19 files | Includes requester cancellation, sharing session fence, form/picker source contracts and all V2 controllers; overlaps the full client suite. |
@@ -45,6 +46,7 @@ The local browser scenarios exercise:
 14. Offscreen cues activated by keyboard reframe the map without opening details; out-of-installed-coverage peers instead open useful coordinate details rather than attempting an impossible camera movement.
 15. Real SPA history Back dismisses the share form before its list, and a companion detail before leaving the map route. Focus returns to the initiating control; the subsequent Back can navigate normally.
 16. Periodic share-list verification with a controlled clock removes revoked markers, private details and an open all-revoked group chooser. These are HTTP-fixture revocations, not live socket acceptance.
+17. Known timed incoming grants expire locally despite failed/held HTTP verification; selected details, markers and group choosers withdraw with safe focus and one canvas on desktop/phone.
 
 ## Follow-up parity increment — 2026-12-06
 
@@ -156,3 +158,20 @@ The existing `test:e2e` command remains dedicated to its explicitly configured r
 - Only then reverse-reference V1 dependencies, publish the deletion inventory, remove obsolete V1-only code/tests and redirect old bookmarks preserving query/hash.
 
 No files have been deleted as obsolete. The user explicitly authorized committing and pushing the current verified opt-in implementation before continuing the remaining work. This checkpoint does not sign off the complete replacement or authorize V1 retirement.
+
+
+## Incoming companion grant expiry and detail disposal — 2026-12-06
+
+The shared receiving controller now treats known server grant expiry as an upper bound on local display permission, independently of socket delivery or HTTP success. Admission filters expired/revoked/malformed timed grants. A single earliest-expiry timer withdraws permission at the boundary; existing ticks and incoming events also recheck it after delayed browser timers. Permanent/minimal legacy entries retain their established behavior. Duplicate grants are reconciled individually without replacing a newer live fix. Share-ended events remove retained metadata, preventing another peer's later expiry from resurrecting the ended grant. Logout/disposal clear snapshots and the timer. A genuinely extended server grant can authorize the peer again; an expired old response cannot.
+
+V2 private companion detail disposal now aborts and invalidates profile/place requests, clears fulfilled private refs/loading/errors, and fences retained retry callbacks and selection reassignment. Observation time is available only for a currently authorized selected peer. No new publication, write, connection, GPS subscription or dependency is introduced; V1 keeps its view and also benefits from the shared receiving-side expiry boundary.
+
+**Review 1 — authorization/behavior:** traced grant admission and local withdrawal through registry, duplicate backing IDs, map controls and selected private details. Confirmed newer fix preservation, no fabricated renewal/revoke, removal of share-ended snapshot rows, and unchanged independent publishing consent. No test/resource deletion was made.
+
+**Review 2 — separate failure/lifecycle pass:** reviewed blocked/failed reads, stale completion, genuine extensions before/after expiry, reconnect, delayed timers/events, timeout overflow and session/disposal cleanup. Added 13 tests: four pure lifetime cases, seven receiving-controller cases and two detail-disposal cases. The focused receiving/detail run passes **59/3**, including all retained cases. An additional test assertion initially confused the existing initial-verification `readPending` flag with any active refresh. It now checks the actual unresolved promise and non-aborted request, proving expiry occurs before the held read finishes without changing controller semantics.
+
+Four new mounted cases cover selected private details and group choosers on light desktop and dark reduced-motion phone, with failed or held HTTP verification. The held grant expires before the existing 12-second read deadline. Assertions require pre-expiry retention, post-expiry marker/detail/chooser removal, safe Sharing focus, no authenticated write and exactly one canvas. The first run found a test-only global-dialog-count assumption: Vuetify's overlay and the detail card both have dialog roles. The pre-expiry check now targets the actual selected surface; all withdrawal/focus/no-write checks remain.
+
+These are local clock/HTTP/socket-fixture checks, not authenticated live Socket.IO/server expiry/reconnect, physical-device/OS, screen-reader, full visual parity or performance acceptance. V1 and every active resource/test remain; complete replacement and retirement are not signed off.
+
+Final expiry verification: **67/67 Chromium** (6.8 minutes, no retries/skips), **59/3 focused receiving/detail safety**, **2,041/323 client**, **65/11 shared**, **607/60 server**. Repository types/lint, production build and patch whitespace pass. Existing upstream annotation/MapLibre chunk-size warnings remain. No resources/tests were deleted or skipped; live backend/device/full-conformance and retirement gates remain open.
