@@ -44,7 +44,7 @@ describe("Always-accessible SOS trigger and bottom-sheet UI (T3.2.4)", () => {
     expect(triggerSource).toContain('icon="mdi-alarm-light" size="24"');
     expect(triggerSource).toContain('aria-hidden="true"');
     expect(triggerSource).not.toContain("sos-fab__label");
-    expect(triggerSource).toMatch(/\.sos-fab\s*\{[^}]*width: 48px;[^}]*height: 48px;[^}]*padding: 0;[^}]*border-radius: 50%;/s);
+    expect(triggerSource).toMatch(/\.sos-fab\s*\{[^}]*width: 48px;[^}]*height: 48px;[^}]*padding: 0;[^}]*border-radius: var\(--bb-map-action-radius, var\(--bb-radius-control, 14px\)\);/s);
     expect(triggerSource).toContain(".sos-fab:focus-visible");
     expect(triggerSource).toContain('@click="$emit(\'trigger\')"');
   });

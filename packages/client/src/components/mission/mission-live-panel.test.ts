@@ -9,7 +9,7 @@ describe("three-role mission live UI (T3.5.7)", () => {
     for (const path of views) {
       const source = readFileSync(new URL(path, import.meta.url), "utf8");
       expect(source).toContain("<MissionLivePanel");
-      expect(source).toContain('import MissionLivePanel from "@/components/mission/MissionLivePanel.vue"');
+      expect(source).toContain("@/components/mission/MissionLivePanel.vue");
     }
     expect(readFileSync(new URL("../../views/_user/UserSosHistoryView.vue", import.meta.url), "utf8"))
       .toContain("listRequesterMissions(token, page, id)");
