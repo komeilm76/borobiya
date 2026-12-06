@@ -909,7 +909,6 @@ watch(mode, (next) => {
   else closeTool(false);
   paintPlayback(); paintLive(); syncPeerAvatars();
   syncOwnMarker(); syncDestinationMarker(); syncRouteOriginMarker(); syncSelectedPlaceMarker(); syncSavedPlacesMarkers(); paintPointRoute();
-  watch([savedPlaces, mode, missionActive], () => syncSavedPlacesMarkers(), { deep: true });
 }, { flush: "post" });
 const mapStyleUrl = computed(() => mapStyleForTheme(theme.isDark));
 const mapPlaybackSession = computed(() => shareSessionKey(auth.user?.id ?? null, auth.accessToken));
@@ -2682,6 +2681,7 @@ function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
   lastPlaybackPaint = null;
   if (originPickMode.value === "center") originCenterPreview.value = centerPinPoint(instance);
   if (tripPickMode.value === "center") tripCenterPreview.value = centerPinPoint(instance);
+  syncSavedPlacesMarkers();
   if (map.value !== instance) {
     fittedFor = null; // The new MapLibre instance has not received this track's camera fit.
     userControlledCamera.value = false; // A gesture on the old instance cannot control the new one.
