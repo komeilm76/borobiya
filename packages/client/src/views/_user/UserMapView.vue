@@ -557,7 +557,7 @@ watch([tripPickerEl, () => map.value], ([el]) => {
     tripPickerObserver = new ResizeObserver(update);
     tripPickerObserver.observe(el);
   }
-}, { immediate: true });
+});
 onBeforeUnmount(() => {
   tripPickerObserver?.disconnect();
   document.documentElement.style.removeProperty("--bb-map-trip-picker-height");
