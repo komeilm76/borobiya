@@ -908,7 +908,8 @@ watch(mode, (next) => {
   else if (next === "history") { void selectTool("history"); frameCamera(); }
   else closeTool(false);
   paintPlayback(); paintLive(); syncPeerAvatars();
-  syncOwnMarker(); syncDestinationMarker(); syncRouteOriginMarker(); syncSelectedPlaceMarker(); paintPointRoute();
+  syncOwnMarker(); syncDestinationMarker(); syncRouteOriginMarker(); syncSelectedPlaceMarker(); syncSavedPlacesMarkers(); paintPointRoute();
+  watch([savedPlaces, mode, missionActive], () => syncSavedPlacesMarkers(), { deep: true });
 }, { flush: "post" });
 const mapStyleUrl = computed(() => mapStyleForTheme(theme.isDark));
 const mapPlaybackSession = computed(() => shareSessionKey(auth.user?.id ?? null, auth.accessToken));
