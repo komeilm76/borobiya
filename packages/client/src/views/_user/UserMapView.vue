@@ -645,7 +645,7 @@ function syncSavedPlacesMarkers(): void {
   if (!instance || !markerConstructor || mode.value !== "trips" || missionActive.value) return;
   for (const sp of savedPlaces.value) {
     const marker = new markerConstructor({
-      element: createMapPointElement("start", sp.label),
+      element: createMapPointElement("start", sp.label, { caption: sp.label }),
       anchor: "center",
     }).setLngLat([sp.lon, sp.lat]).addTo(instance);
     savedPlaceMarkers.push(marker);
