@@ -2893,7 +2893,11 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  pointer-events: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
 }
 :global(.bb-saved-poi__pin) {
   display: grid;
