@@ -539,18 +539,26 @@ const mode = computed<MapMode>(() => {
 const originPickerOpen = ref(false);
 const tripPickerEl = ref<HTMLElement | null>(null);
 let tripPickerObserver: ResizeObserver | null = null;
+let lastMapPaddingBottom = 0;
 watch(tripPickerEl, (el) => {
   tripPickerObserver?.disconnect();
   tripPickerObserver = null;
   if (!el) {
     document.documentElement.style.removeProperty("--bb-map-trip-picker-height");
-    map.value?.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
+    if (lastMapPaddingBottom !== 0) {
+      lastMapPaddingBottom = 0;
+      map.value?.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
+    }
     return;
   }
   const update = () => {
     const h = Math.ceil(el.getBoundingClientRect().height);
     document.documentElement.style.setProperty("--bb-map-trip-picker-height", `${h}px`);
-    map.value?.setPadding({ top: 0, right: 0, bottom: window.innerWidth <= 900 ? h : 0, left: 0 });
+    const nextPadding = window.innerWidth <= 900 ? h : 0;
+    if (Math.abs(nextPadding - lastMapPaddingBottom) > 20) {
+      lastMapPaddingBottom = nextPadding;
+      map.value?.setPadding({ top: 0, right: 0, bottom: nextPadding, left: 0 });
+    }
   };
   update();
   if (typeof ResizeObserver !== "undefined") {
