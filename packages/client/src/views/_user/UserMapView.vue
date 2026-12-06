@@ -2682,7 +2682,6 @@ function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
   lastPlaybackPaint = null;
   if (originPickMode.value === "center") originCenterPreview.value = centerPinPoint(instance);
   if (tripPickMode.value === "center") tripCenterPreview.value = centerPinPoint(instance);
-  syncSavedPlacesMarkers();
   if (map.value !== instance) {
     fittedFor = null; // The new MapLibre instance has not received this track's camera fit.
     userControlledCamera.value = false; // A gesture on the old instance cannot control the new one.
@@ -2702,6 +2701,7 @@ function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
   }
   markerConstructor = MarkerClass;
   map.value = instance;
+  syncSavedPlacesMarkers();
   mapMoving.value = instance.isMoving();
   tripCenterPreview.value = (tripPickerOpen.value || (mode.value === "trips" && !journey.point.value && tripStep.value === "destination")) && tripPickMode.value === "center" ? centerPinPoint(instance) : null;
   originCenterPreview.value = (originPickerOpen.value || (mode.value === "trips" && !journey.point.value && tripStep.value === "origin")) && originPickMode.value === "center" ? centerPinPoint(instance) : null;
