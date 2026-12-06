@@ -13,7 +13,7 @@
             <p v-if="peerError" role="alert">{{ peerError }}</p>
           </template>
           <template v-else>
-            <HistoryPlaybackPanel :api="playback" expanded :show-return-to-track="!!playback.boundsForMap.value" @return-to-track="fitHistory" />
+            <HistoryPlaybackPanel ref="historyPanel" :api="playback" expanded managed-back :active="open && mode === 'history'" :show-return-to-track="!!playback.boundsForMap.value" @return-to-track="fitHistory" />
             <v-btn to="/_user/mission-history" variant="text">سوابق مأموریت‌ها</v-btn>
             <v-btn to="/_user/sos-history" variant="text">درخواست‌های امداد</v-btn>
           </template>
@@ -60,6 +60,7 @@ const live = useLiveCompanions({ accessToken: computed(() => auth.accessToken), 
 const visible = ref(true), shareOpen = ref(false), shareSuccess = ref(false);
 const companionLayer = ref<InstanceType<typeof CompanionMapLayer> | null>(null);
 const shareDialog = ref<{ dismiss: () => boolean } | null>(null);
+const historyPanel = ref<{ dismiss: () => boolean } | null>(null);
 const detail = useCompanionDetail(live, computed(() => auth.accessToken), computed(() => props.mode === "sharing" && visible.value));
 const selectedId = detail.id, peerError = ref<string | null>(null);
 const historyStyle = computed(() => historyPlaybackStyle(theme.isDark));
@@ -103,6 +104,7 @@ function dismiss(): boolean {
   const overlays = Array.from(document.querySelectorAll<HTMLElement>(".v-overlay--active"));
   const top = overlays.sort((a, b) => Number(getComputedStyle(b).zIndex) - Number(getComputedStyle(a).zIndex))[0];
   if (top && !top.hasAttribute("data-v2-secondary")) return false;
+  if (historyPanel.value?.dismiss()) return true;
   if (shareOpen.value) { shareDialog.value?.dismiss(); return true; }
   if (companionLayer.value?.dismiss()) return true;
   if (selectedId.value) { closeDetail(); return true; }

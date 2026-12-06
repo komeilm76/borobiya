@@ -1,7 +1,7 @@
 <template>
   <v-card
     class="history-playback bb-floating-card bb-motion-rise"
-    :class="{ 'history-playback--open': isOpen, 'history-playback--away': showReturnToTrack }"
+    :class="{ 'history-playback--open': isOpen, 'history-playback--away': showReturnToTrack, 'history-playback--managed': managedBack }"
     elevation="3"
     rounded="xl"
   >
@@ -100,9 +100,10 @@
           در حال خواندن اشتراک‌ها…
         </p>
         <template v-else-if="api.grants.value.length">
-          <v-select
+          <v-select ref="grantSelect" v-model:menu="menus.grantOpen.value" :menu-props="menus.grantProps.value"
             :model-value="api.grantId.value"
             :items="grantOptions"
+            :list-props="grantListProps"
             item-title="label"
             item-value="id"
             label="کدام اشتراک"
@@ -129,7 +130,7 @@
       <div v-else class="history-playback__range">
         <span class="history-playback__hint">بازهٔ مسیر</span>
         <div class="history-playback__chips" role="group" aria-label="بازه‌های آماده">
-          <v-chip
+          <v-chip tag="button" type="button"
             v-for="preset in presets"
             :key="preset.id"
             :variant="preset.days === api.presetDays.value ? 'flat' : 'outlined'"
@@ -212,10 +213,11 @@
         <span class="history-playback__clock" :aria-label="`لحظهٔ پخش‌شده: ${currentTime}`">
           {{ currentTime }}
         </span>
-        <v-select
+        <v-select ref="speedSelect" v-model:menu="menus.speedOpen.value" :menu-props="menus.speedProps.value"
           :model-value="api.speed.value"
           class="history-playback__speed"
           :items="speedOptions"
+          :list-props="speedListProps"
           item-title="label"
           item-value="value"
           density="compact"
@@ -260,6 +262,7 @@
 import { computed, nextTick, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { formatDuration } from "@/sharing/share-form";
+import { usePlaybackMenus } from "@/history/use-playback-menus";
 import { historyDraftProblem, historyPanelInitiallyOpen, playbackSpeedLabel } from "@/history/playback-panel";
 import {
   formatLocalTime,
@@ -273,12 +276,20 @@ import type { HistoryPlayback } from "@/composables/use-history-playback";
 /**
  * The transport and range controls for history playback.
  *
- * Deliberately free of logic: every number on screen comes from `useHistoryPlayback` and every click is
- * a call into it, because this repository has no component-mounting test environment and a rule buried
- * in a template could not be pinned. The one judgement here is which *copy* a state produces — and each
- * copy names what the user can do about it (whose share, which field), not just that something failed.
+ * Domain state/actions stay in `useHistoryPlayback`; only draft validation, copy and optional
+ * nested-menu presentation belong here. Local browser tests exercise the actual select menus.
+ * Each error names what the user can do about it, not just that something failed.
  */
-const props = defineProps<{ api: HistoryPlayback; showReturnToTrack: boolean; expanded?: boolean }>();
+const props = defineProps<{ api: HistoryPlayback; showReturnToTrack: boolean; expanded?: boolean; managedBack?: boolean; active?: boolean }>();
+// Stable objects preserve Vuetify props plus supported fallthrough ARIA attributes.
+const grantListProps = { class: "history-playback__grant-options", "aria-label": "اشتراک‌های تاریخچهٔ دریافتی" };
+const speedListProps = { class: "history-playback__speed-options", "aria-label": "سرعت پخش" };
+const grantSelect = ref<{ $el: HTMLElement } | null>(null), speedSelect = ref<{ $el: HTMLElement } | null>(null);
+const menus = usePlaybackMenus({ managed: computed(() => !!props.managedBack), active: computed(() => props.active !== false),
+  grantAvailable: computed(() => props.api.sourceKind.value === "grant" && props.api.grants.value.length > 0),
+  speedAvailable: computed(() => props.api.canPlay.value && !props.api.loading.value),
+  focus: menu => (menu === "grant" ? grantSelect : speedSelect).value?.$el.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true }) });
+defineExpose({ dismiss: menus.dismiss });
 const emit = defineEmits<{ "return-to-track": [] }>();
 const route = useRoute();
 
@@ -731,4 +742,7 @@ function scrub(value: number | readonly number[]): void {
   background: var(--bb-color-inset);
   border-color: var(--bb-color-outline);
 }
+/* The managed parent dialog already owns scrolling; do not nest a sticky scroller inside it. */
+.history-playback--managed { max-height: none; overflow: visible; }
+.history-playback--managed .history-playback__header { position: static; }
 </style>

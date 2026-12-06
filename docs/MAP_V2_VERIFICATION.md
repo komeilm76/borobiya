@@ -17,10 +17,11 @@ The audit, implementation brief, capability inventory, deletion report, two revi
 | Shared/server/client typechecks | Passed | Includes V2 Vue components, both Playwright configurations and local browser scenarios. |
 | Shared Vitest suite | 65 passed, 11 files | Contracts; not backend deployment acceptance. |
 | Server Vitest suite | 607 passed, 60 files | Includes existing PGlite/API tests; not a live server or GPS device. |
-| Client Vitest regression | 2,041 passed, 323 files | Includes V2/motion, telemetry and navigation observation safety tests. Existing V1 tests retained; intentional shell source-contract expectations updated. |
+| Client Vitest regression | 2,052 passed, 324 files | Includes V2/motion, telemetry and navigation observation safety tests. Existing V1 tests retained; intentional shell source-contract expectations updated. |
+| History select menu/Back compatibility | 28 passed, 4 files | Ten executable menu ownership/lifecycle cases plus retained history draft/markup and committed-history Back tests; eleven new client cases total. |
 | Incoming grant expiry/detail safety | 59 passed, 3 files | Pure lifetime predicates, receiving controller failure/expiry/extension/duplicate/session/timer boundaries and disposed private-detail retries. |
 | Focused V2 and motion tests | 80 passed, 18 files (within focused foreground run) | Companion geometry/frame lifecycle/visibility revocation, mission consent/revocation, offer query validation, canvas hold lifecycle, policy, storage CRUD/account isolation, loading-style/overlay restoration/removal, pending-GPS trip handoff, remote-assignment cleanup, revoked companion lookup, committed Back history/overlay ownership and deferred-query cleanup, independent mission session/route/GPS coordination, map ownership/style/hidden-section cleanup, boolean reduced-motion adaptation, modal isolation/restoration/disposal, reactive telemetry/retry consent and SFC compilation. |
-| Chromium local UI | 67 passed | Intercepted same-origin API/config/style/geocoder/router responses; actual Vue/Vuetify components and MapLibre canvas execute. |
+| Chromium local UI | 71 passed | Intercepted same-origin API/config/style/geocoder/router responses; actual Vue/Vuetify components and MapLibre canvas execute. |
 | Focused foreground/route compatibility | 94 passed, 19 files | All V2/motion plus retained trip-plan/vehicle-action source contracts. Eight new executable lifecycle/race cases. |
 | Prior focused navigation safety regression | 156 passed, 21 files | All V2/motion plus mission navigation, own-map position, trip routing and shared telemetry. Includes original behavior assertions. |
 | Prior focused V2/submission compatibility | 104 passed, 19 files | Includes requester cancellation, sharing session fence, form/picker source contracts and all V2 controllers; overlaps the full client suite. |
@@ -47,6 +48,7 @@ The local browser scenarios exercise:
 15. Real SPA history Back dismisses the share form before its list, and a companion detail before leaving the map route. Focus returns to the initiating control; the subsequent Back can navigate normally.
 16. Periodic share-list verification with a controlled clock removes revoked markers, private details and an open all-revoked group chooser. These are HTTP-fixture revocations, not live socket acceptance.
 17. Known timed incoming grants expire locally despite failed/held HTTP verification; selected details, markers and group choosers withdraw with safe focus and one canvas on desktop/phone.
+18. History speed/received-grant menus dismiss before their parent via Back/Escape, retaining draft/selection/cursor and read counts; reopened selection, native preset keyboard activation, named open lists and single-scroll phone layout have mounted coverage.
 
 ## Follow-up parity increment — 2026-12-06
 
@@ -175,3 +177,19 @@ Four new mounted cases cover selected private details and group choosers on ligh
 These are local clock/HTTP/socket-fixture checks, not authenticated live Socket.IO/server expiry/reconnect, physical-device/OS, screen-reader, full visual parity or performance acceptance. V1 and every active resource/test remain; complete replacement and retirement are not signed off.
 
 Final expiry verification: **67/67 Chromium** (6.8 minutes, no retries/skips), **59/3 focused receiving/detail safety**, **2,041/323 client**, **65/11 shared**, **607/60 server**. Repository types/lint, production build and patch whitespace pass. Existing upstream annotation/MapLibre chunk-size warnings remain. No resources/tests were deleted or skipped; live backend/device/full-conformance and retirement gates remain open.
+
+## History select popover Back/focus ownership — 2026-12-06
+
+The received-history-grant and playback-speed menus now opt into V2's secondary-overlay ownership, consuming Back before the History dialog and restoring the actual native combobox after leave. Escape follows the same presentation state through Vuetify. Dismissal does not change the speed, selected grant, edited range, cursor or loaded track and invokes no extra history read or authenticated write. After reopening, explicit option selection still works. A later Back closes History with dock focus; a subsequent Back can leave the route. V1 and other callers retain framework-native menu Back defaults; unknown popovers remain outside V2 ownership.
+
+A small scope-owned presentation coordinator tracks the current menu and a pending focus ticket. Parent close/mode change, missing grant controls, disabled/loading/unplayable speed controls and disposal invalidate menu/focus state. Reopened/replaced menus cannot restore the old menu's focus. It owns no timers or global listeners and calls no playback/domain API. Ten executable lifecycle/ownership cases plus one shared markup contract supplement the retained history/draft and Back guard tests.
+
+**Review 1 — ownership/behavior:** traced highest-overlay resolution through committed-history handling, nested-menu dismissal, parent dialog and route exit. Both field paths have desktop/light and phone/dark reduced-motion Back/Escape coverage. Assertions preserve selection/draft/cursor/status, exact history-read counts, no writes and one canvas; explicit reopened selection is exercised. Native preset keyboard activation must request exactly once.
+
+**Review 2 — separate lifecycle/failure pass:** inspected parent deactivation, field removal, pending loading, repeated dismiss, framework closure, superseding menu, availability recovery and callbacks after disposal. Added explicit tests for closing-field disappearance/reappearance and framework-driven close, not only direct Back calls. Retained all existing tests and source/style contracts. No confirmed-unused resource/test was identified or deleted.
+
+The initial four-case run passed the two Escape scenarios but the new Back-path axe scans exposed existing loaded-History defects: span chips carrying invalid `aria-pressed`, an unnamed speed listbox and a partly obscured phone date input caused by nested scroll/sticky headers. Corrected native button semantics, both listbox names and V2-only single-scroll ownership; the focused rerun passed **4/4** with unchanged axe tags and no exclusions. The subsequent typecheck caught Vuetify's inline excess-property typing for fallthrough ARIA attributes. Stable list-prop objects retain supported attributes without suppressions/casts or changing the rendered name. The final browser run also uses Enter/Space on presets to guard native-button behavior.
+
+This remains intercepted local browser/automated-rule evidence, not full assistive-technology, physical native/cross-document Back, real map/backend/GPS or performance acceptance. V1 retirement remains blocked.
+
+Final History-menu results: **71/71 Chromium** (7.5 minutes, no retries/skips), **28/4 focused compatibility**, **2,052/324 client**, **65/11 shared**, **607/60 server**. Repository types/lint, production build and whitespace pass. Existing upstream annotation/MapLibre chunk-size warnings remain. No active test/resource was removed; real device/backend/full-conformance/performance and V1-retirement gates stay open.

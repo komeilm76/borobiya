@@ -1216,3 +1216,63 @@ for (const width of [1280, 390]) for (const kind of ["single", "group"] as const
     } finally { release(); }
   });
 }
+
+for (const width of [1280, 390]) for (const closeWith of ["Back", "Escape"] as const) {
+  test(`History select popovers ${closeWith} preserve selection, draft and track at ${width}px`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: width === 390 ? "reduce" : "no-preference" });
+    await interceptServices(page);
+    const points = [{ lat: 35.7, lon: 51.35, timestamp: "2026-12-05T10:00:00.000Z" },
+      { lat: 35.71, lon: 51.36, timestamp: "2026-12-05T11:00:00.000Z" }];
+    const grants = companionIds.map((id, index) => ({ id, ownerId: id, targetUserId: owner, from: points[0]!.timestamp,
+      to: points[1]!.timestamp, maxPoints: null, createdAt: "2026-12-05T12:00:00.000Z",
+      owner: { id, username: index ? "همراه تاریخچه دوم" : "همراه تاریخچه اول" } }));
+    let trackReads = 0; const writes: string[] = [], errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("request", request => { if (request.url().includes("/api/_user/") && request.method() !== "GET") writes.push(request.url()); });
+    await page.route("**/api/_user/location/history/shares", route => route.fulfill({ json: { owned: [], sharedWithMe: grants } }));
+    await page.route(/\/api\/_user\/location\/history(?:\?|\/shared\/)/, route => {
+      trackReads++; return route.fulfill({ json: { points, totalPoints: 2 } });
+    });
+    await seedWorkspaceBack(page, "/_user/map_v2?tab=history");
+    const parent = page.getByRole("dialog", { name: "تاریخچهٔ مسیر", exact: true });
+    const preset = parent.getByRole("button", { name: "۱ روز", exact: true });
+    await preset.focus(); await preset.press(closeWith === "Back" ? "Enter" : "Space");
+    const speed = page.getByRole("combobox", { name: "سرعت پخش", exact: true });
+    await expect(speed).toBeEnabled(); await expect(parent.locator(".history-playback__status")).toContainText("۲ نقطه");
+    const fields = parent.locator('input[type="datetime-local"]');
+    await fields.first().fill("2026-12-04T08:00");
+    const draft = await fields.evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value));
+    const scrub = page.getByRole("slider", { name: "جابه‌جایی در مسیر", exact: true });
+    await scrub.focus(); await scrub.press("End"); const cursor = await scrub.getAttribute("aria-valuenow");
+    const dismiss = async () => { if (closeWith === "Back") await backAndSettle(page); else await page.keyboard.press("Escape"); };
+    const beforeSpeed = trackReads; expect(beforeSpeed).toBe(1); // Native preset keyboard activation requests once.
+    await speed.focus(); await speed.press("ArrowDown"); await expect(page.getByRole("listbox")).toBeVisible();
+    if (closeWith === "Back") await expectAccessible(page, "History playback speed menu");
+    await dismiss(); await expect(page.getByRole("listbox")).toHaveCount(0); await expect(speed).toBeFocused();
+    await expect(parent).toBeVisible(); await expect(speed).toHaveValue("۱۶×");
+    expect(await fields.evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value))).toEqual(draft);
+    await expect(scrub).toHaveAttribute("aria-valuenow", cursor!); expect(trackReads).toBe(beforeSpeed);
+    await speed.press("ArrowDown"); await page.getByRole("option", { name: "۴×", exact: true }).click();
+    await expect(speed).toHaveValue("۴×"); await expect(page.getByRole("listbox")).toHaveCount(0);
+    await parent.getByRole("button", { name: "مسیر همراهم", exact: true }).click();
+    const grant = page.getByRole("combobox", { name: "کدام اشتراک", exact: true });
+    await grant.focus(); await grant.press("ArrowDown"); await page.getByRole("option", { name: /همراه تاریخچه اول/ }).click();
+    await expect(parent.locator(".history-playback__status")).toContainText("اشتراک همراه تاریخچه اول");
+    await scrub.focus(); await scrub.press("End"); const sharedCursor = await scrub.getAttribute("aria-valuenow");
+    const beforeGrant = trackReads, selection = await grant.inputValue();
+    await grant.focus(); await grant.press("ArrowDown"); await expect(page.getByRole("listbox")).toBeVisible();
+    if (closeWith === "Back") await expectAccessible(page, "History received-grant menu");
+    await dismiss(); await expect(page.getByRole("listbox")).toHaveCount(0); await expect(grant).toBeFocused();
+    await expect(parent).toBeVisible(); await expect(grant).toHaveValue(selection); await expect(speed).toHaveValue("۴×");
+    await expect(scrub).toHaveAttribute("aria-valuenow", sharedCursor!); expect(trackReads).toBe(beforeGrant);
+    await expect(parent.locator(".history-playback__status")).toContainText("اشتراک همراه تاریخچه اول");
+    await grant.press("ArrowDown"); await page.getByRole("option", { name: /همراه تاریخچه دوم/ }).click();
+    await expect(parent.locator(".history-playback__status")).toContainText("اشتراک همراه تاریخچه دوم"); expect(trackReads).toBe(beforeGrant + 1);
+    await backAndSettle(page); await expect(parent).toHaveCount(0); await expect(page.locator("#v2-section-history")).toBeFocused();
+    await expect(page).toHaveURL(/map_v2\?tab=history$/); await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1);
+    expect(writes).toEqual([]); expect(errors).toEqual([]);
+    await page.goBack(); await expect(page).toHaveURL(/sos-history$/);
+  });
+}

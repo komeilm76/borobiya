@@ -101,4 +101,17 @@ describe("history panel entry state", () => {
     expect(panel).toMatch(/@media \(max-width: 1023px\)[\s\S]*?max-height: min\(56dvh, 26rem\);/);
     expect(panel).toContain(".history-playback:not(.history-playback--open) {");
   });
+  it("names both select lists and uses native preset buttons with a V2-only single-scroll owner", () => {
+    expect(panel).toContain('<v-chip tag="button" type="button"');
+    expect(panel).toContain(":aria-pressed=\"preset.days === api.presetDays.value\"");
+    expect(panel).toContain(':list-props="speedListProps"');
+    expect(panel).toContain(':list-props="grantListProps"');
+    expect(panel).toContain('"aria-label": "سرعت پخش"');
+    expect(panel).toContain('"aria-label": "اشتراک‌های تاریخچهٔ دریافتی"');
+    expect(panel).toContain("managedBack?: boolean; active?: boolean");
+    expect(panel).toContain("'history-playback--managed': managedBack");
+    expect(panel).toContain(".history-playback--managed { max-height: none; overflow: visible; }");
+    expect(panel).toContain(".history-playback--managed .history-playback__header { position: static; }");
+  });
+
 });
