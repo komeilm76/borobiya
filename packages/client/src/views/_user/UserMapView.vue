@@ -721,6 +721,7 @@ function syncPendingOriginMarker(): void {
   } else {
     pendingOriginMarker.setLngLat([origin.lon, origin.lat]);
   }
+  positionMapPointLabels(instance, [pendingOriginMarker]);
 }
 const tripStep = ref<"origin" | "destination">("origin");
 interface SavedPlace { id: string; label: string; lat: number; lon: number; icon?: string; color?: string }
@@ -2101,7 +2102,7 @@ function positionVisiblePointLabelsAfterMapMove(instance: MapLibreMap): void {
   // MapLibre updates marker transforms later in the same move/resize event.
   queueMicrotask(() => {
     if (map.value === instance) {
-      positionMapPointLabels(instance, [destinationMarker, routeOriginMarker, ownMarker, ...peerMarkers.values()]);
+      positionMapPointLabels(instance, [destinationMarker, routeOriginMarker, pendingOriginMarker, ownMarker, ...peerMarkers.values()]);
       positionSelectedPlaceLabels();
     }
   });
@@ -2114,7 +2115,7 @@ function schedulePointSpread(): void {
     if (!map.value) return;
     // GPS remains on the exact fix; only coincident route/companion marks move.
     spreadCoincidentPoints([destinationMarker, routeOriginMarker, ...peerMarkers.values()], [ownMarker]);
-    positionMapPointLabels(map.value, [destinationMarker, routeOriginMarker, ownMarker, ...peerMarkers.values()]);
+    positionMapPointLabels(map.value, [destinationMarker, routeOriginMarker, pendingOriginMarker, ownMarker, ...peerMarkers.values()]);
     if (destinationMarker && isSelectedSearchDestination.value && !journey.navigating.value)
       positionSelectedPlaceLabel(destinationMarker, map.value);
   });
