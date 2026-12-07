@@ -649,6 +649,7 @@ function openOriginPicker(): void {
   map.value.stop(); // Do not confirm a camera still moving after fitting a route.
   journey.point.value = null;
   journey.setManualOrigin(null);
+  syncRouteOriginMarker();
   tripStep.value = "origin";
   tripPickerOpen.value = true;
   originPickError.value = null;
