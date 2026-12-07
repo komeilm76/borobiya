@@ -2779,6 +2779,11 @@ function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
   }
   markerConstructor = MarkerClass;
   map.value = instance;
+  if (tripPickerEl.value && window.innerWidth <= 900) {
+    const h = Math.ceil(tripPickerEl.value.getBoundingClientRect().height);
+    lastMapPaddingBottom = h;
+    instance.setPadding({ top: 0, right: 0, bottom: h, left: 0 });
+  }
   syncSavedPlacesMarkers();
   mapMoving.value = instance.isMoving();
   tripCenterPreview.value = (tripPickerOpen.value || (mode.value === "trips" && !journey.point.value && tripStep.value === "destination")) && tripPickMode.value === "center" ? centerPinPoint(instance) : null;
