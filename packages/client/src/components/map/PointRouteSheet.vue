@@ -22,20 +22,32 @@
           <div class="point-route__endpoint">
             <span class="point-route__endpoint-name">{{ api.manualOrigin.value ? 'مبدأ دستی' : api.provisionalRoute.value ? 'مبدأ تقریبی' : 'مبدأ' }}</span>
             <bdi class="point-route__endpoint-address" dir="auto" :title="originAddress">{{ originAddress }}</bdi>
+            <v-btn
+              id="map-origin-picker-open"
+              icon="mdi-pencil-outline"
+              size="x-small"
+              variant="text"
+              color="primary"
+              :disabled="!canChooseOrigin"
+              aria-label="تغییر مبدأ"
+              title="تغییر مبدأ"
+              @click="emit('choose-origin')"
+            />
           </div>
           <div class="point-route__endpoint">
             <span class="point-route__endpoint-name">مقصد</span>
             <bdi class="point-route__endpoint-address" dir="auto" :title="destinationAddress">{{ destinationAddress }}</bdi>
+            <v-btn
+              id="map-destination-picker-open"
+              icon="mdi-pencil-outline"
+              size="x-small"
+              variant="text"
+              color="primary"
+              aria-label="تغییر مقصد"
+              title="تغییر مقصد"
+              @click="emit('choose-destination')"
+            />
           </div>
-        </div>
-        <div class="point-route__origin-actions" role="group" aria-label="تنظیم مبدأ سفر">
-          <button id="map-origin-picker-open" type="button" :disabled="!canChooseOrigin" @click="emit('choose-origin')">
-            <v-icon icon="mdi-map-marker-plus-outline" size="19" aria-hidden="true" />
-            {{ api.manualOrigin.value ? 'تغییر مبدأ روی نقشه' : 'انتخاب مبدأ روی نقشه' }}
-          </button>
-          <button v-if="api.manualOrigin.value" type="button" @click="emit('use-gps-origin')">
-            <v-icon icon="mdi-crosshairs-gps" size="19" aria-hidden="true" /> بازگشت به مبدأ GPS
-          </button>
         </div>
         <div v-if="api.manualOrigin.value && step === 'plan'" class="point-route__origin-note" role="note">
           <v-icon icon="mdi-information-outline" size="19" aria-hidden="true" />
@@ -131,7 +143,7 @@ const props = defineProps<{
   showSearch: boolean;
   searchPlace?: GeocodeResult | null;
 }>();
-const emit = defineEmits<{ start: []; dismiss: []; search: []; 'choose-route': []; 'choose-transport': []; 'choose-origin': []; 'use-gps-origin': []; 'layout-change': [] }>();
+const emit = defineEmits<{ start: []; dismiss: []; search: []; 'choose-route': []; 'choose-transport': []; 'choose-origin': []; 'choose-destination': []; 'use-gps-origin': []; 'layout-change': [] }>();
 const confirmDeleteOpen = defineModel<boolean>("confirmDeleteOpen", { default: false });
 const step = ref<"point" | "plan">("point");
 const shareFeedback = ref("");
