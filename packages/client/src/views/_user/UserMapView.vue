@@ -2974,11 +2974,8 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   box-shadow: var(--bb-shadow-overlay);
   overflow-y: auto;
 }
-.user-map-view__point-picker--open :deep(.map-point-picker) {
-  box-shadow: none;
-  border: 0;
-  padding: 0;
-  background: transparent;
+.user-map-view__point-picker--open :deep(.point-picker) {
+  border: 0; padding: 0; box-shadow: none; background: transparent;
 }
 .user-map-view__point-picker > #map-trip-picker-open {
   min-height: 44px; padding: .5rem .9rem; border: 1px solid var(--bb-color-outline);
@@ -3569,11 +3566,8 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
     box-shadow: 0 -8px 28px rgba(8, 21, 38, .18);
     overflow-y: auto;
   }
-  .user-map-view__point-picker--open :deep(.map-point-picker) {
-    box-shadow: none;
-    border: 0;
-    padding: 0;
-    background: transparent;
+  .user-map-view__point-picker--open :deep(.point-picker) {
+    border: 0; padding: 0; box-shadow: none; background: transparent;
   }
   .user-map-view:has(.user-map-view__point-picker--open) :deep(.map-center-pin) {
     --map-pin-y: calc(50% - var(--bb-map-trip-picker-height, 0px) / 2) !important;
