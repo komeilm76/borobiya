@@ -715,7 +715,7 @@ function syncPendingOriginMarker(): void {
   }
   if (!pendingOriginMarker) {
     pendingOriginMarker = new markerConstructor({
-      element: createMapPointElement("start", "مبدأ سفر"),
+      element: createMapPointElement("start", "مبدأ سفر", { caption: "مبدأ سفر" }),
       anchor: "center",
     }).setLngLat([origin.lon, origin.lat]).addTo(instance);
   } else {
@@ -831,6 +831,8 @@ function deleteSavedPlace(id: string): void {
   persistSavedPlaces();
 }
 function backToOriginStep(): void {
+  pendingTripOrigin.value = null;
+  syncPendingOriginMarker();
   tripStep.value = "origin";
   tripPickerOpen.value = false;
   originPickerOpen.value = true;
