@@ -159,9 +159,8 @@
       <MapPointPickerControls v-if="tripStep === 'origin'" overlay place="مبدأ سفر" :mode="originPickMode" :preview="originCenterPreview"
         :error="originPickError" direct-label="لمس نقشه"
         direct-hint="برای تعیین مبدأ، نقطهٔ دلخواه را روی نقشه لمس کنید."
-        gps-label="استفاده از موقعیت فعلی (GPS)" :gps-disabled="!own.position.value"
         confirm-id="map-origin-picker-confirm"
-        @mode="setOriginPickMode" @confirm="confirmOriginCenter" @gps="useGpsOriginFromPicker" />
+        @mode="setOriginPickMode" @confirm="confirmOriginCenter" />
       <MapPointPickerControls v-else overlay place="مقصد سفر"
         :mode="tripPickMode" :preview="tripCenterPreview" :error="tripPickError"
         direct-label="لمس طولانی" direct-hint="برای تعیین مقصد، نقطهٔ دلخواه را روی نقشه نگه دارید."
