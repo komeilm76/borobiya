@@ -2474,7 +2474,7 @@ function syncRouteOriginMarker(): void {
   if (!routeOriginMarker) {
     const element = createMapPointElement("start", journey.manualOrigin.value
       ? "مبدأ دستی مسیر؛ نه موقعیت زنده" : "مبدأ مسیر انتخابی؛ نه موقعیت زنده",
-    { caption: journey.manualOrigin.value ? "مبدأ دستی" : "مبدأ" });
+    { caption: "مبدأ" });
     element.classList.add("user-map-view__route-origin");
     routeOriginMarker = new markerConstructor({ element, anchor: "center" })
       .setLngLat([origin.lon, origin.lat]).addTo(instance);
