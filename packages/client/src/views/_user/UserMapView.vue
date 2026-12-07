@@ -2474,7 +2474,7 @@ function syncDestinationMarker(): void {
 }
 function syncRouteOriginMarker(): void {
   const instance = map.value, origin = journey.manualOrigin.value ?? journey.plannedFrom.value;
-  if (!instance || !markerConstructor || !origin || mode.value === "missions" || missionActive.value || (!journey.manualOrigin.value && (!journey.selectedRoute.value || !journey.routesVisible.value)) ||
+  if (!instance || !markerConstructor || !origin || !journey.point.value || mode.value === "missions" || missionActive.value || (!journey.manualOrigin.value && (!journey.selectedRoute.value || !journey.routesVisible.value)) ||
     journey.navigating.value || journey.navigationPending.value || journey.replanning.value || journey.rerouteWaitingForFix.value) {
     routeOriginMarker?.remove(); routeOriginMarker = null; schedulePointSpread(); return;
   }
