@@ -55,6 +55,15 @@ describe("rescuer progression API", () => {
     expect(init.cache).toBe("no-store");
   });
 
+  it("forwards optional caller cancellation without changing pagination or no-store verification", async () => {
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ items: [], total: 0, page: 2, limit: 20, totalPages: 0 })));
+    vi.stubGlobal("fetch", fetcher); const controller = new AbortController();
+    await listRescuerMissions("token", 2, controller.signal);
+    const [path, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(path).toContain("page=2"); expect(path).toContain("role=rescuer");
+    expect(init.signal).toBe(controller.signal); expect(init.cache).toBe("no-store");
+  });
+
   it("sends a validated PATCH and parses only a valid mission response", async () => {
     const fetcher = vi.fn(async () => new Response(JSON.stringify({
       id, sosRequestId: id, requesterId: id, rescuerId: id, status: "on_the_way", cancelledBy: null,

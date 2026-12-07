@@ -21,6 +21,7 @@ export const useRescuerMissionShareStore = defineStore("rescuer-mission-share", 
     verified: manager.verified,
     hadActiveMission: manager.hadActiveMission,
     refresh: manager.refresh,
+    verifyAcceptedAssignment: manager.verifyAcceptedAssignment,
     retry: manager.retry
   };
 });

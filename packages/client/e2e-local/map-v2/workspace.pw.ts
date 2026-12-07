@@ -1276,3 +1276,87 @@ for (const width of [1280, 390]) for (const closeWith of ["Back", "Escape"] as c
     await page.goBack(); await expect(page).toHaveURL(/sos-history$/);
   });
 }
+
+for (const width of [1280, 390]) {
+  test(`held assignment verification withdraws mission navigation at its deadline at ${width}px`, async ({ page }) => {
+    test.setTimeout(90_000); await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: "reduce" });
+    await page.clock.install(); await installGpsFixture(page); await interceptServices(page, true, { mission: true });
+    const errors: string[] = [], writes: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("request", request => { if (request.url().includes("/api/_user/") && request.method() !== "GET") writes.push(request.url()); });
+    await page.goto("/_user/map_v2?tab=missions"); await page.locator("#mission-tool-route").click();
+    await sendGpsFix(page, { lat: 35.74, lon: 51.44, accuracy: 10 });
+    await page.getByRole("button", { name: "دریافت موقعیت و مسیر", exact: true }).click();
+    await expect(page.getByText("۲ کیلومتر", { exact: true })).toBeVisible();
+    const baselineWatches = await page.evaluate(() => window.__mapV2Gps.watches());
+    await page.getByRole("button", { name: "شروع راهبری", exact: true }).click();
+    const guidance = page.locator(".v2-mission-guidance"), search = page.getByRole("button", { name: "جست‌وجوی ایستگاه مأموریت" });
+    await expect(guidance).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.__mapV2Gps.watches())).toBe(baselineWatches + 1);
+    await expect.poll(() => writes.filter(url => url.endsWith("/suggested-route")).length).toBe(1);
+    const beforeWrites = [...writes];
+    let release!: () => void, received = 0, replied = 0;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/api/_user/sos/missions?**", async route => {
+      received++; await held;
+      await route.fulfill({ json: { ...emptyPage, items: [mission], total: 1, totalPages: 1 } }); replied++;
+    });
+    try {
+      await page.clock.fastForward(31_000); await expect.poll(() => received).toBeGreaterThan(0);
+      await page.clock.fastForward(11_000);
+      await expect(guidance).toBeVisible(); await expect(search).toBeEnabled(); // Bounded in-flight window, not a false terminal status.
+      await page.clock.fastForward(1100);
+      await expect(guidance).toHaveCount(0); await expect(search).toHaveCount(0);
+      await expect(page.locator("#mission-tool-route")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /حادثه SOS، حادثه/ })).toHaveCount(0);
+      await expect.poll(() => page.evaluate(() => window.__mapV2Gps.watches())).toBe(0); // Both the private guidance and assignment-owned general publisher lose their reason.
+      await expect(page.locator("#v2-section-history")).toBeDisabled();
+      await expect(page.getByRole("alert").filter({ hasText: "وضعیت مأموریت تأیید نشد؛ اشتراک موقعیت متوقف شد" })).toBeVisible();
+      const stoppedStarts = await page.evaluate(() => window.__mapV2Gps.starts());
+      release(); await expect.poll(() => replied).toBeGreaterThan(0);
+      await sendGpsFix(page, { lat: 35.73, lon: 51.43, accuracy: 10 });
+      await expect(search).toHaveCount(0); await expect(page.locator("#mission-tool-route")).toHaveCount(0);
+      expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(stoppedStarts);
+      // Only a new verification can restore mission authorization, not the old held reply.
+      await page.route("**/api/_user/sos/missions?**", route => route.fulfill({ json: { ...emptyPage, items: [mission], total: 1, totalPages: 1 } }));
+      await page.getByRole("button", { name: "بررسی دوباره", exact: true }).click();
+      await expect(search).toBeEnabled(); await expect(page.locator("#mission-tool-route")).toBeVisible();
+      await expect(page.getByRole("button", { name: /حادثه SOS، حادثه/ })).toHaveCount(1);
+      await expect(guidance).toHaveCount(0); // Assignment recovery is not consent to restart private navigation.
+      // Fresh assignment authorization may restore its app-owned publisher, not private navigation.
+      await expect.poll(() => page.evaluate(() => window.__mapV2Gps.watches())).toBe(baselineWatches);
+      expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(stoppedStarts + baselineWatches);
+      await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1);
+      expect(writes).toEqual(beforeWrites); expect(errors).toEqual([]);
+    } finally { release(); }
+  });
+}
+
+test("server-confirmed acceptance supersedes a held pre-acceptance assignment check", async ({ page }) => {
+  await page.clock.install(); await page.emulateMedia({ reducedMotion: "reduce" });
+  await interceptServices(page, true, { offers: true }); await page.goto(`/_user/map_v2?offer=${offerId}`);
+  const review = page.getByRole("button", { name: "بررسی پذیرش این مأموریت", exact: true });
+  await expect(review).toBeVisible();
+  let release!: () => void, received = 0, accepted = false, writes = 0, replied = 0;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/_user/sos/missions?**", async route => {
+    if (accepted) return route.fulfill({ json: { ...emptyPage, items: [mission], total: 1, totalPages: 1 } });
+    received++; await held; await route.fulfill({ json: emptyPage }); replied++;
+  });
+  await page.route(`**/proposals/${offerId}/accept`, route => {
+    accepted = true; writes++; return route.fulfill({ json: { missionId } });
+  });
+  try {
+    await page.clock.fastForward(31_000); await expect.poll(() => received).toBeGreaterThan(0);
+    await review.click(); await page.getByRole("button", { name: "بله، می‌پذیرم", exact: true }).click();
+    await expect.poll(() => writes).toBe(1);
+    await expect(page.locator("#mission-tool-route")).toBeVisible();
+    await expect(page.getByRole("button", { name: /حادثه SOS، حادثه/ })).toHaveCount(1);
+    expect(replied).toBe(0); // Verification did not wait for the pre-commit read or its deadline.
+    release(); await expect.poll(() => replied).toBeGreaterThan(0);
+    await expect(page.locator("#mission-tool-route")).toBeVisible();
+    await expect(page.getByRole("button", { name: /حادثه SOS، حادثه/ })).toHaveCount(1);
+    await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1); expect(writes).toBe(1);
+  } finally { release(); }
+});

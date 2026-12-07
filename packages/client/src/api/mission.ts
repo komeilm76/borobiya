@@ -4,11 +4,11 @@ import { cancellationReasonSchema, cancellationSchema, missionStatusUpdateSchema
   type CancellationReason, type Mission, type MissionDetail, type MissionRatingInput, type MissionTimeline, type MissionPresence, type MissionBrief } from "@shared/index";
 import { requestJson } from "./http";
 
-export async function listRescuerMissions(token: string, page = 1): Promise<{ items: Mission[]; total: number; totalPages: number }> {
+export async function listRescuerMissions(token: string, page = 1, signal?: AbortSignal): Promise<{ items: Mission[]; total: number; totalPages: number }> {
   const query = apiRoutes.sos.listMissions.schema.query.parse({ role: "rescuer", page, limit: 20 });
   const params = new URLSearchParams({ role: "rescuer", page: String(query.page), limit: String(query.limit) });
   return paginatedResponseSchema(missionSchema).parse(await requestJson<unknown>(
-    `${apiRoutes.sos.listMissions.url}?${params}`, { accessToken: token, cache: "no-store" }
+    `${apiRoutes.sos.listMissions.url}?${params}`, { accessToken: token, cache: "no-store", signal }
   ));
 }
 

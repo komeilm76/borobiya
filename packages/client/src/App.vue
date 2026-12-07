@@ -304,7 +304,7 @@ const missionShare = useRescuerMissionShareStore(pinia);
 const requesterShare = useRequesterMissionShareStore(pinia);
 const broadcast = useBroadcastStore(pinia);
 const sosSheet = useSosSheetStore(pinia);
-watch(() => proposalInbox.acceptedMissionId, (id) => { if (id) void missionShare.refresh(); }, { flush: "sync" });
+watch(() => proposalInbox.acceptedMissionId, (id) => { if (id) void missionShare.verifyAcceptedAssignment(); }, { flush: "sync" });
 const confirmedOfferId = ref<string | null>(null);
 watch(() => proposalInbox.acceptedMissionId, (id) => { if (!id) confirmedOfferId.value = null; }, { flush: "sync" });
 watch(() => missionShare.mission?.id, (id) => {

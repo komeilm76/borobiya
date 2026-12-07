@@ -10,7 +10,7 @@ const store = readFileSync(new URL("../../stores/rescuer-mission-share.ts", impo
 describe("participant automatic mission share and independent general share button", () => {
   it("starts the app-scoped publisher on confirmed acceptance, not only on the mission page", () => {
     expect(app).toContain("const missionShare = useRescuerMissionShareStore(pinia);");
-    expect(app).toContain("watch(() => proposalInbox.acceptedMissionId, (id) => { if (id) void missionShare.refresh(); }");
+    expect(app).toContain("watch(() => proposalInbox.acceptedMissionId, (id) => { if (id) void missionShare.verifyAcceptedAssignment(); }");
     expect(store).toContain('defineStore("rescuer-mission-share"');
     expect(store).toContain("auth.user?.role === \"user\"");
     expect(panel).toContain('v-if="!fullscreen && isAdmin" class="live-panel__privacy"');
