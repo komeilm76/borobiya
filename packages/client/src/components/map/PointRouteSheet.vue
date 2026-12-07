@@ -270,7 +270,7 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
 .point-route__endpoints { display: grid; gap: .3rem; padding: .7rem .85rem;
   border-bottom: 1px solid rgba(var(--v-theme-on-surface), .1); }
 /* A connected A-to-B rail reads as a trip, not two unrelated address form fields. */
-.point-route__endpoint { position: relative; display: grid; grid-template-columns: 12px 4.25rem minmax(0, 1fr);
+.point-route__endpoint { position: relative; display: grid; grid-template-columns: 12px 4.25rem minmax(0, 1fr) auto; align-items: center;
   gap: .55rem; min-width: 0; min-height: 34px; align-items: center; }
 .point-route__endpoint::before { content: ''; width: 11px; height: 11px; border: 2px solid rgb(var(--v-theme-primary));
   border-radius: 50%; background: rgb(var(--v-theme-surface)); }
