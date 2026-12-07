@@ -2977,6 +2977,11 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 .user-map-view__point-picker--open :deep(.point-picker) {
   border: 0; padding: 0; box-shadow: none; background: transparent;
 }
+.user-map-view__point-picker--open :deep(.point-picker__hint),
+.user-map-view__point-picker--open :deep(.point-picker__coords),
+.user-map-view__point-picker--open :deep(.point-picker .v-divider) {
+  display: none;
+}
 .user-map-view__point-picker > #map-trip-picker-open {
   min-height: 44px; padding: .5rem .9rem; border: 1px solid var(--bb-color-outline);
   border-radius: 12px; background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary));
