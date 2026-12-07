@@ -647,11 +647,12 @@ function openOriginPicker(): void {
   closeNearbyResults();
   if (activeTool.value === "search") closeTool(false);
   map.value.stop(); // Do not confirm a camera still moving after fitting a route.
-  originPickerOpen.value = true;
+  journey.point.value = null;
+  tripStep.value = "origin";
+  tripPickerOpen.value = true;
   originPickError.value = null;
   originCenterPreview.value = originPickMode.value === "center" ? centerPinPoint(map.value) : null;
   userControlledCamera.value = true;
-  void nextTick(() => document.getElementById("map-origin-picker-cancel")?.focus({ preventScroll: true }));
 }
 function setOriginPickMode(pickMode: MapPickMode): void {
   if (!originPickerOpen.value && !(mode.value === "trips" && !journey.point.value && tripStep.value === "origin")) return;
