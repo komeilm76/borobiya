@@ -907,8 +907,10 @@ function useGpsOriginFromPicker(): void {
 }
 function openDestinationPicker(): void {
   if (!map.value || !auth.user?.id || mode.value !== "trips" || missionActive.value ||
-    journey.navigating.value || journey.navigationPending.value || journey.point.value ||
+    journey.navigating.value || journey.navigationPending.value ||
     (auth.user.role === "user" && !missionShare.verified)) return;
+  if (journey.point.value) journey.point.value = null;
+  tripStep.value = "destination";
   closeNearbyResults();
   if (activeTool.value) closeTool(false);
   tripPickerOpen.value = true;
