@@ -962,6 +962,7 @@ function confirmTripCenter(): void {
   if (pendingTripOrigin.value) {
     journey.setManualOrigin(pendingTripOrigin.value);
     pendingTripOrigin.value = null;
+    syncPendingOriginMarker();
   }
   tripPickerOpen.value = false;
   tripCenterPreview.value = null;
