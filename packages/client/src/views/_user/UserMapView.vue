@@ -970,6 +970,7 @@ function confirmTripCenter(): void {
     pendingTripOrigin.value = null;
     syncPendingOriginMarker();
   }
+  journey.routesVisible.value = true;
   tripPickerOpen.value = false;
   tripCenterPreview.value = null;
   void nextTick(() => document.getElementById("map-point-route-sheet")?.focus({ preventScroll: true }));
