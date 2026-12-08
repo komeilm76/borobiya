@@ -693,7 +693,7 @@
             prepend-icon="mdi-delete-outline"
             :loading="deletingSos"
             :disabled="deletingSos"
-            @click="deleteSelectedSos(adminSos.selectedRequest.id)"
+            @click="openDeleteSosDialog(adminSos.selectedRequest.id)"
           >حذف درخواست</v-btn>
           <v-btn id="dispatch-action-25" size="small" variant="text" color="primary" icon="mdi-refresh"
             aria-label="بازخوانی مأموریت‌ها" title="بازخوانی مأموریت‌ها"
@@ -783,6 +783,18 @@
     <AdminUserProfileDialog v-model="senderProfileOpen" :user-id="profileUserId ?? adminSos.selectedRequest?.requesterId ?? null"
       title="پروفایل ارسال‌کننده" @closed="restoreMapSearchProfileFocus" />
   </main>
+  <v-dialog v-model="deleteSosDialogOpen" max-width="400" persistent>
+    <v-card dir="rtl" rounded="xl">
+      <v-card-title class="text-subtitle-1 font-weight-bold">حذف درخواست امداد</v-card-title>
+      <v-card-text class="text-body-2">
+        آیا از حذف این درخواست امداد مطمئن هستید؟ این عمل قابل بازگشت نیست.
+      </v-card-text>
+      <v-card-actions class="justify-end">
+        <v-btn variant="text" :disabled="deletingSos" @click="deleteSosDialogOpen = false">انصراف</v-btn>
+        <v-btn color="error" variant="flat" :loading="deletingSos" @click="confirmDeleteSos">حذف</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
 <script setup lang="ts">
@@ -2411,8 +2423,15 @@ onBeforeUnmount(() => {
   mapReady.value = false;
 });
 const deletingSos = ref(false);
-async function deleteSelectedSos(id: string): Promise<void> {
-  if (deletingSos.value) return;
+const deleteSosDialogOpen = ref(false);
+const deleteSosTargetId = ref<string | null>(null);
+function openDeleteSosDialog(id: string): void {
+  deleteSosTargetId.value = id;
+  deleteSosDialogOpen.value = true;
+}
+async function confirmDeleteSos(): Promise<void> {
+  const id = deleteSosTargetId.value;
+  if (!id || deletingSos.value) return;
   deletingSos.value = true;
   try {
     const res = await fetch(`/api/admin/sos/${encodeURIComponent(id)}`, {
@@ -2422,6 +2441,8 @@ async function deleteSelectedSos(id: string): Promise<void> {
     });
     if (res.ok) {
       adminSos.requests = adminSos.requests.filter((r) => r.id !== id);
+      deleteSosDialogOpen.value = false;
+      deleteSosTargetId.value = null;
     }
   } finally {
     deletingSos.value = false;
