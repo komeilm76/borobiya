@@ -896,6 +896,11 @@ const adminSos = useAdminSosStore(pinia);
 const dispatchFilters = [
   { title: "در انتظار رسیدگی", value: "pending" },
   { title: "اعزام‌شده", value: "dispatched" },
+  { title: "پذیرفته‌شده", value: "accepted" },
+  { title: "تکمیل‌شده", value: "completed" },
+  { title: "لغو توسط درخواست‌کننده", value: "cancelled_by_requester" },
+  { title: "لغو توسط امدادگر", value: "cancelled_by_rescuer" },
+  { title: "منقضی‌شده", value: "expired" },
   { title: "همه", value: "all" }
 ];
 const auth = useAuthStore(pinia);
