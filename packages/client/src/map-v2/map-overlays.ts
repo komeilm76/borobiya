@@ -60,7 +60,12 @@ export function createMarkerRegistry() {
       } else marker.setLngLat([point.lon, point.lat]);
     }
   }
-  return { attach, sync, clear };
+  function focus(id: string): boolean {
+    const element = markers.get(id)?.getElement();
+    if (!element?.isConnected || element.closest("[inert]") || !element.getClientRects().length) return false;
+    element.focus({ preventScroll: true }); return document.activeElement === element;
+  }
+  return { attach, sync, clear, focus };
 }
 
 export const TRIP_SOURCE = "v2-trip-route";

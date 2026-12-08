@@ -9,7 +9,7 @@ Legend: `→` dependency, `AI` ideal for AI agent, `H` human-preferred.
 The opt-in `/_user/map_v2` implementation, capability audit and local tests are recorded in
 [MAP_V2_SPECIFICATION.md](MAP_V2_SPECIFICATION.md) and [MAP_V2_VERIFICATION.md](MAP_V2_VERIFICATION.md).
 Sharing companion controls plus V2-owned mission/search/offer/trip/app-menu/SOS Back now have local
-executable/browser coverage (76 intercepted-service scenarios, not live acceptance). The independent
+executable/browser coverage (80 intercepted-service scenarios, not live acceptance). The independent
 V2 mission-shell composition is implemented and locally verified. Requester SOS cancellation,
 priority-device sharing retries, held history grants and nested history calendar/clock Back now have
 local coverage. The SOS incident menu now has managed Back/Escape and retained-draft/focus checks;
@@ -38,6 +38,12 @@ regressions reproduced/fixed old native-watch callbacks reaching recovered rooms
 on construction-time relogin. Original tests remain: 18 requester manager cases, 7 API cases, 2 added mounted
 requester scenarios; full client 2,081, shared 65, server 607, 76 Chromium, lint/types/build pass. These bounded
 assignment reads do not close live multi-device/server, complete mission parity or device/OS acceptance.
+Coincident map-search results now have a named native-button chooser at installed max zoom, 44px search
+controls, snapshot/context/disposal fencing and one-shot Back/Escape/Close/selection focus. Measured
+card-occlusion framing fixes a reproduced phone cluster pointer obstruction. Fifteen executable cases and
+four added desktop/phone trip/mission scenarios retain origin/destination steps and explicit mission-stop
+consent; complete client 2,096/325 and Chromium 80/80 plus shared/server/lint/types/build pass after two
+review passes. This is deterministic local cluster parity, not full map-search/device/assistive acceptance.
 Exhaustive mission/visual parity, remaining unowned popover/native/cross-document Back and
 real-backend/device acceptance remain open. V1 code and tests must remain until those gates pass. This does not close the existing
 responsive, accessibility, performance or full real-backend E2E acceptance tasks below.

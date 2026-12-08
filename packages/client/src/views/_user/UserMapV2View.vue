@@ -29,9 +29,16 @@
     <OfferReviewDialog ref="offerPanel" v-if="auth.user?.role === 'user'" />
     <SecondaryWorkspace ref="secondaryPanel" v-if="mode === 'sharing' || mode === 'history'" :map="map" :mode="mode" :open="secondaryOpen" @close="closeSecondary" />
 
-    <v-dialog :close-on-back="false" data-v2-back="nearby" :model-value="trip.nearby.value.length > 0" max-width="30rem" aria-label="مکان‌های نزدیک" @update:model-value="trip.nearby.value = []">
-      <v-card rounded="xl" dir="rtl"><v-card-title>مکان‌های نزدیک</v-card-title><v-list><v-list-item v-for="place in trip.nearby.value" :key="place.placeId"
-        :title="place.name" :subtitle="place.address" @click="selectPlace(place)" /></v-list><v-card-actions><v-btn @click="trip.nearby.value = []">بستن</v-btn></v-card-actions></v-card>
+    <v-dialog :close-on-back="false" data-v2-back="nearby" :model-value="trip.nearby.value.length > 0" max-width="30rem" scrollable
+      aria-labelledby="v2-nearby-title" @update:model-value="trip.nearby.value = []" @after-leave="restoreNearbyFocus">
+      <v-card rounded="xl" dir="rtl"><v-card-title id="v2-nearby-title">مکان‌های نزدیک</v-card-title>
+        <v-card-text><p>یک مکان را انتخاب کنید؛ نام و نشانی را بررسی کنید.</p>
+          <ul class="map-v2__nearby" aria-label="مکان‌های نزدیک روی نقشه">
+            <li v-for="place in trip.nearby.value" :key="place.placeId"><button type="button" @click="trip.chooseNearby(place)">
+              <strong>{{ place.name }}</strong><span>{{ place.address }}</span>
+            </button></li>
+          </ul>
+        </v-card-text><v-card-actions><v-btn @click="trip.nearby.value = []">بستن</v-btn></v-card-actions></v-card>
     </v-dialog>
     <v-dialog :close-on-back="false" data-v2-back="stop" :model-value="!!missionSearch.pending.value" max-width="30rem" aria-labelledby="v2-mission-stop-title"
       :persistent="missionSearch.busy.value" @update:model-value="open => { if (!open) missionSearch.cancel(); }" @after-leave="restoreSearchFocus">
@@ -121,6 +128,14 @@ function selectPlace(place: GeocodeResult): void {
   if (mode.value !== "trips" || !trip.search.select(place)) return;
   if (trip.select(place, place)) map.value?.easeTo({ center: [place.lon, place.lat], zoom: 16, duration: motion.reducedMotion.value ? 0 : 240 });
 }
+function restoreNearbyFocus(): void {
+  // A result may open mission consent immediately; never steal its focus after the chooser leaves.
+  if (workspaceBackTarget().owner !== "none") { trip.discardNearbyFocus(); return; }
+  trip.restoreNearbyFocus(() => {
+    const target = document.querySelector<HTMLElement>(mode.value === "missions" ? ".v2-mission-search" : trip.picking.value ? ".v2-trip-search" : "#map-point-route-sheet");
+    target?.focus({ preventScroll: true }); return !!target && document.activeElement === target;
+  });
+}
 function restoreSearchFocus(): void { if (!missionSearch.pending.value) document.querySelector<HTMLButtonElement>(mode.value === "missions" ? ".v2-mission-search" : ".v2-trip-search")?.focus(); }
 watch([() => workspace.assignment.mission?.id, () => workspace.assignment.verified], () => {
   if (mode.value !== "missions") return;
@@ -153,6 +168,7 @@ useWorkspaceBack({ routeKey: computed(() => route.fullPath), enabled: computed((
 /* DOM-backed markers are outside the SFC tree, but exclusively V2-owned. */
 .v2-map-marker { width: 32px; height: 32px; border: 3px solid var(--bb-color-surface); border-radius: 50%; background: var(--bb-color-primary);
   color: var(--bb-color-onPrimary); box-shadow: var(--bb-shadow-item); }
+.v2-map-marker[data-kind="search"] { width: 44px; height: 44px; }
 .v2-map-marker[data-kind="origin"] { background: var(--bb-color-success); }
 .v2-map-marker[data-kind="destination"] { background: var(--bb-color-error); }
 .v2-map-marker[data-kind="own"] { width: 22px; height: 22px; }
@@ -185,6 +201,11 @@ useWorkspaceBack({ routeKey: computed(() => route.fullPath), enabled: computed((
 .map-v2__search-heading { display: flex; align-items: center; justify-content: space-between; }
 .map-v2__search-scope { display: flex; gap: 8px; margin-bottom: 12px; }
 .map-v2__search-scope [aria-pressed="true"] { outline: 2px solid var(--bb-color-primary); outline-offset: 1px; }
+.map-v2__nearby { list-style: none; padding: 0; margin-block-start: 12px; display: grid; gap: 8px; }
+.map-v2__nearby button { width: 100%; min-height: 48px; display: grid; gap: 6px; padding: 12px; text-align: start;
+  overflow-wrap: anywhere; border: 1px solid var(--bb-color-outline); border-radius: var(--bb-radius-nested); background: var(--bb-color-surface); }
+.map-v2__nearby span { font-size: var(--bb-font-caption); color: var(--bb-color-muted); }
+.map-v2__nearby button:focus-visible { outline: 3px solid var(--bb-color-primary); outline-offset: 2px; }
 .map-v2__search-heading h2 { font-size: var(--bb-font-title); }
 @media (max-width: 799px) {
   .map-v2__dock { top: auto; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); width: calc(100% - 24px); max-width: 420px; }

@@ -1405,3 +1405,88 @@ for (const width of [1280, 390]) {
     } finally { release(); }
   });
 }
+
+async function coincidentSearchFixture(page: Page, missionMode = false) {
+  await page.route("**/geocode?**", route => {
+    const destination = new URL(route.request().url()).searchParams.get("q")?.includes("مقصد");
+    const coordinates = missionMode ? [51.4501, 35.7501] : destination ? [51.42, 35.72] : [51.4, 35.7];
+    return route.fulfill({ json: { type: "FeatureCollection", features: [1, 2].map(number => ({
+      type: "Feature", geometry: { type: "Point", coordinates }, properties: {
+        name: "پارک هم‌مکان", street: number === 1 ? "نشانی اول" : "نشانی دوم", city: "تهران", osm_id: number, osm_type: "N", osm_key: "leisure", osm_value: "park"
+      }
+    })) } });
+  });
+}
+async function showCoincidentResults(page: Page, term: string, missionMode = false) {
+  await page.getByRole("button", { name: missionMode ? "جست‌وجوی ایستگاه مأموریت" : "جست‌وجوی مکان یا آدرس", exact: true }).click();
+  await page.getByRole("button", { name: "تمام نقشه", exact: true }).click();
+  await page.getByRole("textbox", { name: "نام مکان یا خیابان" }).fill(term);
+  await expect(page.getByRole("list", { name: "نتایج جست‌وجوی مکان", exact: true }).getByRole("button")).toHaveCount(2);
+  await page.getByRole("button", { name: "نمایش نتایج روی نقشه", exact: true }).click();
+  await expect(page.locator('.v2-map-marker[data-kind="search"]')).toHaveCount(1);
+  await page.getByRole("button", { name: "۲ مکان نزدیک", exact: true }).click(); // Pointer hit target must not be under the trip/mission card.
+}
+async function openCoincidentChooser(page: Page) {
+  const cluster = page.getByRole("button", { name: "۲ مکان نزدیک", exact: true });
+  const chooser = page.getByRole("dialog", { name: "مکان‌های نزدیک", exact: true });
+  // Camera-only keyboard activations zoom until the installed max, then open the chooser.
+  // No result/route/write is selected by these repeated cluster activations.
+  await expect(async () => {
+    if (!await chooser.isVisible()) { await cluster.focus(); await cluster.press("Enter"); }
+    await expect(chooser).toBeVisible({ timeout: 800 });
+  }).toPass({ timeout: 12_000, intervals: [300] });
+  await expect.poll(() => chooser.evaluate(element => element.contains(document.activeElement))).toBe(true);
+  return { cluster, chooser };
+}
+for (const width of [1280, 390]) {
+  test(`coincident search chooser preserves trip steps and keyboard Back focus at ${width}px`, async ({ page }) => {
+    test.setTimeout(90_000); await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: width === 390 ? "reduce" : "no-preference" });
+    await installGpsFixture(page); await interceptServices(page); await coincidentSearchFixture(page);
+    const errors: string[] = [], writes: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("request", request => { if (request.url().includes("/api/_user/") && request.method() !== "GET") writes.push(request.url()); });
+    await seedWorkspaceBack(page, "/_user/map_v2?custom=keep");
+    await showCoincidentResults(page, "پارک"); const { cluster, chooser } = await openCoincidentChooser(page);
+    await expect(page.getByRole("heading", { name: "از کجا حرکت می‌کنید؟" })).toBeVisible();
+    await expect(chooser.getByRole("list", { name: "مکان‌های نزدیک روی نقشه", exact: true }).getByRole("button")).toHaveCount(2);
+    const box = await cluster.boundingBox(); expect(box!.width).toBeGreaterThanOrEqual(44); expect(box!.height).toBeGreaterThanOrEqual(44);
+    await expectAccessible(page, "coincident search chooser");
+    await backAndSettle(page); await expect(chooser).toHaveCount(0); await expect(cluster).toBeFocused();
+    await expect(page).toHaveURL(/map_v2\?custom=keep$/);
+    await cluster.press("Space"); await expect(chooser).toBeVisible();
+    await expect.poll(() => chooser.evaluate(element => element.contains(document.activeElement))).toBe(true);
+    await page.keyboard.press("Escape"); await expect(chooser).toHaveCount(0); await expect(cluster).toBeFocused();
+    await cluster.press("Enter"); await expect(chooser).toBeVisible();
+    await chooser.getByRole("button", { name: "بستن", exact: true }).click();
+    await expect(chooser).toHaveCount(0); await expect(cluster).toBeFocused();
+    await cluster.press("Space"); await chooser.getByRole("button", { name: /نشانی اول/ }).focus(); await page.keyboard.press("Space");
+    await expect(chooser).toHaveCount(0); await expect(page.getByRole("heading", { name: "کجا می‌خواهید بروید؟" })).toBeVisible();
+    await expect(page.locator('.v2-map-marker[data-kind="origin"]')).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "جست‌وجوی مکان یا آدرس", exact: true })).toBeFocused();
+    await showCoincidentResults(page, "مقصد"); const destination = await openCoincidentChooser(page);
+    await destination.chooser.getByRole("button", { name: /نشانی دوم/ }).focus(); await page.keyboard.press("Enter");
+    await expect(destination.chooser).toHaveCount(0); await expect(page.locator('.v2-map-marker[data-kind="destination"]')).toHaveCount(1);
+    await expect(page.locator("#map-point-route-sheet")).toBeFocused();
+    await expect(page.locator('.v2-map-marker[data-kind="search"]')).toHaveCount(0);
+    await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1);
+    expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(0); expect(writes).toEqual([]); expect(errors).toEqual([]);
+  });
+  test(`coincident mission search still requires explicit stop consent at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 }); await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: "reduce" });
+    await installGpsFixture(page); await interceptServices(page, true, { mission: true }); await coincidentSearchFixture(page, true);
+    await seedWorkspaceBack(page, "/_user/map_v2?tab=missions");
+    await showCoincidentResults(page, "پارک", true); const { chooser } = await openCoincidentChooser(page);
+    const starts = await page.evaluate(() => window.__mapV2Gps.starts());
+    await chooser.getByRole("button", { name: /نشانی دوم/ }).focus(); await page.keyboard.press("Enter");
+    const consent = page.getByRole("dialog", { name: "افزودن ایستگاه به مأموریت؟", exact: true });
+    await expect(consent).toBeVisible(); await expect(chooser).toHaveCount(0);
+    await expect.poll(() => consent.evaluate(element => element.contains(document.activeElement))).toBe(true);
+    await expect(page.getByRole("button", { name: /حادثه SOS، حادثه/ })).toHaveCount(1);
+    await consent.getByRole("button", { name: "افزودن ایستگاه میانی", exact: true }).click();
+    await page.locator(".mission-route__route-details > summary").click();
+    await expect(page.getByRole("button", { name: "ویرایش ایستگاه‌ها؛ ۱ مورد", exact: true })).toBeVisible();
+    await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1);
+    expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts);
+  });
+}

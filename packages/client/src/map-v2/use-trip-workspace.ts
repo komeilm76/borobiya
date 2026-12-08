@@ -6,7 +6,6 @@ import { usePointRoute } from "@/composables/use-point-route";
 import { useReversePlace } from "@/composables/use-reverse-place";
 import { usePlaceSearch } from "@/composables/use-place-search";
 import { useReducedMotion } from "@/composables/useMotion";
-import { groupSearchResults, nextClusterZoom, resultExtent } from "@/map/search-result-markers";
 import { placeSearchArea } from "@/map/place-search-area";
 import { centerPinPoint } from "@/map/center-pin";
 import { mapTripSession } from "@/map/trip-session";
@@ -17,6 +16,7 @@ import { navigationCameraOffset, navigationFollowZoom } from "@/sos/navigation-f
 import { NAVIGATION_MOTION_MS, navigationMotionEase } from "@/sos/navigation-marker-motion";
 import { createNavigationAlert } from "@/map/navigation-alert";
 import { accountSessionKey } from "@/composables/device-identity";
+import { useSearchMapResults } from "./use-search-map-results";
 import { useTripForeground } from "./use-trip-foreground";
 import { attachTripHold } from "./trip-hold";
 import { palettes } from "@/styles/tokens";
@@ -73,34 +73,21 @@ export function useTripWorkspace(options: {
     !journey.navigating.value && (!journey.point.value || editingOrigin.value));
   const pickingOrigin = computed(() => editingOrigin.value || step.value === "origin");
   const markers = createMarkerRegistry();
-  const results = createMarkerRegistry();
-  const showResults = ref(false);
-  const nearby = ref<GeocodeResult[]>([]);
-  function paintResults(): void {
-    const instance = map.value;
-    if (!instance) return;
-    const hits = showResults.value && (workspace.mode.value === "trips" || workspace.mode.value === "missions") ? search.mapResults.value : [];
-    results.sync(groupSearchResults(hits, place => instance.project([place.lon, place.lat])).map(group => {
-      const place = group[0]!;
-      return { id: group.map(hit => hit.placeId).join("|"), lat: place.lat, lon: place.lon, kind: "search",
-        label: group.length === 1 ? place.name : `${group.length.toLocaleString("fa-IR")} مکان نزدیک`,
-        activate: () => {
-          if (group.length === 1) { if (options.onSearchSelect) options.onSearchSelect(place); else if (search.select(place)) select(place, place); }
-          else {
-            const zoom = nextClusterZoom(instance.getZoom(), instance.getMaxZoom());
-            if (zoom !== null) instance.easeTo({ center: [place.lon, place.lat], zoom, duration: reduced.value ? 0 : 240 });
-            else nearby.value = group;
-          }
-        } };
-    }));
-  }
-  function showAllResults(): void {
-    if (!search.showOnMap()) return;
-    showResults.value = true; searchOpen.value = false;
-    const extent = resultExtent(search.mapResults.value);
-    if (extent) map.value?.fitBounds(extent, { padding: 100, maxZoom: 16, duration: reduced.value ? 0 : 240 });
-    paintResults();
-  }
+  const resultMap = useSearchMapResults({ map, places: search.mapResults, mode: workspace.mode, session: sessionKey, reduced,
+    showOnMap: search.showOnMap,
+    padding: () => {
+      const container = map.value!.getContainer().getBoundingClientRect();
+      const panel = document.querySelector(".v2-trip-picker, .v2-trip-guidance, .v2-route-host, .v2-mission-card")?.getBoundingClientRect() ?? null;
+      const padding = pointRouteOverviewPadding(container, panel);
+      return { ...padding, top: Math.max(100, padding.top), bottom: Math.max(100, padding.bottom) };
+    },
+    select: place => {
+      if (options.onSearchSelect) options.onSearchSelect(place);
+      else if (search.select(place)) select(place, place);
+    } });
+  const showResults = resultMap.shown, nearby = resultMap.nearby;
+  const paintResults = resultMap.paint;
+  function showAllResults(): void { if (resultMap.showAll()) searchOpen.value = false; }
   let completed = 0;
   let fitPending = false;
   let disposed = false;
@@ -271,13 +258,12 @@ export function useTripWorkspace(options: {
     if (event?.originalEvent) follow.value = false;
   }
   function onMoveEnd(): void { onMove(); search.pruneForViewport(); search.refreshForViewport(); paintResults(); }
-  watch([search.mapResults, workspace.mode, showResults], paintResults);
   function restoreStyle(): void { paint(); }
   let detach: (() => void) | null = null;
   function attach(instance: MapLibreMap, MarkerClass: typeof Marker): void {
     detach?.();
     hold = attachTripHold(instance, { enabled: () => picking.value && direct.value && workspace.canPlan.value && !searchOpen.value, select });
-    markers.attach(instance, MarkerClass); results.attach(instance, MarkerClass);
+    markers.attach(instance, MarkerClass); resultMap.attach(instance, MarkerClass);
     instance.on("click", onClick); instance.on("move", onMove); instance.on("moveend", onMoveEnd);
     instance.on("style.load", restoreStyle);
     const installedHold = hold;
@@ -301,12 +287,12 @@ export function useTripWorkspace(options: {
     if (select(place)) map.value?.easeTo({ center: [place.lon, place.lat], duration: reduced.value ? 0 : 240 });
   }
   onScopeDispose(() => {
-    disposed = true; detach?.(); unregister(); alert.dispose(); markers.clear(); results.clear();
+    disposed = true; detach?.(); unregister(); alert.dispose(); markers.clear();
     const instance = map.value;
     if (instance?.isStyleLoaded()) applyOverlayOperations(instance, planOverlayRemoval(overlayState(instance), style.value));
   });
   return { sessionKey, own, journey, reverse, originReverse, step, origin, editingOrigin, direct, moving, center, pickAnchor, error, picking, pickingOrigin,
-    searchOpen, search, showResults, showAllResults, nearby, saved, follow, arrivalOpen, confirmCenter, select, useGpsOrigin, locate, clear, attach, paint, fit, start, chooseSaved,
+    searchOpen, search, showResults, showAllResults, nearby, chooseNearby: resultMap.choose, restoreNearbyFocus: resultMap.restoreFocus, discardNearbyFocus: resultMap.discardFocus, saved, follow, arrivalOpen, confirmCenter, select, useGpsOrigin, locate, clear, attach, paint, fit, start, chooseSaved,
     dismissArrival: () => { arrivalOpen.value = false; alert.cancelArrival(); },
     edit: () => { journey.editNavigation(); queueFit(); },
     retryGps, resume: () => { if (canUseGps()) { follow.value = true; journey.focus(); } } };
