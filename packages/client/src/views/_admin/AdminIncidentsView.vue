@@ -523,10 +523,10 @@ onUnmounted(() => {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 2.5px solid rgba(15, 23, 42, 0.72);
+  box-shadow: 0 0 0 2.5px rgba(15, 23, 42, 0.72);
 }
 :global(:root.dark) .admin-incidents__swatch {
-  border-color: rgba(248, 250, 252, 0.35);
+  box-shadow: 0 0 0 2.5px #82aaa5;
   border: 1px solid rgb(0 0 0 / 0.15);
   vertical-align: middle;
 }
