@@ -24,7 +24,7 @@ describe("server environment validation", () => {
       corsOrigins: ["http://localhost:5173", "http://localhost:3000"],
       trustedProxyIps: [],
       rateLimitWindowMs: 60_000,
-      rateLimitMax: 100,
+      rateLimitMax: 1000,
       locationHistoryRetentionDays: 90,
       locationHistoryMaxShareDays: 30,
       locationHistoryReadPoints: 1_000,

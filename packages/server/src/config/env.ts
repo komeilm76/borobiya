@@ -65,7 +65,7 @@ const rawServerEnvSchema = z.object({
   CORS_ORIGINS: z.string().trim().min(1),
   TRUSTED_PROXY_IPS: z.string().default(""),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1).max(2_147_483_647).default(60_000),
-  RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(1_000_000).default(100),
+  RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(1_000_000).default(1000),
   // Retention window for `location_history`; the daily prune job deletes rows older than this.
   LOCATION_HISTORY_RETENTION_DAYS: z.coerce.number().int().min(1).max(3_650).default(90),
   // Largest history window one account may hand to another in a single share.
