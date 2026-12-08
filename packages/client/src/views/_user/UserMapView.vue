@@ -331,7 +331,7 @@
       :search-place="isSelectedSearchDestination ? journey.knownPlace.value : null" v-model:confirm-delete-open="routeDeleteConfirmOpen"
       @start="startPointNavigation" @search="openRouteSearch" @choose-route="openRouteChoices" @choose-transport="openTransportChoices"
       @choose-origin="openOriginPicker" @choose-destination="openDestinationPicker" @use-gps-origin="useGpsOrigin"
-      @dismiss="focusDestinationMarker" @layout-change="onPointRouteLayoutChange" />
+      @dismiss="clearPointRoute" @layout-change="onPointRouteLayoutChange" />
     <PointRouteChoicesSheet :api="journey" :open="routeChoicesOpen && mode === 'trips' && !missionActive" :show-search="false"
       @choose="selectPointRoute" @confirm="confirmPointRoute" @close="closeRouteChoices" @search="openRouteSearch" />
     <PointTransportChoicesSheet :api="journey" :open="transportChoicesOpen && mode === 'trips' && !missionActive" :show-search="false"
