@@ -282,4 +282,46 @@ export async function registerAdminSosRoutes(
       .header("cache-control", "no-store")
       .send({ proposals: result.proposals.map(missionProposalPayload) });
   });
+
+  app.delete("/api/admin/sos/:id", async (request, reply) => {
+    const adminIdentity = await authorize(request, reply);
+    if (!adminIdentity) return;
+
+    const parsedParams = uuidPathParamsSchema.safeParse(request.params);
+    if (!parsedParams.success) {
+      return reply
+        .code(400)
+        .header("cache-control", "no-store")
+        .send(
+          errorResponse(
+            "VALIDATION_ERROR",
+            "Path parameter validation failed.",
+            validationIssues(parsedParams.error)
+          )
+        );
+    }
+
+    const sosId = parsedParams.data.id;
+    const existing = await dependencies.store.getSosRequest(sosId);
+    if (!existing) {
+      return reply
+        .code(404)
+        .header("cache-control", "no-store")
+        .send(errorResponse("SOS_NOT_FOUND", "The requested SOS request does not exist."));
+    }
+
+    if (existing.status !== "cancelled" && existing.status !== "cancelled_by_requester" && existing.status !== "cancelled_by_rescuer" && existing.status !== "completed") {
+      return reply
+        .code(409)
+        .header("cache-control", "no-store")
+        .send(errorResponse("SOS_NOT_DELETABLE", "Only cancelled or completed SOS requests can be deleted."));
+    }
+
+    await dependencies.db.transaction(async (tx) => {
+      await tx.execute(sql`DELETE FROM "missions" WHERE "sos_request_id" = ${sosId}`);
+      await tx.execute(sql`DELETE FROM "sos_requests" WHERE "id" = ${sosId}`);
+    });
+
+    return reply.code(200).header("cache-control", "no-store").send({ deleted: true, id: sosId });
+  });
 }

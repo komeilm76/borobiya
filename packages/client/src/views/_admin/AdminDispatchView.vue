@@ -685,6 +685,16 @@
           @click="quickRedispatch(adminSos.selectedRequest.id)">ارسال پیشنهاد</v-btn>
         <div v-if="adminSos.selectedRequest" class="admin-dispatch__mission-header">
           <h2>پیگیری مأموریت</h2>
+          <v-btn
+            v-if="['completed', 'cancelled', 'cancelled_by_requester', 'cancelled_by_rescuer'].includes(adminSos.selectedRequest.status)"
+            size="small"
+            variant="tonal"
+            color="error"
+            prepend-icon="mdi-delete-outline"
+            :loading="deletingSos"
+            :disabled="deletingSos"
+            @click="deleteSelectedSos(adminSos.selectedRequest.id)"
+          >حذف درخواست</v-btn>
           <v-btn id="dispatch-action-25" size="small" variant="text" color="primary" icon="mdi-refresh"
             aria-label="بازخوانی مأموریت‌ها" title="بازخوانی مأموریت‌ها"
             :loading="missionLoading" :disabled="missionLoading"
@@ -2400,6 +2410,19 @@ onBeforeUnmount(() => {
   mapInstance = null;
   mapReady.value = false;
 });
+const deletingSos = ref(false);
+async function deleteSelectedSos(id: string): Promise<void> {
+  if (deletingSos.value) return;
+  deletingSos.value = true;
+  try {
+    const res = await fetch(`/api/admin/sos/${encodeURIComponent(id)}`, { method: "DELETE", credentials: "include" });
+    if (res.ok) {
+      adminSos.requests = adminSos.requests.filter((r) => r.id !== id);
+    }
+  } finally {
+    deletingSos.value = false;
+  }
+}
 </script>
 
 <style scoped>
