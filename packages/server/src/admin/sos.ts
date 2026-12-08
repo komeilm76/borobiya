@@ -283,7 +283,7 @@ export async function registerAdminSosRoutes(
       .send({ proposals: result.proposals.map(missionProposalPayload) });
   });
 
-  app.delete("/api/admin/sos/:id", async (request, reply) => {
+  app.delete("/admin/sos/:id", async (request, reply) => {
     const adminIdentity = await authorize(request, reply);
     if (!adminIdentity) return;
 
