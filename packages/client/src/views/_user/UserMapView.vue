@@ -1621,7 +1621,13 @@ function clearPointRoute(): void {
   transportChoicesOpen.value = false;
   routeChoiceSnapshot = null;
   cancelOriginPicker(false);
+  pendingTripOrigin.value = null;
+  syncPendingOriginMarker();
+  tripStep.value = "origin";
+  tripPickerOpen.value = false;
+  journey.setManualOrigin(null);
   journey.clear(); // Also cancels any in-flight route/replan and removes both endpoint pins.
+  syncRouteOriginMarker();
   focusDestinationMarker();
 }
 function focusDestinationMarker(): void {
