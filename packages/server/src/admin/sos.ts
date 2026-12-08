@@ -302,7 +302,7 @@ export async function registerAdminSosRoutes(
     }
 
     const sosId = parsedParams.data.id;
-    const existing = await dependencies.store.getSosRequest(sosId);
+    const existing = await dependencies.store.getRequestById?.(sosId);
     if (!existing) {
       return reply
         .code(404)
@@ -310,17 +310,14 @@ export async function registerAdminSosRoutes(
         .send(errorResponse("SOS_NOT_FOUND", "The requested SOS request does not exist."));
     }
 
-    if (existing.status !== "cancelled" && existing.status !== "cancelled_by_requester" && existing.status !== "cancelled_by_rescuer" && existing.status !== "completed") {
+    if (existing.status !== "cancelled_by_requester" && existing.status !== "cancelled_by_rescuer" && existing.status !== "completed") {
       return reply
         .code(409)
         .header("cache-control", "no-store")
         .send(errorResponse("SOS_NOT_DELETABLE", "Only cancelled or completed SOS requests can be deleted."));
     }
 
-    await dependencies.db.transaction(async (tx) => {
-      await tx.execute(sql`DELETE FROM "missions" WHERE "sos_request_id" = ${sosId}`);
-      await tx.execute(sql`DELETE FROM "sos_requests" WHERE "id" = ${sosId}`);
-    });
+    await dependencies.store.deleteRequest?.(sosId);
 
     return reply.code(200).header("cache-control", "no-store").send({ deleted: true, id: sosId });
   });

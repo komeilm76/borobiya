@@ -105,6 +105,7 @@ export class SosIncidentTypeUnavailableError extends Error {
 export interface SosRequestStore {
   createRequest(input: NewSosRequest): Promise<CreatedSosRequest>;
   getRequestById?(id: string): Promise<SosRequestRecord | null>;
+  deleteRequest?(id: string): Promise<void>;
   listRequests?(query: AdminSosListQuery): Promise<SosRequestListResult>;
   getOwnedRequest?(id: string, requesterId: string): Promise<SosRequestRecord | null>;
   getCancellationReason?(id: string | null, customText: string | null): Promise<CancellationReasonDetail | null>;
@@ -226,6 +227,12 @@ export class DrizzleSosRequestStore implements SosRequestStore {
     return readCancellationReason(this.db, id, customText);
   }
 
+  async deleteRequest(id: string): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.execute(sql`DELETE FROM "missions" WHERE "sos_request_id" = ${id}`);
+      await tx.execute(sql`DELETE FROM "sos_requests" WHERE "id" = ${id}`);
+    });
+  }
   async getRequestById(id: string): Promise<SosRequestRecord | null> {
     const [row] = await this.db
       .select(sosRequestReadSelection)
