@@ -522,7 +522,7 @@ onUnmounted(() => {
   display: inline-block;
   width: 16px;
   height: 16px;
-  border-radius: 4px;
+  border-radius: 50%;
   border: 1px solid rgb(0 0 0 / 0.15);
   vertical-align: middle;
 }
