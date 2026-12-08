@@ -79,6 +79,9 @@ real-browser, external-network-offline, PostGIS or Android acceptance item.
 
 ---
 
+- [x] V2 mission more-actions menu availability/focus/handoff: invalidate on hidden/unauthorized/unavailable context, dismiss before parent, restore current enabled activator after leave, and call cancellation only on explicit current selection. Retain native V1 defaults; two review passes and desktop/phone/executable evidence in `MAP_V2_VERIFICATION.md`. Broader mission/device/full-conformance/performance and retirement gates remain open.
+
+
 - [x] V2 mission incident-photo nested Back/lifecycle: dismiss viewer or pending opening before information; preserve V1 defaults; fence context/disposal/authorization withdrawal and defer focus until leave. Audited/designed before implementation; two review passes, executable lifecycle and desktop/phone fixture checks retained in `MAP_V2_VERIFICATION.md`. Live backend/device/full visual/assistive-technology/performance and V1 retirement remain unchecked.
 
 

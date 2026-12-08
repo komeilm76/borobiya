@@ -1572,3 +1572,63 @@ for (const width of [1280, 390]) {
     } finally { release(); }
   });
 }
+
+for (const width of [1280, 390]) {
+  test(`mission more-actions Back Escape and explicit cancellation handoff at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: width === 390 ? "reduce" : "no-preference" });
+    await installGpsFixture(page); await interceptServices(page, true, { mission: true });
+    const writes: string[] = [], errors: string[] = []; let reasonReads = 0;
+    page.on("request", request => { if (request.url().includes("/api/_user/") && request.method() !== "GET") writes.push(request.url()); });
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("**/sos/cancellation-reasons?**", route => {
+      reasonReads++; return route.fulfill({ json: [{ id: "88888888-8888-4888-8888-888888888888", type: "rescuer", key: "test_reason",
+        label: "آزمایشی", labelFa: "آزمایشی", requiresCustomText: false, isActive: true }] });
+    });
+    await seedWorkspaceBack(page, "/_user/map_v2?tab=missions&custom=keep");
+    const trigger = page.getByRole("button", { name: "گزینه‌های بیشتر مأموریت", exact: true });
+    const item = page.getByText("قادر به ادامه نیستم", { exact: true });
+    const starts = await page.evaluate(() => window.__mapV2Gps.starts());
+    const phase = await page.locator(".mission-desk__phase-copy").innerText();
+    await trigger.focus(); await trigger.press("Enter"); await expect(item).toBeVisible();
+    await expectAccessible(page, "mission more-actions menu");
+    await backAndSettle(page); await expect(item).not.toBeVisible(); await expect(trigger).toBeFocused();
+    expect(reasonReads).toBe(0); await expect(page).toHaveURL(/custom=keep/);
+    await trigger.press("Space"); await expect(item).toBeVisible();
+    await trigger.press("ArrowDown"); await expect.poll(() => item.evaluate(element => element.closest(".v-overlay__content")?.contains(document.activeElement))).toBe(true);
+    await page.keyboard.press("Escape"); await expect(item).not.toBeVisible(); await expect(trigger).toBeFocused();
+    await trigger.press("Enter"); await expect(item).toBeVisible(); await item.click();
+    const dialog = page.getByRole("dialog"); await expect(dialog).toBeVisible();
+    await expect(page.getByRole("radio", { name: "آزمایشی", exact: true })).toBeVisible();
+    await expect.poll(() => dialog.evaluate(element => element.contains(document.activeElement))).toBe(true);
+    expect(reasonReads).toBe(1); await expect(item).not.toBeVisible();
+    await backAndSettle(page); await expect(dialog).toHaveCount(0); await expect(trigger).toBeFocused();
+    expect(await page.locator(".mission-desk__phase-copy").innerText()).toBe(phase);
+    expect(writes).toEqual([]); expect(errors).toEqual([]); expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts);
+    await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1);
+    await page.goBack(); await expect(page).toHaveURL(/sos-history$/);
+  });
+  test(`mission more-actions withdraws on verification loss without reopening at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 }); await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: "reduce" });
+    await page.clock.install(); await installGpsFixture(page); await interceptServices(page, true, { mission: true });
+    let failedReads = 0, reasonReads = 0; const writes: string[] = [], errors: string[] = [];
+    page.on("request", request => { if (request.url().includes("/api/_user/") && request.method() !== "GET") writes.push(request.url()); });
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("**/sos/cancellation-reasons?**", route => { reasonReads++; return route.fulfill({ json: [] }); });
+    await seedWorkspaceBack(page, "/_user/map_v2?tab=missions");
+    const trigger = page.getByRole("button", { name: "گزینه‌های بیشتر مأموریت", exact: true });
+    const item = page.getByText("قادر به ادامه نیستم", { exact: true });
+    await trigger.click(); await expect(item).toBeVisible();
+    await page.route("**/api/_user/sos/missions?**", route => { failedReads++; return route.fulfill({ status: 503, json: { error: true, code: "UNAVAILABLE", message: "offline" } }); });
+    await page.clock.fastForward(31_000); await expect.poll(() => failedReads).toBeGreaterThan(0);
+    await expect(item).not.toBeVisible(); await expect(trigger).not.toBeVisible();
+    await page.route("**/api/_user/sos/missions?**", route => route.fulfill({ json: { ...emptyPage, items: [mission], total: 1, totalPages: 1 } }));
+    await page.getByRole("button", { name: "بررسی دوباره", exact: true }).click();
+    await expect(trigger).toBeVisible(); await expect(trigger).toBeEnabled(); await expect(item).not.toBeVisible();
+    const starts = await page.evaluate(() => window.__mapV2Gps.starts());
+    await trigger.click(); await expect(item).toBeVisible(); await backAndSettle(page); await expect(trigger).toBeFocused();
+    expect(reasonReads).toBe(0); expect(writes).toEqual([]); expect(errors).toEqual([]);
+    expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts);
+    await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1);
+  });
+}

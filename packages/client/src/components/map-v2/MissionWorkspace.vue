@@ -52,7 +52,7 @@
           <v-btn variant="text" color="error" @click="mission.stopGuidance">توقف راهبری</v-btn>
         </p>
         <p v-if="routing.error.value || navigation.error.value || mission.saveWarning.value" role="alert">{{ routing.error.value || navigation.error.value || mission.saveWarning.value }}</p>
-        <MissionMapCards ref="missionCards" managed-back :desk="desk" :steps="missionSteps" :active-step="mission.activeStep.value"
+        <MissionMapCards ref="missionCards" managed-back :active="visible && !!mission.authorizedId.value && !mission.tool.value && !mission.picking.value" :desk="desk" :steps="missionSteps" :active-step="mission.activeStep.value"
           :team-sharing="teamSharing" :current-status-label="mission.currentStatus.value" :next-status-label="mission.nextStatus.value" />
       </div>
     </Transition>

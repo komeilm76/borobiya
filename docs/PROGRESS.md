@@ -4,6 +4,9 @@
 
 ---
 
+- Mission more-actions menu increment: V2 closes unavailable/stale menus, restores current activator focus after leave, and consumes explicit cancellation selection before handing focus to its existing dialog. Native V1 Back/focus/action defaults remain. Two review passes fixed light subtitle contrast and a native opt-out lifecycle regression. Focused checks pass **55/5 tests** and **5/5 mounted**; full Chromium **88/88**, client **2,123/327**, shared **65/11**, server **607/60**, lint/types/build/whitespace pass (see MAP_V2_VERIFICATION.md). No resources/tests removed; live backend/device/full-conformance/performance and V1 retirement remain open.
+
+
 - Mission incident-photo viewer increment: V2 now owns nested photo Back before information, cancels held stale-link opening intent, and restores thumbnail focus after dialog leave. Shared V1 native-Back defaults and photo authorization remain intact. Two review passes fixed queued reads after context loss and leaving-panel privacy on assignment withdrawal; four desktop/phone mounted cases and sixteen lifecycle cases supplement retained photo/wiring tests. Focused checks pass **4/4 mounted** and **32/6 compatibility**; full Chromium **84/84**, client **2,112/326**, shared **65/11**, server **607/60**, lint/types/build/whitespace pass (see MAP_V2_VERIFICATION.md). No tests/resources removed; live backend/device/full-conformance/performance and V1 retirement remain open.
 
 

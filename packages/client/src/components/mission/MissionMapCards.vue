@@ -1,5 +1,5 @@
 <template>
-  <section class="mission-map-cards" dir="rtl" aria-label="پیشرفت مأموریت">
+  <section ref="root" class="mission-map-cards" dir="rtl" aria-label="پیشرفت مأموریت">
     <p v-if="desk.loading.value" role="status" class="mission-map-cards__notice">در حال تأیید وضعیت از سرور؛ تغییر مرحله متوقف است.</p>
     <v-alert v-if="desk.progressError.value || desk.error.value || desk.cancellationNeedsRefresh.value"
       type="warning" variant="tonal" rounded="lg" role="alert">
@@ -22,16 +22,16 @@
           :title="expanded ? 'جمع‌کردن مراحل' : 'همهٔ مراحل'"
           aria-controls="mission-progress-steps" :aria-expanded="expanded" @click="expanded = !expanded" />
         <slot name="team" />
-        <v-menu v-model="moreOpen" :close-on-back="!managedBack" :data-v2-back="managedBack ? 'mission' : undefined" location="top end">
+        <v-menu v-model="moreOpen" :close-on-back="!managedBack" :data-v2-back="managedBack ? 'mission' : undefined" location="top end" @after-leave="restoreMenuFocus">
           <template #activator="{ props }">
             <v-btn v-bind="props" class="mission-map-cards__more" variant="text" color="error" size="small" icon="mdi-dots-horizontal"
               aria-label="گزینه‌های بیشتر مأموریت" title="گزینه‌های بیشتر مأموریت"
-              :disabled="desk.progressing.value || desk.loading.value || !!desk.error.value || !!desk.terminalHold.value" />
+              :disabled="!actionAvailable" />
           </template>
-          <v-list density="comfortable" rounded="lg">
+          <v-list class="mission-map-cards__actions" density="comfortable" rounded="lg">
             <v-list-item prepend-icon="mdi-alert-outline" title="قادر به ادامه نیستم"
-              subtitle="ثبت دلیل و آگاه‌سازی مرکز امداد" :disabled="desk.progressing.value"
-              @click="desk.showCancellation()" />
+              subtitle="ثبت دلیل و آگاه‌سازی مرکز امداد" :disabled="managedBack ? !actionAvailable : desk.progressing.value"
+              @click="selectCancellation" />
           </v-list>
         </v-menu>
       </div>
@@ -59,11 +59,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
+import { useMissionActionsMenu } from "@/mission/use-actions-menu";
 import type { useMissionDesk } from "@/composables/use-mission-desk";
 
 const props = defineProps<{
   managedBack?: boolean;
+  active?: boolean;
   desk: ReturnType<typeof useMissionDesk>;
   teamSharing: boolean;
   nextStatusLabel: string;
@@ -71,13 +73,33 @@ const props = defineProps<{
   activeStep: number;
   steps: { status: string; label: string }[];
 }>();
-const moreOpen = ref(false);
-defineExpose({ dismiss: () => { if (!moreOpen.value) return false; moreOpen.value = false; return true; } });
+const root = ref<HTMLElement | null>(null);
+const actionAvailable = computed(() => !props.desk.progressing.value && !props.desk.loading.value &&
+  !props.desk.error.value && !props.desk.terminalHold.value && (!props.managedBack ||
+    !!props.desk.activeMission.value && !props.desk.cancelling.value && !props.desk.cancellationOpen.value && props.active !== false));
+const menu = useMissionActionsMenu({ managed: computed(() => !!props.managedBack), active: computed(() => props.active !== false),
+  context: computed(() => props.desk.activeMission.value?.id ?? null), available: actionAvailable,
+  focus: () => {
+    const button = root.value?.querySelector<HTMLButtonElement>(".mission-map-cards__more");
+    if (button?.isConnected && !button.disabled) button.focus({ preventScroll: true });
+  }
+});
+const moreOpen = menu.open;
+function restoreMenuFocus(): void {
+  if (document.querySelector(".v-overlay--active:not(.v-tooltip):not(.v-snackbar)")) { menu.discardFocus(); return; }
+  menu.afterLeave();
+}
+function selectCancellation(): void {
+  if (props.managedBack) menu.select(() => { void props.desk.showCancellation(); });
+  else void props.desk.showCancellation();
+}
+defineExpose({ dismiss: menu.dismiss });
 const expanded = ref(false);
 watch(() => props.desk.activeMission.value?.id, () => { expanded.value = false; moreOpen.value = false; });
 </script>
 
 <style scoped>
+.mission-map-cards__actions :deep(.v-list-item-subtitle) { opacity: 1; color: var(--bb-color-muted); }
 /* Search, Sharing and mission progress all use one translucent floating surface.
    Only the current step uses an inset; no stack of separately bordered cards. */
 .mission-map-cards { display: grid; gap: .4rem; min-width: 0; padding: .6rem .7rem;
