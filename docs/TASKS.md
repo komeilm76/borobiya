@@ -79,6 +79,9 @@ real-browser, external-network-offline, PostGIS or Android acceptance item.
 
 ---
 
+- [x] V2 mission incident-photo nested Back/lifecycle: dismiss viewer or pending opening before information; preserve V1 defaults; fence context/disposal/authorization withdrawal and defer focus until leave. Audited/designed before implementation; two review passes, executable lifecycle and desktop/phone fixture checks retained in `MAP_V2_VERIFICATION.md`. Live backend/device/full visual/assistive-technology/performance and V1 retirement remain unchecked.
+
+
 ## Phase 1 — Foundation (Auth & Map)
 
 ### 1.0 Monorepo & Contracts

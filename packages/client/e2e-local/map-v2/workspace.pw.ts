@@ -1490,3 +1490,85 @@ for (const width of [1280, 390]) {
     expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts);
   });
 }
+
+async function missionPhotoFixture(page: Page, onRead: (number: number) => Promise<void> = async () => {}) {
+  let reads = 0;
+  await page.route(`**/missions/${missionId}/brief`, route => route.fulfill({ json: {
+    missionId, sosRequestId: offerId, requesterName: "photo_requester", incidentTypeName: "حادثهٔ دارای تصویر",
+    description: "شرح حادثهٔ آزمایشی برای بررسی نمایش تصویر", incident, hasPhoto: true
+  } }));
+  await page.route(`**/requests/${offerId}/photo-access`, async route => {
+    const number = ++reads; await onRead(number);
+    await route.fulfill({ json: { url: `/uploads/map-v2-photo.svg?ticket=${number}`, expiresAt: new Date(Date.now() + 60_000).toISOString() } });
+  });
+  await page.route("**/api/uploads/map-v2-photo.svg?**", route => route.fulfill({ contentType: "image/svg+xml", body:
+    '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><rect width="640" height="480" fill="#20756d"/><circle cx="320" cy="240" r="100" fill="#fff"/></svg>' }));
+  return () => reads;
+}
+for (const width of [1280, 390]) {
+  test(`mission photo viewer Back Escape and Close preserve information and focus at ${width}px`, async ({ page }) => {
+    test.setTimeout(90_000); await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: width === 390 ? "reduce" : "no-preference" });
+    await installGpsFixture(page); await interceptServices(page, true, { mission: true }); const reads = await missionPhotoFixture(page);
+    const writes: string[] = [], errors: string[] = [];
+    page.on("request", request => { if (request.url().includes("/api/_user/") && request.method() !== "GET") writes.push(request.url()); });
+    page.on("pageerror", error => errors.push(error.message));
+    await seedWorkspaceBack(page, "/_user/map_v2?tab=missions&custom=keep"); await page.locator("#mission-tool-status").click();
+    const thumbnail = page.getByRole("button", { name: "نمایش تصویر حادثه در اندازهٔ بزرگ", exact: true });
+    await expect(thumbnail).toBeVisible();
+    await expect.poll(() => thumbnail.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(640);
+    const starts = await page.evaluate(() => window.__mapV2Gps.starts());
+    await thumbnail.focus(); await thumbnail.press("Enter");
+    const viewer = page.getByRole("dialog", { name: "تصویر حادثه", exact: true });
+    await expect(viewer).toBeVisible(); await expectAccessible(page, "mission photo viewer");
+    await backAndSettle(page); await expect(viewer).toHaveCount(0); await expect(thumbnail).toBeFocused();
+    await expect(page.locator("#mission-status-panel")).toBeVisible(); await expect(page).toHaveURL(/custom=keep/);
+    await thumbnail.press("Space"); await expect(viewer).toBeVisible();
+    await expect.poll(() => viewer.evaluate(element => element.contains(document.activeElement))).toBe(true);
+    await page.keyboard.press("Escape"); await expect(viewer).toHaveCount(0); await expect(thumbnail).toBeFocused();
+    await thumbnail.press("Enter"); await expect(viewer).toBeVisible();
+    await viewer.getByRole("button", { name: "بستن تصویر حادثه", exact: true }).click();
+    await expect(viewer).toHaveCount(0); await expect(thumbnail).toBeFocused();
+    expect(reads()).toBe(1); expect(writes).toEqual([]); expect(errors).toEqual([]);
+    expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts);
+    await expect(page.getByRole("button", { name: /حادثه SOS، حادثه/ })).toHaveCount(1);
+    await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1);
+    await backAndSettle(page); await expect(page.locator("#mission-status-panel")).toHaveCount(0);
+    await expect(page.locator("#mission-tool-status")).toBeFocused();
+    await page.goBack(); await expect(page).toHaveURL(/sos-history$/);
+  });
+  test(`Back cancels a held photo opening intent without losing mission information at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 }); await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: "reduce" });
+    await page.clock.install(); await installGpsFixture(page); await interceptServices(page, true, { mission: true });
+    const writes: string[] = [], errors: string[] = [];
+    page.on("request", request => { if (request.url().includes("/api/_user/") && request.method() !== "GET") writes.push(request.url()); });
+    page.on("pageerror", error => errors.push(error.message));
+    let release!: () => void; const held = new Promise<void>(resolve => { release = resolve; });
+    const reads = await missionPhotoFixture(page, number => number === 2 ? held : Promise.resolve());
+    await seedWorkspaceBack(page, "/_user/map_v2?tab=missions"); await page.locator("#mission-tool-status").click();
+    const thumbnail = page.getByRole("button", { name: "نمایش تصویر حادثه در اندازهٔ بزرگ", exact: true });
+    await expect(thumbnail).toBeVisible(); const starts = await page.evaluate(() => window.__mapV2Gps.starts());
+    try {
+      await page.clock.fastForward(46_000); await thumbnail.click(); await expect.poll(reads).toBe(2);
+      await expect(thumbnail).toBeDisabled(); await backAndSettle(page);
+      await expect(thumbnail).toBeEnabled(); await expect(page.locator("#mission-status-panel")).toBeVisible();
+      release(); await expect(thumbnail.locator("img")).toHaveAttribute("src", /ticket=2$/);
+      await expect(page.getByRole("dialog", { name: "تصویر حادثه", exact: true })).toHaveCount(0);
+      await thumbnail.click(); const viewer = page.getByRole("dialog", { name: "تصویر حادثه", exact: true });
+      await expect(viewer).toBeVisible(); await backAndSettle(page); await expect(viewer).toHaveCount(0); await expect(thumbnail).toBeFocused();
+      expect(reads()).toBe(2); expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts);
+      await thumbnail.click(); await expect(viewer).toBeVisible();
+      let failedReads = 0;
+      await page.route("**/api/_user/sos/missions?**", route => { failedReads++; return route.fulfill({ status: 503, json: { error: true, code: "UNAVAILABLE", message: "offline" } }); });
+      await page.clock.fastForward(31_000); // Cross a complete poll interval regardless of clock fast-forward timer coalescing.
+      await expect.poll(() => failedReads).toBeGreaterThan(0);
+      await expect(viewer).toHaveCount(0); await expect(thumbnail).toHaveCount(0);
+      await expect(page.locator("#mission-tool-status")).toHaveCount(0);
+      await page.route("**/api/_user/sos/missions?**", route => route.fulfill({ json: { ...emptyPage, items: [mission], total: 1, totalPages: 1 } }));
+      await page.getByRole("button", { name: "بررسی دوباره", exact: true }).click();
+      await expect(page.locator("#mission-tool-status")).toBeVisible(); await expect(viewer).toHaveCount(0);
+      expect(reads()).toBe(2); expect(writes).toEqual([]); expect(errors).toEqual([]);
+      await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1);
+    } finally { release(); }
+  });
+}

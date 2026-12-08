@@ -39,7 +39,7 @@
         <MissionRoutePanel :key="mission.authorizedId.value ?? ''" :mission="mission" @step="renderer.focusStep" />
       </div>
       <div v-else-if="mission.tool.value === 'status'" key="status" class="v2-mission-card">
-        <MissionStatusPanel :desk="desk" :visible="visible" @close="mission.closeTool" />
+        <MissionStatusPanel ref="missionStatus" managed-back :desk="desk" :visible="visible && !!mission.authorizedId.value" @close="mission.closeTool" />
       </div>
       <section v-else-if="mission.tool.value === 'legend'" key="legend" id="mission-map-legend" tabindex="-1" class="v2-mission-card v2-mission-notice" aria-label="راهنمای نقشه">
         <h2>راهنمای نقشه</h2><MapPointKey :kinds="['sos', 'start', 'stop', 'helper', 'requester', 'director']" show-gps />
@@ -100,6 +100,7 @@ const renderer = useMissionMap({ map: toRef(props, "map"), marker: toRef(props, 
   color: computed(() => palettes[theme.isDark ? "dark" : "light"].primary), reducedMotion: motion.reducedMotion, mission });
 const tools = [{ id: "route", icon: "mdi-routes", label: "برنامهٔ مسیر مأموریت" }, { id: "team", icon: "mdi-account-group-outline", label: "اعضای مأموریت" },
   { id: "status", icon: "mdi-information-outline", label: "نمایش اطلاعات مأموریت" }, { id: "legend", icon: "mdi-map-legend", label: "راهنمای نقشه" }] as const;
+const missionStatus = ref<InstanceType<typeof MissionStatusPanel> | null>(null);
 const teamSharing = ref(false), missionCards = ref<{ dismiss: () => boolean } | null>(null), missionInbox = ref<{ dismiss: () => boolean } | null>(null);
 function focusActiveTool(): void {
   const tool = mission.tool.value;
@@ -109,7 +110,7 @@ function restoreCancellationFocus(): void { if (props.visible) document.querySel
 function dismiss(): boolean {
   if (!props.visible) return false;
   if (desk.cancellationOpen.value || mission.deleteOpen.value) return mission.dismiss();
-  if (missionInbox.value?.dismiss() || missionCards.value?.dismiss()) return true;
+  if (missionStatus.value?.dismiss() || missionInbox.value?.dismiss() || missionCards.value?.dismiss()) return true;
   return mission.dismiss();
 }
 defineExpose({ dismiss, addSearchWaypoint: mission.addSearchWaypoint, canSearchWaypoint: mission.canSearchWaypoint });

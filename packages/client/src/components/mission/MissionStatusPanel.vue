@@ -5,15 +5,18 @@
       <h2>اطلاعات مأموریت</h2>
       <v-btn icon="mdi-close" variant="text" aria-label="بستن اطلاعات مأموریت" @click="emit('close')" />
     </div>
-    <MissionBriefDetails :mission-id="desk.activeMission.value?.id ?? ''" :visible="visible" />
+    <MissionBriefDetails ref="brief" :mission-id="desk.activeMission.value?.id ?? ''" :visible="visible" :managed-back="managedBack" />
   </v-card>
 </template>
 
 <script setup lang="ts">
+import { ref } from "vue";
 import type { useMissionDesk } from "@/composables/use-mission-desk";
 import MissionBriefDetails from "./MissionBriefDetails.vue";
 
-defineProps<{ desk: ReturnType<typeof useMissionDesk>; visible: boolean }>();
+defineProps<{ desk: ReturnType<typeof useMissionDesk>; visible: boolean; managedBack?: boolean }>();
+const brief = ref<InstanceType<typeof MissionBriefDetails> | null>(null);
+defineExpose({ dismiss: () => brief.value?.dismiss() ?? false });
 const emit = defineEmits<{ close: [] }>();
 </script>
 

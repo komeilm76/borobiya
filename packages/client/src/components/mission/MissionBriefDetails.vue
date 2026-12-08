@@ -34,7 +34,7 @@
             <span v-else-if="brief.hasPhoto && photoLoading" class="mission-brief__photo-placeholder" aria-hidden="true"><v-icon icon="mdi-image-outline" size="23" /></span>
           </div>
           <small v-if="photoLoading" role="status">در حال دریافت تصویر…</small>
-          <small v-if="photoError" role="alert">{{ photoError }}
+          <small v-if="photoError || viewer.error.value" role="alert">{{ photoError || viewer.error.value }}
             <v-btn size="small" variant="text" color="primary" @click="loadPhoto">تلاش دوباره</v-btn>
           </small>
         </div>
@@ -61,7 +61,8 @@
         </details>
       </template>
     </div>
-    <v-dialog :model-value="photoOpen && !!photoSrc" max-width="960"
+    <v-dialog :model-value="photoOpen && !!photoSrc" max-width="960" :close-on-back="!managedBack"
+      :data-v2-back="managedBack ? 'mission' : undefined" @after-leave="restorePhotoFocus"
       aria-labelledby="mission-photo-title" @update:model-value="(open: boolean) => { if (!open) closePhoto(); }">
       <v-card class="mission-brief__viewer" dir="rtl" rounded="xl">
         <header class="mission-brief__viewer-header">
@@ -77,14 +78,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { MissionBrief } from "@shared/index";
 import { getMissionBrief } from "@/api/mission";
 import { getSosPhotoSrc } from "@/api/admin-sos";
 import { reversePlace } from "@/api/geocoding";
 import { useAuthStore } from "@/stores/auth";
+import { useMissionPhotoViewer } from "@/composables/use-mission-photo-viewer";
 
-const props = defineProps<{ missionId: string; visible: boolean }>();
+const props = defineProps<{ missionId: string; visible: boolean; managedBack?: boolean }>();
 const auth = useAuthStore();
 const brief = ref<MissionBrief | null>(null);
 const loading = ref(false);
@@ -98,26 +100,23 @@ const addressFailed = ref(false);
 const photoSrc = ref<string | null>(null);
 const photoLoading = ref(false);
 const photoError = ref<string | null>(null);
-const photoOpen = ref(false);
-const photoOpening = ref(false);
 const photoLoadedAt = ref(0);
 const photoButton = ref<HTMLButtonElement | null>(null);
-async function openPhoto() {
-  if (!photoSrc.value || photoOpening.value) return;
-  const current = generation, missionId = props.missionId;
-  photoOpening.value = true;
-  try {
-    // SOS photo links expire after 60 seconds; refresh before opening a
-    // potentially stale thumbnail instead of showing a broken full-size image.
-    if (Date.now() - photoLoadedAt.value > 45_000) await loadPhoto();
-    if (current === generation && missionId === props.missionId && props.visible &&
-      photoSrc.value && !photoError.value && Date.now() - photoLoadedAt.value <= 45_000) photoOpen.value = true;
-  } finally { if (current === generation) photoOpening.value = false; }
+const viewer = useMissionPhotoViewer({
+  context: computed(() => props.visible && props.missionId && auth.user?.id && auth.accessToken
+    ? JSON.stringify([props.missionId, auth.user.id, auth.accessToken]) : null),
+  source: photoSrc, loadedAt: photoLoadedAt, sourceError: photoError, refresh: loadPhoto,
+  focus: () => {
+    photoButton.value?.focus({ preventScroll: true }); return !!photoButton.value && document.activeElement === photoButton.value;
+  }
+});
+const photoOpen = viewer.open, photoOpening = viewer.opening, openPhoto = viewer.show;
+function closePhoto(): void { viewer.dismiss(); }
+function restorePhotoFocus(): void {
+  if (document.querySelector(".v-overlay--active:not(.v-tooltip):not(.v-snackbar)")) { viewer.discardFocus(); return; }
+  viewer.afterLeave();
 }
-function closePhoto() {
-  photoOpen.value = false;
-  void nextTick(() => photoButton.value?.focus({ preventScroll: true }));
-}
+defineExpose({ dismiss: viewer.dismiss });
 function expirePhoto() {
   photoOpen.value = false;
   photoSrc.value = null; photoLoadedAt.value = 0;
@@ -186,7 +185,7 @@ async function loadPhoto() {
   const id = brief.value?.sosRequestId, token = auth.accessToken, owner = auth.user?.id;
   if (!props.visible || !id || !token || !owner || photoLoading.value) return;
   const current = generation;
-  photoLoading.value = true; photoError.value = null;
+  photoLoading.value = true; photoError.value = null; viewer.error.value = null;
   try {
     const src = await getSosPhotoSrc(id, token);
     if (current === generation && props.visible && auth.user?.id === owner && auth.accessToken === token && brief.value?.sosRequestId === id) {

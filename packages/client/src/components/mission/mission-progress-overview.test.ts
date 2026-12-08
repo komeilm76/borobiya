@@ -47,7 +47,7 @@ describe("at-a-glance mission progress and information", () => {
     expect(panel).not.toContain('desk.load()'); // No redundant reload in the information panel.
     expect(panel).not.toContain('v-chip');
     expect(panel).not.toContain('desk.showCancellation()');
-    expect(panel).toContain('<MissionBriefDetails :mission-id="desk.activeMission.value?.id ?? \'\'" :visible="visible" />');
+    expect(panel).toContain('<MissionBriefDetails ref="brief" :mission-id="desk.activeMission.value?.id ?? \'\'" :visible="visible" :managed-back="managedBack" />');
     expect(info).toContain('<details class="mission-brief__details">');
     expect(info).toContain('شناسه و مختصات حادثه');
     expect(info).toContain('class="mission-brief__identity"');

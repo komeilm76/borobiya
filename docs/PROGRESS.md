@@ -4,6 +4,9 @@
 
 ---
 
+- Mission incident-photo viewer increment: V2 now owns nested photo Back before information, cancels held stale-link opening intent, and restores thumbnail focus after dialog leave. Shared V1 native-Back defaults and photo authorization remain intact. Two review passes fixed queued reads after context loss and leaving-panel privacy on assignment withdrawal; four desktop/phone mounted cases and sixteen lifecycle cases supplement retained photo/wiring tests. Focused checks pass **4/4 mounted** and **32/6 compatibility**; full Chromium **84/84**, client **2,112/326**, shared **65/11**, server **607/60**, lint/types/build/whitespace pass (see MAP_V2_VERIFICATION.md). No tests/resources removed; live backend/device/full-conformance/performance and V1 retirement remain open.
+
+
 ### 2026-12-06 — Opt-in map V2 implementation and audit (partial replacement)
 
 - Added a new `/_user/map_v2` entry rather than wrapping the 3,945-line V1 view. New focused controllers/components cover the compact section/SOS dock, origin-first trip picking, step-aware search/map results, validated account-scoped saved places, route/transport choices, guidance/telemetry, private overlays and secondary Sharing/History panels. The existing authenticated mission workspace is embedded on the same canvas; its independent UI decomposition and remaining parity work are explicitly unfinished.

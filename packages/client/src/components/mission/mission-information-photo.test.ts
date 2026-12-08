@@ -5,6 +5,7 @@ import { compileStyle, compileTemplate, parse } from 'vue/compiler-sfc';
 const source = readFileSync(new URL('./MissionBriefDetails.vue', import.meta.url), 'utf8');
 const { template, styles } = parse(source).descriptor;
 const css = styles[0]!.content;
+const viewer = readFileSync(new URL('../../composables/use-mission-photo-viewer.ts', import.meta.url), 'utf8');
 
 // Photo access and panel appearance contracts; never mount Vue SFCs (docs/TASKS.md).
 describe('compact mission information and photo viewer', () => {
@@ -23,14 +24,16 @@ describe('compact mission information and photo viewer', () => {
   it('opens a cover-cropped thumbnail into a contain-fit, closable full-size dialog', () => {
     expect(template!.content).toContain('v-if="brief.hasPhoto && photoSrc" ref="photoButton" class="mission-brief__photo" type="button"');
     expect(template!.content).toContain('aria-label="نمایش تصویر حادثه در اندازهٔ بزرگ" :disabled="photoOpening" @click="openPhoto"');
-    expect(source).toContain('Date.now() - photoLoadedAt.value > 45_000');
-    expect(source).toContain('current === generation && missionId === props.missionId && props.visible');
+    expect(viewer).toContain('now() - options.loadedAt.value <= 45_000');
+    expect(viewer).toContain('current === generation && options.context.value === key');
     expect(css).toContain('.mission-brief__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }');
     expect(template!.content).toContain('<v-dialog :model-value="photoOpen && !!photoSrc"');
     expect(template!.content).toContain('aria-label="بستن تصویر حادثه" @click="closePhoto"');
     expect(css).toContain('width: auto; height: auto; object-fit: contain;');
     expect(source).toContain('photoOpen.value = false;');
     expect(source).toContain('photoButton.value?.focus({ preventScroll: true })');
+    expect(template!.content).toContain(':close-on-back="!managedBack"');
+    expect(template!.content).toContain('@after-leave="restorePhotoFocus"');
     expect(template!.content).not.toContain('mission-brief__photo-full');
     expect(source).toContain('current === generation && props.visible && auth.user?.id === owner && auth.accessToken === token');
     expect(source).toContain('دسترسی به تصویر پایان یافت؛ دوباره دریافت کنید.');
