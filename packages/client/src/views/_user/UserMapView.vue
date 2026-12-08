@@ -4126,13 +4126,16 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 .user-map-view__destination-eta {
   display: inline-flex;
   align-items: center;
-  padding: 0 6px;
-  margin-inline-start: 4px;
+  padding: 2px 8px;
+  margin-inline-start: 6px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.08);
+  background: rgba(15, 23, 42, 0.12);
   color: inherit;
   font-size: 0.72rem;
   font-weight: 700;
   line-height: 1.4;
+}
+:global(:root.dark) .user-map-view__destination-eta {
+  background: rgba(248, 250, 252, 0.16);
 }
 </style>
