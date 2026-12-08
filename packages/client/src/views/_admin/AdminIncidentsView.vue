@@ -520,10 +520,10 @@ onUnmounted(() => {
 
 .admin-incidents-swatch {
   display: inline-block;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  border: 2px solid rgba(15, 23, 42, 0.35);
+  border: 2.5px solid rgba(15, 23, 42, 0.35);
 }
 :global(:root.dark) .admin-incidents__swatch {
   border-color: rgba(255, 255, 255, 0.45);
