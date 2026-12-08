@@ -4123,7 +4123,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
     max-height: calc(100dvh - 5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   }
 }
-.user-map-view__destination-eta {
+:global(.user-map-view__destination-eta) {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
@@ -4135,7 +4135,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   font-weight: 700;
   line-height: 1.4;
 }
-:global(:root.dark) .user-map-view__destination-eta {
+:global(:root.dark .user-map-view__destination-eta) {
   background: rgba(248, 250, 252, 0.16);
 }
 </style>
