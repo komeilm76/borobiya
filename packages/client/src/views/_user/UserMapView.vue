@@ -839,7 +839,7 @@ function backToOriginStep(): void {
   syncPendingOriginMarker();
   tripStep.value = "origin";
   tripPickerOpen.value = false;
-  originPickerOpen.value = true;
+  originPickerOpen.value = false;
 }
 function chooseSavedPlace(sp: { id: string; label: string; lat: number; lon: number }): void {
   userControlledCamera.value = true;
