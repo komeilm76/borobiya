@@ -2415,7 +2415,11 @@ async function deleteSelectedSos(id: string): Promise<void> {
   if (deletingSos.value) return;
   deletingSos.value = true;
   try {
-    const res = await fetch(`/api/admin/sos/${encodeURIComponent(id)}`, { method: "DELETE", credentials: "include" });
+    const res = await fetch(`/api/admin/sos/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      credentials: "include",
+      headers: auth.accessToken ? { Authorization: `Bearer ${auth.accessToken}` } : undefined
+    });
     if (res.ok) {
       adminSos.requests = adminSos.requests.filter((r) => r.id !== id);
     }
