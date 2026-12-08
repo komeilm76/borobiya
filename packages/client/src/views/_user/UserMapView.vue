@@ -2477,6 +2477,24 @@ function syncDestinationMarker(): void {
   // No native hover tooltip on a selected search result.
   if (namedSearch) element.removeAttribute("title");
   else element.setAttribute("title", journey.title.value);
+  const captionEl = element.querySelector<HTMLElement>(".bb-map-point__caption");
+  if (captionEl) {
+    let etaEl = captionEl.querySelector<HTMLElement>(".user-map-view__destination-eta");
+    const durationSec = journey.selectedRoute.value?.duration_s;
+    const etaText = typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec >= 0
+      ? new Date(Date.now() + durationSec * 1000).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit", hour12: false })
+      : "";
+    if (etaText) {
+      if (!etaEl) {
+        etaEl = document.createElement("span");
+        etaEl.className = "user-map-view__destination-eta";
+        captionEl.appendChild(etaEl);
+      }
+      etaEl.textContent = etaText;
+    } else {
+      etaEl?.remove();
+    }
+  }
   schedulePointSpread();
 }
 function syncRouteOriginMarker(): void {
@@ -2687,6 +2705,7 @@ watch(() => journey.manualOrigin.value, () => {
 });
 watch(() => journey.selectedRoute.value, () => { syncOwnMarker(); syncRouteOriginMarker(); updateRouteProgress(); paintPointRoute(); void nextTick(fitPointRoute); });
 watch(() => journey.routesVisible.value, () => { syncRouteOriginMarker(); paintPointRoute(); void nextTick(fitPointRoute); });
+watch(() => journey.selectedRoute.value?.duration_s, () => { syncDestinationMarker(); });
 watch([() => journey.navigationPending.value, () => journey.replanning.value, () => journey.rerouteWaitingForFix.value],
   () => { syncOwnMarker(); syncRouteOriginMarker(); updateRouteProgress(); paintPointRoute(); }, { flush: "sync" });
 watch(() => journey.sheetOpen.value, async () => {
@@ -4103,5 +4122,17 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
     width: min(18rem, calc(50% - 1rem));
     max-height: calc(100dvh - 5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   }
+}
+.user-map-view__destination-eta {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  margin-inline-start: 4px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  color: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.4;
 }
 </style>
