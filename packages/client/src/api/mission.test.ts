@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { advanceRescuerMission, getMission, getMissionBrief, listRescuerMissions, rateMission } from "./mission";
+import { advanceRescuerMission, getMission, getMissionBrief, listRequesterMissions, listRescuerMissions, rateMission } from "./mission";
 
 const id = "30000000-0000-4000-8000-000000000003";
 afterEach(() => vi.unstubAllGlobals());
@@ -80,5 +80,20 @@ describe("rescuer progression API", () => {
     expect(init.credentials).toBe("same-origin");
     await expect(advanceRescuerMission("token", id, "pending" as never)).rejects.toThrow();
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("requester assignment verification API", () => {
+  it("preserves the optional SOS filter and pagination while forwarding cancellation and bypassing cache", async () => {
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ items: [], total: 0, page: 2, limit: 50, totalPages: 0 })));
+    vi.stubGlobal("fetch", fetcher); const controller = new AbortController();
+    await listRequesterMissions("token", 2, id, controller.signal);
+    const [path, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    const query = new URL(path, "https://example.test").searchParams;
+    expect(query.get("role")).toBe("requester"); expect(query.get("page")).toBe("2");
+    expect(query.get("sosRequestId")).toBe(id); expect(query.get("limit")).toBe("50");
+    expect(init.signal).toBe(controller.signal); expect(init.cache).toBe("no-store");
+    await listRequesterMissions("token");
+    expect(fetcher.mock.calls).toHaveLength(2);
   });
 });

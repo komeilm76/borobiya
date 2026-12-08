@@ -12,12 +12,12 @@ export async function listRescuerMissions(token: string, page = 1, signal?: Abor
   ));
 }
 
-export async function listRequesterMissions(token: string, page = 1, sosRequestId?: string): Promise<{ items: Mission[]; totalPages: number }> {
+export async function listRequesterMissions(token: string, page = 1, sosRequestId?: string, signal?: AbortSignal): Promise<{ items: Mission[]; totalPages: number }> {
   const query = apiRoutes.sos.listMissions.schema.query.parse({ role: "requester", page, limit: 50, ...(sosRequestId ? { sosRequestId } : {}) });
   const params = new URLSearchParams({ role: "requester", page: String(query.page), limit: String(query.limit) });
   if (query.sosRequestId) params.set("sosRequestId", query.sosRequestId);
   return paginatedResponseSchema(missionSchema).parse(await requestJson<unknown>(
-    `${apiRoutes.sos.listMissions.url}?${params}`, { accessToken: token }
+    `${apiRoutes.sos.listMissions.url}?${params}`, { accessToken: token, cache: "no-store", signal }
   ));
 }
 

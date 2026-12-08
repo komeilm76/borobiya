@@ -9,7 +9,7 @@ Legend: `→` dependency, `AI` ideal for AI agent, `H` human-preferred.
 The opt-in `/_user/map_v2` implementation, capability audit and local tests are recorded in
 [MAP_V2_SPECIFICATION.md](MAP_V2_SPECIFICATION.md) and [MAP_V2_VERIFICATION.md](MAP_V2_VERIFICATION.md).
 Sharing companion controls plus V2-owned mission/search/offer/trip/app-menu/SOS Back now have local
-executable/browser coverage (74 intercepted-service scenarios, not live acceptance). The independent
+executable/browser coverage (76 intercepted-service scenarios, not live acceptance). The independent
 V2 mission-shell composition is implemented and locally verified. Requester SOS cancellation,
 priority-device sharing retries, held history grants and nested history calendar/clock Back now have
 local coverage. The SOS incident menu now has managed Back/Escape and retained-draft/focus checks;
@@ -31,8 +31,13 @@ revoking mission identity/GPS and private V2 navigation on failure. Confirmed of
 fresh post-commit read; unchanged periodic identity keeps its room/watch continuous. Twelve added manager
 cases, one API signal case and three mounted deadline/acceptance cases pass; full client 2,065, shared 65,
 server 607, lint/types/build and 74 Chromium scenarios pass after two documented review passes.
-Requester-side paginated assignment verification still needs a separately designed whole-attempt deadline
-and cancellation/lifecycle coverage; do not mistake the rescuer-only increment for universal read bounds.
+Requester-side verification now also bounds the entire multi-page/session/body operation at 12s, retains
+stable sibling rooms on one native watch, and revokes all assignment-owned publishing on timeout. Terminal
+notifications supersede pre-event reads; changed participants rebuild only their room. Separate review
+regressions reproduced/fixed old native-watch callbacks reaching recovered rooms and detached-room leakage
+on construction-time relogin. Original tests remain: 18 requester manager cases, 7 API cases, 2 added mounted
+requester scenarios; full client 2,081, shared 65, server 607, 76 Chromium, lint/types/build pass. These bounded
+assignment reads do not close live multi-device/server, complete mission parity or device/OS acceptance.
 Exhaustive mission/visual parity, remaining unowned popover/native/cross-document Back and
 real-backend/device acceptance remain open. V1 code and tests must remain until those gates pass. This does not close the existing
 responsive, accessibility, performance or full real-backend E2E acceptance tasks below.

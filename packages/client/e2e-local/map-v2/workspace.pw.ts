@@ -1360,3 +1360,48 @@ test("server-confirmed acceptance supersedes a held pre-acceptance assignment ch
     await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1); expect(writes).toBe(1);
   } finally { release(); }
 });
+
+for (const width of [1280, 390]) {
+  test(`requester paginated verification bounds assignment-owned GPS at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: "reduce" });
+    await page.clock.install(); await installGpsFixture(page); await interceptServices(page);
+    const requesterMission = { ...mission, requesterId: owner, rescuerId: offerId };
+    const sibling = { ...requesterMission, id: "70000000-0000-4000-8000-000000000009" };
+    let hold = false, received = 0, replied = 0, release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    const errors: string[] = [], writes: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("request", request => { if (request.url().includes("/api/_user/") && request.method() !== "GET") writes.push(request.url()); });
+    await page.route("**/api/_user/sos/missions?**", async route => {
+      const query = new URL(route.request().url()).searchParams;
+      if (query.get("role") !== "requester") return route.fulfill({ json: emptyPage });
+      const number = Number(query.get("page") || "1");
+      if (number === 2 && hold) { received++; await held; replied++; }
+      return route.fulfill({ json: { ...emptyPage, items: [number === 1 ? requesterMission : sibling], page: number, total: 2, totalPages: 2 } });
+    });
+    try {
+      await page.goto("/_user/map_v2");
+      await expect(page.locator("#v2-confirm-point")).toBeEnabled();
+      // Realtime is deliberately unavailable here: this watch is App's assignment-owned general publisher.
+      await expect.poll(() => page.evaluate(() => window.__mapV2Gps.watches())).toBe(1);
+      const starts = await page.evaluate(() => window.__mapV2Gps.starts());
+      const beforeWrites = [...writes]; hold = true;
+      await page.clock.fastForward(31_000); await expect.poll(() => received).toBe(1);
+      await page.clock.fastForward(11_000);
+      expect(await page.evaluate(() => window.__mapV2Gps.watches())).toBe(1);
+      await page.clock.fastForward(1100);
+      await expect.poll(() => page.evaluate(() => window.__mapV2Gps.watches())).toBe(0);
+      release(); await expect.poll(() => replied).toBe(1);
+      await sendGpsFix(page, { lat: 35.73, lon: 51.43, accuracy: 10 });
+      expect(await page.evaluate(() => window.__mapV2Gps.watches())).toBe(0);
+      expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts);
+      hold = false; await page.clock.fastForward(18_000); // Fresh periodic verification, not the stale second page.
+      await expect.poll(() => page.evaluate(() => window.__mapV2Gps.watches())).toBe(1);
+      expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts + 1);
+      await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1);
+      await expect(page.locator(".v2-mission-guidance")).toHaveCount(0);
+      expect(writes).toEqual(beforeWrites); expect(errors).toEqual([]);
+    } finally { release(); }
+  });
+}
