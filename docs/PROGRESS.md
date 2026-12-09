@@ -4,6 +4,9 @@
 
 ---
 
+- Trips saved-place dialog increment: create/rename/delete now clear stale drafts, snapshot create coordinates, validate current IDs, dismiss on editable-context loss, and restore post-leave focus with a deleted-control fallback. Failed create/delete storage shows in-dialog feedback and supports explicit retry; retained callbacks cannot persist after scope disposal. Two review passes and **26/4 focused tests**, **5/5 mounted cases** pass; full Chromium **92/92**, client **2,137/328**, shared **65/11**, server **607/60**, lint/types/build/whitespace pass (see MAP_V2_VERIFICATION.md). No resources/tests removed, storage format/V1 unchanged; live backend/device/full-conformance/performance and retirement gates remain open.
+
+
 - Mission more-actions menu increment: V2 closes unavailable/stale menus, restores current activator focus after leave, and consumes explicit cancellation selection before handing focus to its existing dialog. Native V1 Back/focus/action defaults remain. Two review passes fixed light subtitle contrast and a native opt-out lifecycle regression. Focused checks pass **55/5 tests** and **5/5 mounted**; full Chromium **88/88**, client **2,123/327**, shared **65/11**, server **607/60**, lint/types/build/whitespace pass (see MAP_V2_VERIFICATION.md). No resources/tests removed; live backend/device/full-conformance/performance and V1 retirement remain open.
 
 

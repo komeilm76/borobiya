@@ -30,11 +30,11 @@
           <ul v-if="trip.saved.places.value.length" aria-label="مکان‌های ذخیره‌شده">
             <li v-for="place in trip.saved.places.value" :key="place.id">
               <button type="button" @click="trip.chooseSaved(place)">{{ place.label }}</button>
-              <v-btn icon="mdi-pencil-outline" variant="text" size="small" :aria-label="`تغییر نام ${place.label}`" @click="editPlace(place)" />
-              <v-btn icon="mdi-delete-outline" variant="text" size="small" :aria-label="`حذف ${place.label}`" @click="removePlace = place" />
+              <v-btn icon="mdi-pencil-outline" variant="text" size="small" :aria-label="`تغییر نام ${place.label}`" data-place-action="rename" :data-place-id="place.id" @click="places.open('rename', place.id)" />
+              <v-btn icon="mdi-delete-outline" variant="text" size="small" :aria-label="`حذف ${place.label}`" data-place-action="remove" :data-place-id="place.id" @click="places.open('remove', place.id)" />
             </li>
           </ul>
-          <v-btn variant="text" color="primary" prepend-icon="mdi-bookmark-plus-outline" :disabled="!trip.center.value" @click="editPlace()">ذخیرهٔ نقطهٔ زیر پین</v-btn>
+          <v-btn variant="text" color="primary" prepend-icon="mdi-bookmark-plus-outline" :disabled="!trip.center.value" data-place-action="create" @click="openCreatePlace">ذخیرهٔ نقطهٔ زیر پین</v-btn>
           <p v-if="trip.saved.error.value" role="alert" class="v2-trip-error">{{ trip.saved.error.value }}</p>
         </details>
       </template>
@@ -65,15 +65,15 @@
     <PointTransportChoicesSheet :api="api" :open="transportOpen" :show-search="false" @confirm="confirmTransport" @close="transportOpen = false" />
   </div>
 
-  <v-dialog :close-on-back="false" data-v2-back="trip" data-v2-surface="save" v-model="saveOpen" max-width="26rem" aria-labelledby="v2-save-title">
-    <v-card rounded="xl" dir="rtl"><v-card-title id="v2-save-title">{{ editing ? 'تغییر نام مکان' : 'ذخیرهٔ مکان' }}</v-card-title>
-      <v-card-text><v-text-field v-model="label" label="نام مکان" maxlength="40" counter autofocus @keydown.enter.prevent="save" />
+  <v-dialog :close-on-back="false" data-v2-back="trip" data-v2-surface="save" :model-value="places.saveOpen.value" @update:model-value="open => { if (!open) places.dismiss('save'); }" @after-leave="restorePlaceFocus('save')" max-width="26rem" aria-labelledby="v2-save-title">
+    <v-card rounded="xl" dir="rtl"><v-card-title id="v2-save-title">{{ places.action.value === 'rename' ? 'تغییر نام مکان' : 'ذخیرهٔ مکان' }}</v-card-title>
+      <v-card-text><v-text-field v-model="places.label.value" label="نام مکان" maxlength="40" counter autofocus @keydown.enter.prevent="places.confirm" />
         <p v-if="trip.saved.error.value" role="alert">{{ trip.saved.error.value }}</p></v-card-text>
-      <v-card-actions><v-btn variant="text" @click="saveOpen = false">انصراف</v-btn><v-btn color="primary" variant="flat" :disabled="!label.trim()" @click="save">ذخیره</v-btn></v-card-actions></v-card>
+      <v-card-actions><v-btn variant="text" @click="places.dismiss('save')">انصراف</v-btn><v-btn color="primary" variant="flat" :disabled="!places.label.value.trim()" @click="places.confirm">ذخیره</v-btn></v-card-actions></v-card>
   </v-dialog>
-  <v-dialog :close-on-back="false" data-v2-back="trip" data-v2-surface="remove" :model-value="!!removePlace" max-width="26rem" aria-label="حذف مکان ذخیره‌شده" @update:model-value="removePlace = null">
-    <v-card rounded="xl" dir="rtl"><v-card-title>مکان حذف شود؟</v-card-title><v-card-text>{{ removePlace?.label }}</v-card-text><v-card-actions>
-      <v-btn @click="removePlace = null">انصراف</v-btn><v-btn color="error" @click="confirmRemove">حذف مکان</v-btn></v-card-actions></v-card>
+  <v-dialog :close-on-back="false" data-v2-back="trip" data-v2-surface="remove" :model-value="places.removeOpen.value" max-width="26rem" aria-label="حذف مکان ذخیره‌شده" @update:model-value="open => { if (!open) places.dismiss('remove'); }" @after-leave="restorePlaceFocus('remove')">
+    <v-card rounded="xl" dir="rtl"><v-card-title>مکان حذف شود؟</v-card-title><v-card-text>{{ places.current.value?.label }}<p v-if="trip.saved.error.value" role="alert">{{ trip.saved.error.value }}</p></v-card-text><v-card-actions>
+      <v-btn @click="places.dismiss('remove')">انصراف</v-btn><v-btn color="error" @click="places.confirm">حذف مکان</v-btn></v-card-actions></v-card>
   </v-dialog>
   <v-dialog :close-on-back="false" data-v2-back="trip" data-v2-surface="end" v-model="endOpen" max-width="26rem" aria-label="پایان سفر">
     <v-card rounded="xl" dir="rtl"><v-card-title>سفر پایان یابد؟</v-card-title><v-card-text>راهبری متوقف و مقصد و مسیر پاک می‌شوند.</v-card-text><v-card-actions>
@@ -89,7 +89,7 @@ import { computed, defineAsyncComponent, nextTick, ref, watch } from "vue";
 import { useMotion } from "@/composables/useMotion";
 import { formatRouteDistance } from "@/sos/route-preview";
 import type { TransportProfile } from "@/api/mission-routing";
-import type { SavedPlace } from "@/map-v2/saved-places";
+import { useSavedPlaceDialogs } from "@/map-v2/use-saved-place-dialogs";
 import { useTripTelemetry } from "@/map-v2/use-trip-telemetry";
 import type { useTripWorkspace } from "@/map-v2/use-trip-workspace";
 const PointRouteSheet = defineAsyncComponent(() => import("@/components/map/PointRouteSheet.vue"));
@@ -109,23 +109,34 @@ function retryGps(): void {
 }
 const transition = useMotion().transitionName("v2-surface");
 const remaining = computed(() => api.remaining.value === null ? '—' : formatRouteDistance(api.remaining.value));
-const choicesOpen = ref(false), transportOpen = ref(false), deleteOpen = ref(false), saveOpen = ref(false), endOpen = ref(false);
+const choicesOpen = ref(false), transportOpen = ref(false), deleteOpen = ref(false), endOpen = ref(false);
 watch([choicesOpen, transportOpen], ([choices, transport]) => {
   void nextTick(() => document.getElementById(choices ? "map-point-route-choices-sheet" : transport ? "map-point-transport-choices-sheet" : "map-point-route-sheet")?.focus());
 });
-const label = ref(""); const editing = ref<SavedPlace | null>(null); const removePlace = ref<SavedPlace | null>(null);
+const places = useSavedPlaceDialogs({
+  context: computed(() => props.canPlan && props.trip.picking.value && props.trip.sessionKey.value
+    ? JSON.stringify([props.trip.sessionKey.value, props.trip.pickingOrigin.value ? "origin" : "destination"]) : null),
+  places: props.trip.saved.places, save: props.trip.saved.save, remove: props.trip.saved.remove,
+  focus: target => {
+    const root = document.querySelector<HTMLElement>(".v2-trip-picker .v2-saved-places");
+    const button = Array.from(root?.querySelectorAll<HTMLButtonElement>("[data-place-action]") ?? [])
+      .find(button => button.dataset.placeAction === target.action && (button.dataset.placeId ?? null) === target.id);
+    if (button?.isConnected && !button.disabled) button.focus({ preventScroll: true });
+    else root?.querySelector<HTMLElement>("summary")?.focus({ preventScroll: true });
+  }
+});
+function openCreatePlace(): void { if (props.trip.center.value) places.open("create", props.trip.center.value); }
+function restorePlaceFocus(surface: "save" | "remove"): void {
+  if (document.querySelector(".v-overlay--active:not(.v-tooltip):not(.v-snackbar)")) { places.discardFocus(); return; }
+  places.afterLeave(surface);
+}
 let previousChoice = 0;
 watch(props.trip.sessionKey, () => {
-  choicesOpen.value = false; transportOpen.value = false; deleteOpen.value = false; saveOpen.value = false; endOpen.value = false;
-  label.value = ""; editing.value = null; removePlace.value = null; savePoint = null;
+  choicesOpen.value = false; transportOpen.value = false; deleteOpen.value = false; endOpen.value = false;
 }, { flush: "sync" });
 function openChoices(): void { previousChoice = api.index.value; choicesOpen.value = true; }
 function cancelChoices(): void { api.choose(previousChoice); choicesOpen.value = false; }
 function confirmTransport(profile: TransportProfile): void { api.changeProfile(profile); transportOpen.value = false; }
-// Snapshot coordinates before opening a modal; a later camera move cannot change the saved place.
-let savePoint: { lat: number; lon: number } | null = null;
-function editPlace(place?: SavedPlace): void { editing.value = place ?? null; label.value = place?.label ?? ""; savePoint = place ?? props.trip.center.value; saveOpen.value = true; }
-function save(): void { if (savePoint && props.trip.saved.save(label.value, savePoint, editing.value?.id)) saveOpen.value = false; }
 defineExpose({ dismiss: (surface?: string) => {
   // Arrival can appear above an already-open end-trip dialog; dismiss the actual
   // top surface, not a fixed priority that could change a hidden confirmation.
@@ -133,8 +144,8 @@ defineExpose({ dismiss: (surface?: string) => {
     switch (surface) {
       case "end": endOpen.value = false; return true;
       case "arrival": props.trip.dismissArrival(); return true;
-      case "remove": removePlace.value = null; return true;
-      case "save": saveOpen.value = false; return true;
+      case "remove": return places.dismiss("remove");
+      case "save": return places.dismiss("save");
       case "delete": deleteOpen.value = false; return true;
       default: return false;
     }
@@ -143,7 +154,6 @@ defineExpose({ dismiss: (surface?: string) => {
   if (transportOpen.value) { transportOpen.value = false; return true; }
   return false;
 } });
-function confirmRemove(): void { if (removePlace.value && props.trip.saved.remove(removePlace.value.id)) removePlace.value = null; }
 </script>
 <style scoped>
 .v2-trip-picker, .v2-trip-guidance { padding: 16px; display: grid; gap: 12px; }

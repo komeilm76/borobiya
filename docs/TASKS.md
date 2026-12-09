@@ -79,6 +79,9 @@ real-browser, external-network-offline, PostGIS or Android acceptance item.
 
 ---
 
+- [x] V2 Trips saved-place dialog lifecycle/storage recovery: copy create coordinates, admit current IDs, clear drafts on dismissal/context loss, restore post-leave focus, expose failed-delete feedback and guard retained/disposed confirmation/persistence callbacks. Two review passes and executable/desktop/phone checks in `MAP_V2_VERIFICATION.md`. Cross-tab merge policy, live/device/full-conformance/performance and V1 retirement remain outside this increment.
+
+
 - [x] V2 mission more-actions menu availability/focus/handoff: invalidate on hidden/unauthorized/unavailable context, dismiss before parent, restore current enabled activator after leave, and call cancellation only on explicit current selection. Retain native V1 defaults; two review passes and desktop/phone/executable evidence in `MAP_V2_VERIFICATION.md`. Broader mission/device/full-conformance/performance and retirement gates remain open.
 
 

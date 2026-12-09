@@ -1632,3 +1632,88 @@ for (const width of [1280, 390]) {
     await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1);
   });
 }
+
+for (const width of [1280, 390]) {
+  test(`saved-place create rename delete dialogs preserve Back Escape and focus at ${width}px`, async ({ page }) => {
+    test.setTimeout(90_000); await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: width === 390 ? "reduce" : "no-preference" });
+    await installGpsFixture(page); await interceptServices(page);
+    const writes: string[] = [], errors: string[] = [];
+    page.on("request", request => { if (request.url().includes("/api/_user/") && request.method() !== "GET") writes.push(request.url()); });
+    page.on("pageerror", error => errors.push(error.message));
+    await seedWorkspaceBack(page, "/_user/map_v2?custom=keep");
+    await page.locator(".v2-saved-places summary").click();
+    const create = page.getByRole("button", { name: "ذخیرهٔ نقطهٔ زیر پین", exact: true });
+    const dialog = page.getByRole("dialog"), label = page.getByRole("textbox", { name: "نام مکان", exact: true });
+    const starts = await page.evaluate(() => window.__mapV2Gps.starts());
+    await create.click(); await label.fill("ذخیره نشود"); await expectAccessible(page, "saved-place create dialog");
+    await backAndSettle(page); await expect(dialog).toHaveCount(0); await expect(create).toBeFocused();
+    await create.press("Enter"); await expect(label).toHaveValue(""); await label.fill("خانه");
+    await label.press("Enter"); await expect(dialog).toHaveCount(0); await expect(create).toBeFocused();
+    const rename = page.getByRole("button", { name: "تغییر نام خانه", exact: true });
+    await rename.click(); await expect(label).toHaveValue("خانه"); await label.fill("لغو تغییر");
+    await page.keyboard.press("Escape"); await expect(dialog).toHaveCount(0); await expect(rename).toBeFocused();
+    await rename.press("Enter"); await expect(label).toHaveValue("خانه"); await label.fill("کار");
+    await dialog.getByRole("button", { name: "ذخیره", exact: true }).click(); await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "تغییر نام کار", exact: true })).toBeFocused();
+    const remove = page.getByRole("button", { name: "حذف کار", exact: true });
+    await remove.click(); await dialog.getByRole("button", { name: "انصراف", exact: true }).click();
+    await expect(dialog).toHaveCount(0); await expect(remove).toBeFocused();
+    await remove.press("Enter"); await expectAccessible(page, "saved-place delete dialog");
+    await dialog.getByRole("button", { name: "حذف مکان", exact: true }).click(); await expect(dialog).toHaveCount(0);
+    await expect(page.locator(".v2-saved-places summary")).toBeFocused(); await expect(remove).toHaveCount(0);
+    expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "[]"), `borobiya:saved-places:${owner}`)).toEqual([]);
+    expect(writes).toEqual([]); expect(errors).toEqual([]); expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts);
+    await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1); await expect(page).toHaveURL(/custom=keep/);
+    await page.goBack(); await expect(page).toHaveURL(/sos-history$/);
+  });
+  test(`saved-place storage retry and verification withdrawal fence drafts at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 }); await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: "reduce" });
+    await page.clock.install(); await installGpsFixture(page); await interceptServices(page);
+    const writes: string[] = [], errors: string[] = [];
+    page.on("request", request => { if (request.url().includes("/api/_user/") && request.method() !== "GET") writes.push(request.url()); });
+    page.on("pageerror", error => errors.push(error.message));
+    await seedWorkspaceBack(page); await page.locator(".v2-saved-places summary").click();
+    await page.evaluate(() => {
+      const target = window as typeof window & { __denySavedPlaces: boolean }; target.__denySavedPlaces = true;
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (target.__denySavedPlaces && key.startsWith("borobiya:saved-places:")) throw new DOMException("denied", "QuotaExceededError");
+        return original.call(this, key, value);
+      };
+    });
+    const create = page.getByRole("button", { name: "ذخیرهٔ نقطهٔ زیر پین", exact: true });
+    const dialog = page.getByRole("dialog"), label = page.getByRole("textbox", { name: "نام مکان", exact: true });
+    const starts = await page.evaluate(() => window.__mapV2Gps.starts());
+    await create.click(); await label.fill("پارک"); await label.press("Enter");
+    await expect(dialog).toBeVisible(); await expect(label).toHaveValue("پارک"); await expect(dialog.getByRole("alert").filter({ hasText: "ذخیرهٔ مکان ممکن نشد" })).toBeVisible();
+    expect(await page.evaluate(key => localStorage.getItem(key), `borobiya:saved-places:${owner}`)).toBeNull();
+    await page.evaluate(() => { (window as typeof window & { __denySavedPlaces: boolean }).__denySavedPlaces = false; });
+    await dialog.getByRole("button", { name: "ذخیره", exact: true }).click(); await expect(dialog).toHaveCount(0); await expect(create).toBeFocused();
+    const before = await page.evaluate(key => localStorage.getItem(key), `borobiya:saved-places:${owner}`);
+    await page.getByRole("button", { name: "تغییر نام پارک", exact: true }).click(); await label.fill("پیش‌نویس خصوصی");
+    let failedReads = 0;
+    await page.route("**/api/_user/sos/missions?**", route => { failedReads++; return route.fulfill({ status: 503, json: { error: true, code: "UNAVAILABLE", message: "offline" } }); });
+    await page.clock.fastForward(31_000); await expect.poll(() => failedReads).toBeGreaterThan(0);
+    await expect(dialog).toHaveCount(0); await expect(create).toHaveCount(0);
+    await page.route("**/api/_user/sos/missions?**", route => route.fulfill({ json: emptyPage }));
+    await page.getByRole("button", { name: "بررسی دوباره", exact: true }).click(); await expect(page.locator(".v2-saved-places summary")).toBeVisible(); await expect(dialog).toHaveCount(0);
+    // The locked picker may remount its native details element closed.
+    const summary = page.locator(".v2-saved-places summary");
+    if (!(await page.locator(".v2-saved-places").evaluate((element: HTMLDetailsElement) => element.open))) await summary.click();
+    await page.getByRole("button", { name: "تغییر نام پارک", exact: true }).click(); await expect(label).toHaveValue("پارک");
+    await backAndSettle(page); await expect(dialog).toHaveCount(0);
+    expect(await page.evaluate(key => localStorage.getItem(key), `borobiya:saved-places:${owner}`)).toBe(before);
+    await page.evaluate(() => { (window as typeof window & { __denySavedPlaces: boolean }).__denySavedPlaces = true; });
+    await page.getByRole("button", { name: "حذف پارک", exact: true }).click();
+    await dialog.getByRole("button", { name: "حذف مکان", exact: true }).click();
+    await expect(dialog.getByRole("alert").filter({ hasText: "ذخیرهٔ مکان ممکن نشد" })).toBeVisible();
+    expect(await page.evaluate(key => localStorage.getItem(key), `borobiya:saved-places:${owner}`)).toBe(before);
+    await expectAccessible(page, "saved-place failed delete retry");
+    await page.evaluate(() => { (window as typeof window & { __denySavedPlaces: boolean }).__denySavedPlaces = false; });
+    await dialog.getByRole("button", { name: "حذف مکان", exact: true }).click(); await expect(dialog).toHaveCount(0); await expect(summary).toBeFocused();
+    expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "[]"), `borobiya:saved-places:${owner}`)).toEqual([]);
+    expect(writes).toEqual([]); expect(errors).toEqual([]); expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts);
+    await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1);
+  });
+}

@@ -1,5 +1,5 @@
 import { effectScope, ref } from "vue";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseSavedPlaces, readSavedPlaces, savedPlacesKey, validPoint, writeSavedPlaces, type SavedPlace } from "./saved-places";
 import { useSavedPlaces } from "./use-saved-places";
 const place: SavedPlace = { id: "home", label: "خانه", lat: 35.7, lon: 51.4 };
@@ -44,4 +44,12 @@ describe("V2 saved-place persistence", () => {
     expect(saved.remove(id)).toBe(true); expect(saved.places.value).toEqual([]);
     scope.stop();
   });
+  it("rejects retained persistence callbacks after scope disposal", () => {
+    const storage = { getItem: () => JSON.stringify([place]), setItem: vi.fn() };
+    const scope = effectScope(), owner = ref<string | null>("one");
+    const saved = scope.run(() => useSavedPlaces(owner, storage))!; scope.stop();
+    expect(saved.save("کار", place, place.id)).toBe(false);
+    expect(saved.remove(place.id)).toBe(false); expect(storage.setItem).not.toHaveBeenCalled();
+  });
+
 });
