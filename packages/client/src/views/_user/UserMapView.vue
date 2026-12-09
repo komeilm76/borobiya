@@ -2602,6 +2602,8 @@ function attachHold(instance: MapLibreMap): () => void {
     if (pendingTripOrigin.value && journey.point.value) {
       journey.setManualOrigin(pendingTripOrigin.value);
       pendingTripOrigin.value = null;
+      syncPendingOriginMarker();
+      journey.routesVisible.value = true;
     }
     tripPickerOpen.value = false;
     tripCenterPreview.value = null;
