@@ -19,7 +19,7 @@
         :title="item.label" :aria-pressed="mission.tool.value === item.id" :color="mission.tool.value === item.id ? 'primary' : 'surface'"
         variant="flat" @click="mission.openTool(item.id)" />
       <v-btn v-if="navigation.active.value" icon="mdi-crosshairs-gps" color="surface" aria-label="بازگشت به دنبال‌کردن GPS" @click="mission.resume" />
-      <v-btn icon="mdi-refresh" color="surface" aria-label="تازه‌سازی وضعیت مأموریت" :loading="desk.loading.value" @click="desk.load()" />
+      <v-btn ref="refreshButton" icon="mdi-refresh" color="surface" aria-label="تازه‌سازی وضعیت مأموریت" :loading="desk.loading.value" @click="desk.load()" />
       <v-btn icon="mdi-fit-to-screen" color="surface" aria-label="نمایش محل حادثه و مسیر مأموریت" @click="renderer.frame" />
     </nav>
 
@@ -27,7 +27,7 @@
       <div v-if="desk.terminalHold.value || desk.error.value || !mission.authorizedId.value && desk.activeMission.value" key="verification" class="v2-mission-card v2-mission-notice" role="alert">
         <strong>{{ desk.terminalHold.value ? 'پایان مأموریت گزارش شد · در انتظار تأیید سرور' : 'وضعیت تازهٔ مأموریت تأیید نشد.' }}</strong>
         <p>{{ desk.error.value || 'تا تأیید وضعیت، تغییر مرحله، مسیر و لغو متوقف است.' }}</p>
-        <v-btn color="primary" variant="tonal" :loading="desk.loading.value" @click="desk.load()">بررسی دوبارهٔ وضعیت</v-btn>
+        <v-btn color="primary" variant="tonal" :loading="desk.loading.value" @click="retryList">بررسی دوبارهٔ وضعیت</v-btn>
       </div>
       <section v-else-if="!desk.activeMission.value" key="idle" class="v2-mission-card v2-mission-idle mission-desk__empty" aria-label="پیشنهادهای مأموریت">
         <p v-if="desk.loading.value" role="status">در حال بررسی مأموریت…</p>
@@ -67,7 +67,8 @@
   </section>
 </template>
 <script setup lang="ts">
-import { computed, ref, toRef } from "vue";
+import { computed, nextTick, onScopeDispose, ref, toRef, watch } from "vue";
+import { accountSessionKey } from "@/composables/device-identity";
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useAuthStore } from "@/stores/auth";
 import { useProposalInboxStore } from "@/stores/proposal-inbox";
@@ -102,6 +103,23 @@ const tools = [{ id: "route", icon: "mdi-routes", label: "برنامهٔ مسی�
   { id: "status", icon: "mdi-information-outline", label: "نمایش اطلاعات مأموریت" }, { id: "legend", icon: "mdi-map-legend", label: "راهنمای نقشه" }] as const;
 const missionStatus = ref<InstanceType<typeof MissionStatusPanel> | null>(null);
 const teamSharing = ref(false), missionCards = ref<{ dismiss: () => boolean } | null>(null), missionInbox = ref<{ dismiss: () => boolean } | null>(null);
+const refreshButton = ref<{ $el: HTMLButtonElement } | null>(null);
+let disposed = false, listFocusEpoch = 0;
+watch([() => props.visible, mission.authorizedId,
+  () => accountSessionKey(auth.user?.id ?? null, auth.accessToken)], () => { listFocusEpoch++; }, { flush: "sync" });
+onScopeDispose(() => { disposed = true; listFocusEpoch++; });
+async function retryList(event: MouseEvent): Promise<void> {
+  const origin = event.currentTarget as HTMLElement | null, epoch = listFocusEpoch;
+  const ownedFocus = !!origin && document.activeElement === origin;
+  await desk.load(); await nextTick();
+  // Successful verification replaces the error card (and its focused Retry).
+  // Do not steal focus from deliberate navigation, a newer context or another overlay.
+  if (!ownedFocus || disposed || epoch !== listFocusEpoch || !props.visible || !mission.authorizedId.value ||
+    desk.error.value || desk.loading.value || document.activeElement !== origin && document.activeElement !== document.body ||
+    document.querySelector(".v-overlay--active:not(.v-tooltip):not(.v-snackbar)")) return;
+  const target = refreshButton.value?.$el;
+  if (target?.isConnected && !target.disabled) target.focus({ preventScroll: true });
+}
 function focusActiveTool(): void {
   const tool = mission.tool.value;
   if (tool) mission.focus(tool === "route" ? "mission-route-panel" : tool === "legend" ? "mission-map-legend" : `mission-${tool}-panel`);

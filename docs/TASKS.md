@@ -79,6 +79,9 @@ real-browser, external-network-offline, PostGIS or Android acceptance item.
 
 ---
 
+- [x] Mission desk list-read recovery: bound/coalesce the full UI list read including session recovery and body, abort obsolete ownership, supersede reads ineligible for post-conflict verification, preserve uncertainty locks and hand retry focus back safely. Two review passes and adapter/domain/desktop/phone evidence in `MAP_V2_VERIFICATION.md`; independent assignment/GPS owners and V1 remain unchanged. Live/backend/device/full-conformance/performance/retirement remain open.
+
+
 - [x] Mission cancellation-reason read lifecycle: whole-read deadline/signal, pending coalescing, setup/result/disposal fences, abort on obsolete context and safe explicit-retry focus. Preserve changed-mission warning, existing mutation uncertainty locks and V1. Two review passes and adapter/domain/desktop/phone evidence in `MAP_V2_VERIFICATION.md`; live/backend/device/full-conformance/performance/retirement and separate mission-list budgets remain open.
 
 

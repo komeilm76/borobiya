@@ -4,6 +4,9 @@
 
 ---
 
+- Mission desk list-read recovery: one coalesced 12s whole-operation budget (session recovery/auth/body/schema), owner abort on obsolete context/write/terminal boundaries, explicit post-conflict verification and safe V2 retry focus. Both uncertainty locks survive timeout; no mutation timers/retries or assignment/GPS owner changes. Two review passes; focused **131/8 tests**, **7/7 mounted**, full **106/106 Chromium**, **2872 unit tests**, lint/typecheck/build and whitespace pass. Evidence is recorded in MAP_V2_VERIFICATION.md. No active resources/tests removed; V1 remains, with live/device/conformance/performance/retirement open.
+
+
 - Mission cancellation-reason lifecycle increment: reasons now have the existing 12s whole-read budget, coalesced pending ownership and caller abort on dismiss/reset/replacement/terminal/disposal. Current reason selection remains explicit; cancellation/progression uncertainty locks and native V1 behavior are retained. Two reviews fixed queued cleanup, stale reactive setup, retry focus and light label contrast. Focused **77/6 tests**, **5/5 mounted**, full **104/104 Chromium**, **2855 unit tests**, root lint/typecheck/build and whitespace pass; evidence is recorded in MAP_V2_VERIFICATION.md. No active resources/tests removed; mission-list budgets, live/device/full-conformance/performance and V1 retirement remain open.
 
 

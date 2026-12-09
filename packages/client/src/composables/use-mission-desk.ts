@@ -1,6 +1,7 @@
 import { computed, getCurrentScope, onScopeDispose, ref, watch, type Ref } from "vue";
 import type { CancellationReason, Mission } from "@shared/index";
 import { ApiError } from "../api/http";
+import { readMissionInformation } from "../api/mission-information-read";
 import { decodeAccessTokenClaims } from "./device-identity";
 import { advanceRescuerMission, cancelRescuerMission, listRescuerCancellationReasons, listRescuerMissions } from "../api/mission";
 import { sosApiErrorMessage } from "../sos/sos-form";
@@ -41,6 +42,9 @@ export function useMissionDesk(token: Ref<string | null>, userId: Ref<string | n
   let disposed = false;
   let reasonController: AbortController | null = null;
   let reasonPending: Promise<void> | null = null;
+  let listController: AbortController | null = null;
+  let listPending: Promise<void> | null = null;
+  let listVerifiesCancellation = true;
   let listGeneration = 0;
   let reasonGeneration = 0;
   let sessionGeneration = 0;
@@ -72,62 +76,82 @@ export function useMissionDesk(token: Ref<string | null>, userId: Ref<string | n
     (!selectedReason.value.requiresCustomText ||
       (customReason.value.trim().length >= 10 && customReason.value.trim().length <= 200)));
 
-  async function load(): Promise<void> {
-    if (disposed || progressing.value) return; // Never read an uncommitted step and overwrite its acknowledgement.
-    // A read made while cancellation is pending cannot verify a later 409 conflict.
+  function invalidateList(): void {
+    ++listGeneration;
+    const controller = listController;
+    listController = null; listPending = null;
+    controller?.abort();
+    loading.value = false;
+  }
+
+  function load(): Promise<void> {
+    if (disposed || progressing.value) return Promise.resolve(); // Never verify an uncommitted step.
+    if (listPending && (listVerifiesCancellation || cancelling.value)) return listPending;
+    if (listPending) {
+      // A post-write verification must not join a read admitted during that write,
+      // including one reentered synchronously from invalidation's loading change.
+      invalidateList();
+      if (listPending) return listPending;
+    }
+    // Reads made during cancellation are never post-conflict verification.
     const verifiesCancellation = !cancelling.value;
-    const current = ++listGeneration;
     const owner = userId.value;
     if (!owner || !sessionKey.value) {
-      missions.value = [];
-      loading.value = false;
-      error.value = null;
-      return;
+      invalidateList(); missions.value = []; error.value = null;
+      return Promise.resolve();
     }
-    loading.value = true;
-    error.value = null;
-    try {
-      await ensureSession?.();
-      const bearer = token.value;
-      if (!bearer || !sessionKey.value || userId.value !== owner || current !== listGeneration) return;
-      const page = await listRescuerMissions(bearer);
-      if (current === listGeneration && userId.value === owner) {
+    const current = ++listGeneration, controller = new AbortController();
+    const valid = () => !disposed && !controller.signal.aborted && current === listGeneration && userId.value === owner && !!sessionKey.value;
+    const task = Promise.resolve().then(async () => {
+      try {
+        if (!valid()) return;
+        const page = await readMissionInformation(async signal => {
+          await ensureSession?.();
+          if (!valid() || signal.aborted || !token.value) throw new DOMException("Mission list cancelled", "AbortError");
+          return listRescuerMissions(token.value, 1, signal);
+        }, controller.signal);
+        if (!valid()) return;
         missions.value = page.items;
-        // A stale/in-flight list is invalidated when a terminal event arrives.
-        // Keep the write lock if the new list still claims that mission active;
-        // another explicit verification is safer than ignoring the room event.
+        if (!valid()) return;
+        // A still-active list cannot silently dismiss a terminal room event.
         if (terminalHold.value && !page.items.some((item) => item.id === terminalHold.value && isActiveMission(item.status))) {
           terminalHold.value = null;
         }
+        if (!valid()) return;
         if (completedMissionId.value && page.items.some((item) => isActiveMission(item.status) && item.id !== completedMissionId.value)) {
           completedMissionId.value = null;
         }
+        if (!valid()) return;
         progressBlocked.value = false;
+        if (!valid()) return;
         progressError.value = null;
+        if (!valid()) return;
         if (blocked.value && verifiesCancellation) {
           blocked.value = false;
+          if (!valid()) return;
           cancellationError.value = null;
         }
-        // A verified new active mission supersedes the prior cancellation banner.
-        // Do not imply the new mission was cancelled, or clear it on a failed read.
+        if (!valid()) return;
         if (cancelledMissionId.value && page.items.some((item) => isActiveMission(item.status) && item.id !== cancelledMissionId.value)) {
           cancelledMissionId.value = null;
         }
+      } catch (cause) {
+        if (valid()) error.value = sosApiErrorMessage(cause, "بارگذاری مأموریت‌ها ممکن نشد؛ دوباره تلاش کنید.");
+      } finally {
+        if (current === listGeneration) { listPending = null; listController = null; loading.value = false; }
       }
-    } catch (cause) {
-      if (current === listGeneration && userId.value === owner)
-        error.value = sosApiErrorMessage(cause, "بارگذاری مأموریت‌ها ممکن نشد؛ دوباره تلاش کنید.");
-    } finally {
-      if (current === listGeneration) loading.value = false;
-    }
+    });
+    listPending = task; listController = controller; listVerifiesCancellation = verifiesCancellation;
+    loading.value = true;
+    if (valid()) error.value = null;
+    return task;
   }
 
   function markTerminalEvent(id: string): void {
     if (disposed || !sessionKey.value || activeMission.value?.id !== id) return;
     // Do not let an earlier list reply resurrect a mission after its private
     // room reported a terminal transition. A fresh read must verify the outcome.
-    ++listGeneration;
-    loading.value = false;
+    invalidateList();
     terminalHold.value = id;
     invalidateReasons(); reasons.value = []; reasonId.value = ""; customReason.value = "";
   }
@@ -140,8 +164,7 @@ export function useMissionDesk(token: Ref<string | null>, userId: Ref<string | n
     const owner = userId.value;
     const session = sessionGeneration;
     // A list started before this write cannot restore a pre-commit status.
-    ++listGeneration;
-    loading.value = false;
+    invalidateList();
     error.value = null;
     progressing.value = true;
     progressError.value = null;
@@ -235,8 +258,7 @@ export function useMissionDesk(token: Ref<string | null>, userId: Ref<string | n
     const owner = userId.value;
     const session = sessionGeneration;
     // A list started before this cancellation is not a post-conflict verification.
-    ++listGeneration;
-    loading.value = false;
+    invalidateList();
     cancelling.value = true;
     cancellationError.value = null;
     try {
@@ -246,8 +268,7 @@ export function useMissionDesk(token: Ref<string | null>, userId: Ref<string | n
           cancellationMissionId.value !== mission.id || activeMission.value?.id !== mission.id) return;
       // A pre-commit list can arrive after the mutation and resurrect the old
       // active status. Ignore it; a later explicit refresh reads the committed row.
-      ++listGeneration;
-      loading.value = false;
+      invalidateList();
       error.value = null;
       missions.value = missions.value.map((item) => item.id === mission.id
         ? { ...item, status: "cancelled_by_rescuer", cancelledBy: "rescuer", cancellationReasonId: reason.id }
@@ -264,6 +285,7 @@ export function useMissionDesk(token: Ref<string | null>, userId: Ref<string | n
       // A lost response is not proof that the cancellation failed: the server may
       // already have reassigned the mission. Never invite a duplicate write until
       // a fresh list verifies what actually happened (as for progress writes).
+      invalidateList();
       blocked.value = true;
       cancellationError.value = cause instanceof ApiError && (cause.status === 409 || cause.status === 404)
         ? "وضعیت مأموریت تغییر کرده یا دیگر در دسترس نیست؛ فهرست را تازه کنید. هیچ لغو تازه‌ای تأیید نشد."
@@ -275,7 +297,7 @@ export function useMissionDesk(token: Ref<string | null>, userId: Ref<string | n
 
   function reset(): void {
     ++sessionGeneration;
-    ++listGeneration;
+    invalidateList();
     invalidateReasons();
     missions.value = [];
     loading.value = false;

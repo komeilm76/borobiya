@@ -1872,3 +1872,42 @@ for (const width of [1280, 390]) {
     });
   }
 }
+
+for (const width of [1280, 390]) {
+  test(`mission desk list deadline releases refresh and requires explicit verification at ${width}px`, async ({ page }) => {
+    test.setTimeout(90_000); await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: "reduce" });
+    await page.clock.install(); await installGpsFixture(page); await interceptServices(page, true, { mission: true });
+    await seedWorkspaceBack(page, "/_user/map_v2?tab=missions&custom=list");
+    const refresh = page.getByRole("button", { name: "تازه‌سازی وضعیت مأموریت", exact: true });
+    const advance = page.getByRole("button", { name: "شروع حرکت؛ در راه هستم", exact: true });
+    await expect(advance).toBeEnabled(); await expect(refresh).toBeEnabled();
+    // After initial app-owned assignment verification, control only the next UI refresh.
+    let reads = 0, release!: () => void; const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/_user/sos/missions?**", async route => {
+      if (new URL(route.request().url()).searchParams.get("role") !== "rescuer") return route.fallback();
+      const attempt = ++reads; if (attempt === 1) await held;
+      await route.fulfill({ json: attempt === 1 ? emptyPage : { ...emptyPage, items: [mission], total: 1, totalPages: 1 } });
+    });
+    const errors: string[] = [], writes: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("request", request => { if (request.url().includes("/api/_user/") && request.method() !== "GET") writes.push(request.url()); });
+    const starts = await page.evaluate(() => window.__mapV2Gps.starts());
+    const notice = page.getByText("در حال تأیید وضعیت از سرور؛ تغییر مرحله متوقف است.", { exact: true });
+    try {
+      await refresh.click(); await expect.poll(() => reads).toBe(1); await expect(notice).toBeVisible(); await expect(advance).toBeDisabled();
+      await page.clock.fastForward(11_000); await expect(notice).toBeVisible();
+      await page.clock.fastForward(1_100); await expect(notice).toHaveCount(0);
+      const failed = page.getByRole("alert").filter({ hasText: "وضعیت تازهٔ مأموریت تأیید نشد." });
+      await expect(failed).toBeVisible(); await expect(advance).toHaveCount(0); expect(reads).toBe(1);
+      await expectAccessible(page, "mission desk list timeout");
+      await failed.getByRole("button", { name: "بررسی دوبارهٔ وضعیت", exact: true }).click();
+      await expect(advance).toBeEnabled(); expect(reads).toBe(2); await expect(refresh).toBeFocused();
+      release(); await page.clock.fastForward(1_000);
+      await expect(advance).toBeEnabled(); await expect(failed).toHaveCount(0); expect(reads).toBe(2);
+      await expectAccessible(page, "mission desk explicit verification recovered");
+      expect(writes).toEqual([]); expect(errors).toEqual([]); expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts);
+      await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1); await expect(page).toHaveURL(/custom=list/);
+    } finally { release(); }
+  });
+}

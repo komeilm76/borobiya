@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { effectScope, ref, watch } from "vue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CancellationReason, Mission } from "@shared/index";
 import { ApiError } from "../api/http";
 import { advanceRescuerMission, cancelRescuerMission, listRescuerCancellationReasons, listRescuerMissions } from "../api/mission";
@@ -755,5 +755,129 @@ describe("mission cancellation reason read ownership", () => {
     expect(desk.missions.value).toEqual([]); expect(desk.reasons.value).toEqual([]); expect(desk.cancellationOpen.value).toBe(false);
     expect(listRescuerMissions).toHaveBeenCalledOnce(); expect(listRescuerCancellationReasons).toHaveBeenCalledOnce();
     expect(advanceRescuerMission).not.toHaveBeenCalled(); expect(cancelRescuerMission).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("mission desk bounded list ownership", () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("coalesces calls through the exact whole-read deadline and only a fresh success unlocks writes", async () => {
+    vi.useFakeTimers(); const desk = useMissionDesk(ref("token"), ref(rescuerId)); await desk.load();
+    const pending = deferred<{ items: Mission[]; total: number; totalPages: number }>();
+    vi.mocked(listRescuerMissions).mockReturnValueOnce(pending.promise);
+    const first = desk.load(); expect(desk.load()).toBe(first);
+    await vi.advanceTimersByTimeAsync(0); const signal = vi.mocked(listRescuerMissions).mock.calls[1]![2]!;
+    await vi.advanceTimersByTimeAsync(11_999); expect(desk.loading.value).toBe(true); expect(signal.aborted).toBe(false);
+    expect(desk.load()).toBe(first); expect(listRescuerMissions).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1); await first;
+    expect(signal.aborted).toBe(true); expect(desk.loading.value).toBe(false); expect(desk.error.value).toBeTruthy();
+    expect(desk.activeMission.value?.id).toBe(missionId); expect(desk.canAdvance.value).toBe(false);
+    await desk.advanceStatus(); await desk.showCancellation(); expect(advanceRescuerMission).not.toHaveBeenCalled();
+    pending.resolve({ items: [], total: 0, totalPages: 0 }); await vi.advanceTimersByTimeAsync(0);
+    expect(desk.activeMission.value?.id).toBe(missionId); expect(desk.error.value).toBeTruthy();
+    await desk.load(); expect(desk.error.value).toBeNull(); expect(desk.canAdvance.value).toBe(true); expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("includes held session recovery in the budget and suppresses its obsolete HTTP continuation", async () => {
+    vi.useFakeTimers(); const recovery = deferred<void>(); const ensure = vi.fn().mockReturnValueOnce(recovery.promise).mockResolvedValue(undefined);
+    const desk = useMissionDesk(ref("token"), ref(rescuerId), ensure);
+    const first = desk.load(); await vi.advanceTimersByTimeAsync(12_000); await first;
+    expect(listRescuerMissions).not.toHaveBeenCalled(); expect(desk.loading.value).toBe(false); expect(desk.error.value).toBeTruthy();
+    await desk.load(); recovery.resolve(); await vi.advanceTimersByTimeAsync(0);
+    expect(listRescuerMissions).toHaveBeenCalledOnce(); expect(ensure).toHaveBeenCalledTimes(2); expect(desk.error.value).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  for (const change of ["reset", "terminal", "relogin", "disposal"] as const) it(`settles ignored-abort reads immediately after ${change}`, async () => {
+    vi.useFakeTimers(); const token = ref<string | null>(bearer(rescuerId, "one")), scope = effectScope();
+    const desk = scope.run(() => useMissionDesk(token, ref(rescuerId)))!; await desk.load();
+    const pending = deferred<{ items: Mission[]; total: number; totalPages: number }>();
+    vi.mocked(listRescuerMissions).mockReturnValueOnce(pending.promise);
+    const old = desk.load(); await vi.advanceTimersByTimeAsync(0); const signal = vi.mocked(listRescuerMissions).mock.calls[1]![2]!;
+    if (change === "reset") desk.reset();
+    else if (change === "terminal") desk.markTerminalEvent(missionId);
+    else if (change === "relogin") token.value = bearer(rescuerId, "two");
+    else scope.stop();
+    await old; expect(signal.aborted).toBe(true); expect(desk.loading.value).toBe(false); expect(vi.getTimerCount()).toBe(0);
+    pending.resolve({ items: [mission], total: 1, totalPages: 1 }); await vi.advanceTimersByTimeAsync(0);
+    if (change === "terminal") { expect(desk.terminalHold.value).toBe(missionId); expect(desk.canAdvance.value).toBe(false); }
+    else expect(desk.missions.value).toEqual([]);
+    expect(desk.error.value).toBeNull(); scope.stop();
+  });
+
+  it("keeps one read through same-login bearer rotation", async () => {
+    const token = ref<string | null>(bearer(rescuerId, "one")); const desk = useMissionDesk(token, ref(rescuerId));
+    const pending = deferred<{ items: Mission[]; total: number; totalPages: number }>(); vi.mocked(listRescuerMissions).mockReturnValueOnce(pending.promise);
+    const old = desk.load(); await Promise.resolve(); await Promise.resolve();
+    const signal = vi.mocked(listRescuerMissions).mock.calls[0]![2]!; token.value = bearer(rescuerId, "one", 2);
+    expect(desk.load()).toBe(old); expect(signal.aborted).toBe(false);
+    pending.resolve({ items: [mission], total: 1, totalPages: 1 }); await old; expect(desk.activeMission.value?.id).toBe(missionId);
+  });
+
+  it("fences a queued loading reset/reopen and preserves only the newer pending owner", async () => {
+    const desk = useMissionDesk(ref("token"), ref(rescuerId)); let replaced = false, newer!: Promise<void>;
+    const stop = watch(desk.loading, loading => { if (loading && !replaced) { replaced = true; desk.reset(); newer = desk.load(); } }, { flush: "sync" });
+    try { const old = desk.load(); await old; await newer; expect(listRescuerMissions).toHaveBeenCalledOnce(); expect(desk.activeMission.value?.id).toBe(missionId); expect(desk.loading.value).toBe(false); }
+    finally { stop(); desk.reset(); }
+  });
+
+  it("does not publish the rest of an old result after a synchronous session reset", async () => {
+    const desk = useMissionDesk(ref("token"), ref(rescuerId)); let replaced = false;
+    const stop = watch(desk.missions, rows => {
+      if (!rows.length || replaced) return; replaced = true; desk.reset();
+      desk.progressError.value = "new owner progress warning"; desk.error.value = "new owner list warning";
+    }, { flush: "sync" });
+    try {
+      await desk.load(); expect(desk.missions.value).toEqual([]); expect(desk.loading.value).toBe(false);
+      expect(desk.progressError.value).toBe("new owner progress warning"); expect(desk.error.value).toBe("new owner list warning");
+      await desk.load(); expect(desk.error.value).toBeNull(); expect(desk.progressError.value).toBeNull();
+    } finally { stop(); desk.reset(); }
+  });
+
+  for (const action of ["progress", "cancel"] as const) it(`keeps uncertain ${action} locked across a list deadline until fresh verification`, async () => {
+    vi.useFakeTimers(); const desk = useMissionDesk(ref("token"), ref(rescuerId)); await desk.load();
+    if (action === "progress") { vi.mocked(advanceRescuerMission).mockRejectedValueOnce(new TypeError("lost response")); await desk.advanceStatus(); }
+    else { await desk.showCancellation(); desk.reasonId.value = reasons[0]!.id; vi.mocked(cancelRescuerMission).mockRejectedValueOnce(new TypeError("lost response")); await desk.confirmCancellation(); }
+    const pending = deferred<{ items: Mission[]; total: number; totalPages: number }>(); vi.mocked(listRescuerMissions).mockReturnValueOnce(pending.promise);
+    const read = desk.load(); await vi.advanceTimersByTimeAsync(12_000); await read;
+    expect(desk.error.value).toBeTruthy(); expect(desk.canAdvance.value).toBe(false); expect(desk.canCancel.value).toBe(false);
+    if (action === "progress") expect(desk.progressError.value).toBeTruthy();
+    else expect(desk.cancellationNeedsRefresh.value).toBe(true);
+    await desk.advanceStatus(); await desk.confirmCancellation();
+    expect(action === "progress" ? advanceRescuerMission : cancelRescuerMission).toHaveBeenCalledOnce();
+    await desk.load(); expect(desk.error.value).toBeNull();
+    expect(action === "progress" ? desk.canAdvance.value : desk.canCancel.value).toBe(true);
+    pending.resolve({ items: [], total: 0, totalPages: 0 }); await vi.advanceTimersByTimeAsync(0);
+    expect(desk.activeMission.value?.id).toBe(missionId); expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("does not coalesce post-conflict verification with a read reentered synchronously during invalidation", async () => {
+    const desk = useMissionDesk(ref("token"), ref(rescuerId)); await desk.load(); await desk.showCancellation(); desk.reasonId.value = reasons[0]!.id;
+    const write = deferred<void>(); vi.mocked(cancelRescuerMission).mockReturnValueOnce(write.promise);
+    const saving = desk.confirmCancellation(), during = deferred<{ items: Mission[]; total: number; totalPages: number }>();
+    vi.mocked(listRescuerMissions).mockReturnValueOnce(during.promise);
+    const old = desk.load(); await Promise.resolve(); await Promise.resolve();
+    const nested = deferred<{ items: Mission[]; total: number; totalPages: number }>(); vi.mocked(listRescuerMissions).mockReturnValueOnce(nested.promise);
+    let reentered!: Promise<void>, entered = false;
+    const stop = watch(desk.loading, loading => { if (!loading && !entered) { entered = true; reentered = desk.load(); } }, { flush: "sync" });
+    try {
+      write.reject(new ApiError(409, "MISSION_NOT_ACTIVE", "Changed")); await saving; await old;
+      const postConflict = desk.load(); expect(postConflict).not.toBe(reentered); await postConflict;
+      expect(desk.canCancel.value).toBe(true); expect(listRescuerMissions).toHaveBeenCalledTimes(4);
+    } finally { stop(); desk.reset(); during.resolve({ items: [], total: 0, totalPages: 0 }); nested.resolve({ items: [], total: 0, totalPages: 0 }); }
+  });
+
+  it("starts fresh post-conflict verification instead of joining an ignored-abort read from a pending cancellation", async () => {
+    vi.useFakeTimers(); const desk = useMissionDesk(ref("token"), ref(rescuerId)); await desk.load(); await desk.showCancellation(); desk.reasonId.value = reasons[0]!.id;
+    const write = deferred<void>(); vi.mocked(cancelRescuerMission).mockReturnValueOnce(write.promise);
+    const saving = desk.confirmCancellation(), pending = deferred<{ items: Mission[]; total: number; totalPages: number }>();
+    vi.mocked(listRescuerMissions).mockReturnValueOnce(pending.promise);
+    const old = desk.load(); await vi.advanceTimersByTimeAsync(0); const signal = vi.mocked(listRescuerMissions).mock.calls[1]![2]!;
+    write.reject(new ApiError(409, "MISSION_NOT_ACTIVE", "Changed")); await saving; await old;
+    expect(signal.aborted).toBe(true); expect(desk.cancellationNeedsRefresh.value).toBe(true);
+    await desk.load(); expect(listRescuerMissions).toHaveBeenCalledTimes(3); expect(desk.canCancel.value).toBe(true);
+    pending.resolve({ items: [], total: 0, totalPages: 0 }); await vi.advanceTimersByTimeAsync(0);
+    expect(desk.activeMission.value?.id).toBe(missionId); expect(cancelRescuerMission).toHaveBeenCalledOnce(); expect(vi.getTimerCount()).toBe(0);
   });
 });
