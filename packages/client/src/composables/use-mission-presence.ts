@@ -1,5 +1,6 @@
 import { computed, onScopeDispose, ref, watch, type Ref } from "vue";
 import type { MissionPresence } from "@shared/index";
+import { readMissionInformation } from "@/api/mission-information-read";
 import { getMissionPresence } from "@/api/mission";
 import { missionPresenceBadge } from "@/mission/presence";
 import { decodeAccessTokenClaims } from "./device-identity";
@@ -9,7 +10,8 @@ export function useMissionPresence(missionId: Ref<string | null>, token: Ref<str
   userId: Ref<string | null>, read = getMissionPresence) {
   const snapshot = ref<MissionPresence | null>(null);
   const now = ref(Date.now());
-  let epoch = 0;
+  let epoch = 0, lifetime = 0, disposed = false;
+  let pending: Promise<void> | null = null;
   let controller: AbortController | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
   // Presence is private to this mission and account. A renewed bearer for the
@@ -23,46 +25,59 @@ export function useMissionPresence(missionId: Ref<string | null>, token: Ref<str
     if (bearer.includes(".") && (claims?.sub !== owner || typeof claims.sessionId !== "string")) return null;
     return JSON.stringify([id, owner, claims?.sessionId ?? null]);
   });
-  async function refresh() {
-    const id = missionId.value;
-    const bearer = token.value;
-    const currentIdentity = identity.value;
-    if (!id || !bearer || !currentIdentity) return;
-    controller?.abort();
-    const abort = new AbortController();
-    controller = abort;
-    const current = ++epoch;
-    try {
-      const result = await read(bearer, id, abort.signal);
-      if (current !== epoch || abort.signal.aborted || identity.value !== currentIdentity) return;
-      snapshot.value = result.missionId === id ? result : null;
-    } catch {
-      if (current !== epoch || abort.signal.aborted) return;
-      if (identity.value === currentIdentity && token.value && token.value !== bearer) {
-        // A credential rejected after same-session rotation is not evidence that
-        // the participant disconnected. Retry with the current bearer.
-        void refresh();
-        return;
+  function refresh(): Promise<void> {
+    const id = missionId.value, currentIdentity = identity.value;
+    if (disposed || !id || !token.value || !currentIdentity) return Promise.resolve();
+    if (pending) return pending;
+    const abort = new AbortController(), current = ++epoch;
+    const valid = () => !disposed && current === epoch && !abort.signal.aborted && identity.value === currentIdentity;
+    const task = Promise.resolve().then(async () => {
+      try {
+        if (!valid()) return;
+        const result = await readMissionInformation(async signal => {
+          const bearer = token.value!;
+          try { return await read(bearer, id, signal); }
+          catch (cause) {
+            // Renewed credentials may repair a rejected read, but never start a
+            // new budget or survive a privacy boundary / expired operation.
+            if (!valid() || signal.aborted || !token.value || token.value === bearer) throw cause;
+            return read(token.value, id, signal);
+          }
+        }, abort.signal);
+        if (!valid()) return;
+        now.value = Date.now();
+        if (valid()) snapshot.value = result.missionId === id ? result : null;
+      } catch {
+        if (valid()) snapshot.value = null;
+      } finally {
+        if (current === epoch) { pending = null; controller = null; }
       }
-      snapshot.value = null;
-    }
+    });
+    controller = abort; pending = task;
+    now.value = Date.now();
+    return task;
   }
-  function stop() {
-    epoch++;
-    controller?.abort();
-    controller = null;
-    if (timer) clearInterval(timer);
+  function stop(): void {
+    epoch++; lifetime++;
+    const abort = controller;
+    controller = null; pending = null;
+    if (timer !== null) clearInterval(timer);
     timer = null;
+    abort?.abort();
     snapshot.value = null;
   }
   watch(identity, (next) => {
+    const current = lifetime + 1;
     stop();
-    if (!next) return;
+    if (disposed || !next || identity.value !== next || lifetime !== current) return;
     void refresh();
-    timer = setInterval(() => { now.value = Date.now(); void refresh(); }, 30_000);
+    // An injected read / reactive clock publication may synchronously switch
+    // identity. Never install an old owner's second poller after that switch.
+    if (disposed || identity.value !== next || lifetime !== current) return;
+    timer = setInterval(() => { void refresh(); }, 30_000);
     timer.unref?.();
   }, { immediate: true, flush: "sync" });
-  onScopeDispose(stop);
+  onScopeDispose(() => { disposed = true; stop(); });
   return { snapshot, now, refresh, stop,
     requester: computed(() => missionPresenceBadge(snapshot.value?.requester ?? null, now.value)),
     rescuer: computed(() => missionPresenceBadge(snapshot.value?.rescuer ?? null, now.value)) };

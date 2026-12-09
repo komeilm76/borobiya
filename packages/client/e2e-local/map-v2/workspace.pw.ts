@@ -960,7 +960,7 @@ for (const width of [1280, 390]) {
 
 type GpsInput = { lat: number; lon: number; accuracy: number; ageMs?: number; speed?: number };
 declare global {
-  interface Window { __mapV2Gps: { fix: (input: GpsInput) => void; fail: (code: number) => void; watches: () => number; starts: () => number } }
+  interface Window { __missionPresenceAudit: { aborts: number }; __mapV2Gps: { fix: (input: GpsInput) => void; fail: (code: number) => void; watches: () => number; starts: () => number } }
 }
 /** Native boundary fixture only; all permission/quality UI and domain logic remains mounted. */
 async function installGpsFixture(page: Page) {
@@ -1908,6 +1908,56 @@ for (const width of [1280, 390]) {
       await expectAccessible(page, "mission desk explicit verification recovered");
       expect(writes).toEqual([]); expect(errors).toEqual([]); expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts);
       await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1); await expect(page).toHaveURL(/custom=list/);
+    } finally { release(); }
+  });
+}
+
+for (const width of [1280, 390]) {
+  test(`mission presence timeout aborts stale verification and next poll recovers without expanding the team at ${width}px`, async ({ page }) => {
+    test.setTimeout(90_000); await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: "reduce" });
+    await page.clock.install(); await installGpsFixture(page); await interceptServices(page, true, { mission: true });
+    // Observe only the browser fetch signal; do not replace the reader or inspect component state.
+    await page.addInitScript(() => {
+      const original = window.fetch;
+      const audit = { aborts: 0 };
+      Object.defineProperty(window, "__missionPresenceAudit", { value: audit, configurable: true });
+      window.fetch = (input, init) => {
+        if (String(input).endsWith("/presence")) init?.signal?.addEventListener("abort", () => { audit.aborts++; }, { once: true });
+        return original(input, init);
+      };
+    });
+    const aborts = () => page.evaluate(() => window.__missionPresenceAudit.aborts);
+    let reads = 0, release!: () => void; const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route(`**/missions/${missionId}/presence`, async route => {
+      const number = ++reads; if (number === 2) await held;
+      await route.fulfill({ json: { missionId, requester: { online: number !== 2, lastSeenAt: new Date(Date.now()).toISOString(), username: "requester" },
+        rescuer: { online: number !== 2, lastSeenAt: new Date(Date.now()).toISOString(), username: "rescuer" } } });
+    });
+    const writes: string[] = [], errors: string[] = [];
+    page.on("request", request => { if (request.url().includes("/api/_user/") && request.method() !== "GET") writes.push(request.url()); });
+    page.on("pageerror", error => errors.push(error.message));
+    await seedWorkspaceBack(page, "/_user/map_v2?tab=missions&custom=presence");
+    const trigger = page.locator("#mission-tool-team"); await trigger.click();
+    const team = page.getByRole("region", { name: "اعضای مأموریت", exact: true });
+    const profiles = team.locator(".live-panel__member-copy strong");
+    await expect(profiles).toHaveText(["درخواست‌کننده", "امدادگر", "مدیر مرکز"]);
+    await expect(team.getByText("موقعیت در دسترس نیست", { exact: false })).toHaveCount(3);
+    const starts = await page.evaluate(() => window.__mapV2Gps.starts());
+    try {
+      await expect.poll(() => reads).toBe(1); await page.clock.fastForward(30_000); await expect.poll(() => reads).toBe(2);
+      await page.clock.fastForward(11_000); expect(await aborts()).toBe(0);
+      await page.clock.fastForward(1_100); await expect.poll(aborts).toBe(1); expect(reads).toBe(2);
+      await expect(profiles).toHaveText(["درخواست‌کننده", "امدادگر", "مدیر مرکز"]);
+      await expect(team.getByText(/وضعیت اتصال نامشخص|قطع اتصال/)).toHaveCount(0);
+      await expectAccessible(page, "compact mission team during presence timeout");
+      await page.clock.fastForward(18_000); await expect.poll(() => reads).toBe(3);
+      release(); await page.clock.fastForward(1_000); expect(reads).toBe(3); expect(await aborts()).toBe(1);
+      await expect(profiles).toHaveText(["درخواست‌کننده", "امدادگر", "مدیر مرکز"]);
+      await expectAccessible(page, "compact mission team after presence recovery");
+      await backAndSettle(page); await expect(team).toBeHidden(); await expect(trigger).toBeFocused();
+      expect(writes).toEqual([]); expect(errors).toEqual([]); expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts);
+      await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1); await expect(page).toHaveURL(/custom=presence/);
     } finally { release(); }
   });
 }

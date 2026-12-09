@@ -79,6 +79,9 @@ real-browser, external-network-offline, PostGIS or Android acceptance item.
 
 ---
 
+- [x] Mission presence verification recovery: bounded/coalesced reads, single-budget bearer renewal, unknown instead of stale disconnection inference, stop/disposal cleanup while retaining the compact V2 role/location-only card. Two distinct reviews and owner/real-adapter/desktop/phone evidence in `MAP_V2_VERIFICATION.md`; V1/native controls and assignment/mutation ownership remain unchanged. Live/backend/device/full-conformance/performance/retirement remain open.
+
+
 - [x] Mission desk list-read recovery: bound/coalesce the full UI list read including session recovery and body, abort obsolete ownership, supersede reads ineligible for post-conflict verification, preserve uncertainty locks and hand retry focus back safely. Two review passes and adapter/domain/desktop/phone evidence in `MAP_V2_VERIFICATION.md`; independent assignment/GPS owners and V1 remain unchanged. Live/backend/device/full-conformance/performance/retirement remain open.
 
 

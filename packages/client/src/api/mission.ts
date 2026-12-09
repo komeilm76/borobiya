@@ -43,7 +43,7 @@ export async function getMissionPresence(token: string, missionId: string, signa
   const route = apiRoutes.sos.getMissionPresence;
   const id = route.schema.params.parse({ id: missionId }).id;
   return missionPresenceSchema.parse(await requestJson<unknown>(route.url.replace(":id", encodeURIComponent(id)),
-    { accessToken: token, signal }));
+    { accessToken: token, cache: "no-store", signal }));
 }
 
 export async function getMissionBrief(token: string, missionId: string, signal?: AbortSignal): Promise<MissionBrief> {

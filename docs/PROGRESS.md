@@ -4,6 +4,9 @@
 
 ---
 
+- Mission presence recovery: coalesced 12s whole-read budget, bounded same-login bearer retry, unknown on failed/expired verification, abort/retained-callback disposal fences and one30s poller. V2 keeps its role/location-only team card; V1 chips and assignment/GPS/mutation owners are unchanged. Two review passes; focused **72/9 tests**, **2/2 final mounted**, full **108/108 Chromium**, **2887 unit tests**, lint/typecheck/build and whitespace pass; evidence is in MAP_V2_VERIFICATION.md. No active resources/tests removed; live/device/full-conformance/performance/retirement remain open.
+
+
 - Mission desk list-read recovery: one coalesced 12s whole-operation budget (session recovery/auth/body/schema), owner abort on obsolete context/write/terminal boundaries, explicit post-conflict verification and safe V2 retry focus. Both uncertainty locks survive timeout; no mutation timers/retries or assignment/GPS owner changes. Two review passes; focused **131/8 tests**, **7/7 mounted**, full **106/106 Chromium**, **2872 unit tests**, lint/typecheck/build and whitespace pass. Evidence is recorded in MAP_V2_VERIFICATION.md. No active resources/tests removed; V1 remains, with live/device/conformance/performance/retirement open.
 
 
