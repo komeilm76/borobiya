@@ -1,6 +1,6 @@
 <template>
   <!-- Match the route chooser: a nonmodal, bounded sheet over the visible map. -->
-  <Transition :name="sheetTransitionName">
+  <Transition :name="sheetTransitionName" @after-enter="emit('after-enter')" @after-leave="emit('after-leave')">
   <section v-if="open && (api?.point.value || missionId)" class="point-transport-choices-shell"
     :class="{ 'point-transport-choices-shell--mission': !!missionId }"
     role="region" aria-label="انتخاب وسیلهٔ حرکت" @keydown.esc.stop.prevent="emit('close')">
@@ -47,7 +47,7 @@ const props = defineProps<{
   open: boolean;
   showSearch: boolean;
 }>();
-const emit = defineEmits<{ close: []; confirm: [mode: TransportProfile]; search: [] }>();
+const emit = defineEmits<{ 'after-enter': []; 'after-leave': []; close: []; confirm: [mode: TransportProfile]; search: [] }>();
 const currentProfile = () => props.api?.profile.value ?? props.missionProfile ?? "car";
 const selected = ref<TransportProfile>(currentProfile());
 // Never carry an unconfirmed choice into a new destination/assignment or reopened sheet.
@@ -76,7 +76,7 @@ section.point-transport-choices-shell { position: fixed; z-index: 7; pointer-eve
 .point-transport-choices__card[aria-pressed="true"] { border-color: rgb(var(--v-theme-primary));
   box-shadow: inset 0 0 0 1px rgb(var(--v-theme-primary)); background: rgba(var(--v-theme-primary), .12); }
 .point-transport-choices__name { flex: 1; font-weight: 800; }
-.point-transport-choices__selected { color: rgb(var(--v-theme-primary)); font-size: .82rem; font-weight: 800; }
+.point-transport-choices__selected { color: rgb(var(--v-theme-on-surface)); font-size: .82rem; font-weight: 800; }
 .point-transport-choices__card:focus-visible, .point-transport-choices__header :deep(.v-btn:focus-visible),
 .point-transport-choices__footer :deep(.v-btn:focus-visible) {
   outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }

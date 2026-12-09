@@ -79,6 +79,9 @@ real-browser, external-network-offline, PostGIS or Android acceptance item.
 
 ---
 
+- [x] V2 Trips route/transport chooser transactions: snapshot-safe preview rollback, current explicit once-only confirmation, withdrawal/disposal fences and actual sheet transition focus; retain verification-loss privacy clear and native V1 behavior. Two review passes and executable/desktop/phone results in `MAP_V2_VERIFICATION.md`. Live backend/device/full visual/assistive-technology/performance and retirement acceptance remain open.
+
+
 - [x] V2 Trips saved-place dialog lifecycle/storage recovery: copy create coordinates, admit current IDs, clear drafts on dismissal/context loss, restore post-leave focus, expose failed-delete feedback and guard retained/disposed confirmation/persistence callbacks. Two review passes and executable/desktop/phone checks in `MAP_V2_VERIFICATION.md`. Cross-tab merge policy, live/device/full-conformance/performance and V1 retirement remain outside this increment.
 
 

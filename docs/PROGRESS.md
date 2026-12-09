@@ -4,6 +4,9 @@
 
 ---
 
+- Trips route/transport chooser increment: previews now belong to a current route-array/login/destination transaction, so cancel/unmount only rolls back a still-current snapshot and stale confirmation cannot change transport. Real transition events own entry/return focus. Two review passes fixed synchronous rollback/context races, async recalculation focus and selected-label dark contrast. Focused **70/5 tests** and **5/5 mounted** pass; full Chromium **96/96**, client **2,150/329**, shared **65/11**, server **607/60**, lint/types/build/whitespace pass (see MAP_V2_VERIFICATION.md). Existing verification failure still clears the private trip plan. No active tests/resources removed; V1 and live/device/full-conformance/performance/retirement gates remain intact.
+
+
 - Trips saved-place dialog increment: create/rename/delete now clear stale drafts, snapshot create coordinates, validate current IDs, dismiss on editable-context loss, and restore post-leave focus with a deleted-control fallback. Failed create/delete storage shows in-dialog feedback and supports explicit retry; retained callbacks cannot persist after scope disposal. Two review passes and **26/4 focused tests**, **5/5 mounted cases** pass; full Chromium **92/92**, client **2,137/328**, shared **65/11**, server **607/60**, lint/types/build/whitespace pass (see MAP_V2_VERIFICATION.md). No resources/tests removed, storage format/V1 unchanged; live backend/device/full-conformance/performance and retirement gates remain open.
 
 

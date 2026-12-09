@@ -1717,3 +1717,67 @@ for (const width of [1280, 390]) {
     await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1);
   });
 }
+
+async function planChoiceTrip(page: Page) {
+  await seedWorkspaceBack(page, "/_user/map_v2?custom=keep"); await page.locator("#v2-confirm-point").click();
+  await page.getByRole("button", { name: "جست‌وجوی مکان یا آدرس" }).click();
+  await page.getByRole("textbox", { name: "نام مکان یا خیابان" }).fill("پارک");
+  await page.getByRole("button", { name: /پارک نمونه/ }).click();
+  await page.getByRole("button", { name: "سفر", exact: true }).click();
+  await expect(page.getByText("۲ کیلومتر", { exact: true })).toBeVisible();
+}
+for (const width of [1280, 390]) {
+  test(`trip route and transport choices cancel accept and restore plan focus at ${width}px`, async ({ page }) => {
+    test.setTimeout(90_000); await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: width === 390 ? "reduce" : "no-preference" });
+    await installGpsFixture(page); await interceptServices(page);
+    const writes: string[] = [], errors: string[] = []; let routeReads = 0;
+    page.on("request", request => { if (new URL(request.url()).pathname === "/route") routeReads++;
+      if (request.url().includes("/api/_user/") && request.method() !== "GET") writes.push(request.url()); });
+    page.on("pageerror", error => errors.push(error.message)); await planChoiceTrip(page);
+    const baseline = routeReads, starts = await page.evaluate(() => window.__mapV2Gps.starts()); expect(baseline).toBeGreaterThan(0);
+    const routeTrigger = page.getByRole("button", { name: /انتخاب مسیر دیگر/ });
+    const routeSheet = page.locator("#map-point-route-choices-sheet"), plan = page.locator("#map-point-route-sheet");
+    await routeTrigger.click(); await expect(routeSheet).toBeFocused(); await expectAccessible(page, "trip route alternatives");
+    await page.getByRole("button", { name: /مسیر ۲ مسیر جایگزین/ }).click();
+    await backAndSettle(page); await expect(routeSheet).toHaveCount(0); await expect(plan).toBeFocused();
+    await expect(page.getByText("۲ کیلومتر", { exact: true })).toBeVisible();
+    await routeTrigger.click(); await page.getByRole("button", { name: /مسیر ۲ مسیر جایگزین/ }).click();
+    await page.getByRole("button", { name: "تأیید مسیر انتخابی", exact: true }).click();
+    await expect(plan).toBeFocused(); await expect(page.getByText("۲٫۵ کیلومتر", { exact: true })).toBeVisible();
+    await routeTrigger.click(); await page.getByRole("button", { name: /مسیر ۱ سریع‌ترین/ }).click(); await page.keyboard.press("Escape");
+    await expect(plan).toBeFocused(); await expect(page.getByText("۲٫۵ کیلومتر", { exact: true })).toBeVisible();
+    const transport = page.getByRole("button", { name: /انتخاب وسیلهٔ دیگر/ }), transportSheet = page.locator("#map-point-transport-choices-sheet");
+    await transport.click(); await expect(transportSheet).toBeFocused(); await expectAccessible(page, "trip transport choices");
+    await transportSheet.getByRole("button", { name: "پیاده", exact: true }).click(); await backAndSettle(page);
+    await expect(plan).toBeFocused(); expect(routeReads).toBe(baseline);
+    await transport.click(); await expect(transportSheet.getByRole("button", { name: /خودرو/ })).toHaveAttribute("aria-pressed", "true");
+    await transportSheet.getByRole("button", { name: "پیاده", exact: true }).click();
+    await page.getByRole("button", { name: "تأیید وسیلهٔ انتخابی", exact: true }).click(); await expect(transportSheet).toHaveCount(0); await expect(plan).toBeFocused();
+    await expect.poll(() => routeReads).toBe(baseline + 1);
+    expect(writes).toEqual([]); expect(errors).toEqual([]); expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts);
+    await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1); await expect(page).toHaveURL(/custom=keep/);
+  });
+  test(`trip choices withdraw without resurrecting previews on verification loss at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 }); await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: "reduce" });
+    await page.clock.install(); await installGpsFixture(page); await interceptServices(page);
+    let failedReads = 0, routeReads = 0; const writes: string[] = [], errors: string[] = [];
+    page.on("request", request => { if (new URL(request.url()).pathname === "/route") routeReads++;
+      if (request.url().includes("/api/_user/") && request.method() !== "GET") writes.push(request.url()); });
+    page.on("pageerror", error => errors.push(error.message)); await planChoiceTrip(page);
+    const baseline = routeReads, starts = await page.evaluate(() => window.__mapV2Gps.starts()); expect(baseline).toBeGreaterThan(0);
+    await page.getByRole("button", { name: /انتخاب مسیر دیگر/ }).click();
+    await page.getByRole("button", { name: /مسیر ۲ مسیر جایگزین/ }).click();
+    await page.route("**/api/_user/sos/missions?**", route => { failedReads++; return route.fulfill({ status: 503, json: { error: true, code: "UNAVAILABLE", message: "offline" } }); });
+    await page.clock.fastForward(31_000); await expect.poll(() => failedReads).toBeGreaterThan(0);
+    await expect(page.locator("#map-point-route-choices-sheet")).toHaveCount(0);
+    await page.route("**/api/_user/sos/missions?**", route => route.fulfill({ json: emptyPage }));
+    await page.getByRole("button", { name: "بررسی دوباره", exact: true }).click();
+    await expect(page.locator("#v2-confirm-point")).toBeEnabled();
+    await expect(page.locator("#map-point-route-choices-sheet")).toHaveCount(0);
+    await expect(page.locator("#map-point-transport-choices-sheet")).toHaveCount(0);
+    await expect(page.locator(".v2-map-marker[data-kind=destination]")).toHaveCount(0);
+    expect(routeReads).toBe(baseline); expect(writes).toEqual([]); expect(errors).toEqual([]);
+    expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts); await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1);
+  });
+}

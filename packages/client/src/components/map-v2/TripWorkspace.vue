@@ -60,9 +60,9 @@
     <PointRouteSheet managed-back :api="api" :reverse="trip.reverse" :origin-reverse="trip.originReverse" :own-position="trip.own.position.value"
       :can-choose-origin="canPlan" :choices-open="choicesOpen || transportOpen" :picking-origin="trip.editingOrigin.value" :show-search="false"
       v-model:confirm-delete-open="deleteOpen" @start="trip.start" @choose-origin="trip.editingOrigin.value = true"
-      @use-gps-origin="trip.useGpsOrigin" @choose-route="openChoices" @choose-transport="transportOpen = true" @layout-change="trip.fit" />
-    <PointRouteChoicesSheet :api="api" :open="choicesOpen" :show-search="false" @choose="api.choose" @confirm="choicesOpen = false" @close="cancelChoices" />
-    <PointTransportChoicesSheet :api="api" :open="transportOpen" :show-search="false" @confirm="confirmTransport" @close="transportOpen = false" />
+      @use-gps-origin="trip.useGpsOrigin" @choose-route="choices.open('routes')" @choose-transport="choices.open('transport')" @layout-change="trip.fit" />
+    <PointRouteChoicesSheet :api="api" :open="choicesOpen" :show-search="false" @choose="choices.preview" @confirm="choices.accept" @close="choices.dismiss" @after-enter="choices.afterEnter('routes')" @after-leave="restoreChoiceFocus('routes')" />
+    <PointTransportChoicesSheet :api="api" :open="transportOpen" :show-search="false" @confirm="choices.confirmTransport" @close="choices.dismiss" @after-enter="choices.afterEnter('transport')" @after-leave="restoreChoiceFocus('transport')" />
   </div>
 
   <v-dialog :close-on-back="false" data-v2-back="trip" data-v2-surface="save" :model-value="places.saveOpen.value" @update:model-value="open => { if (!open) places.dismiss('save'); }" @after-leave="restorePlaceFocus('save')" max-width="26rem" aria-labelledby="v2-save-title">
@@ -88,7 +88,7 @@
 import { computed, defineAsyncComponent, nextTick, ref, watch } from "vue";
 import { useMotion } from "@/composables/useMotion";
 import { formatRouteDistance } from "@/sos/route-preview";
-import type { TransportProfile } from "@/api/mission-routing";
+import { useTripChoices } from "@/map-v2/use-trip-choices";
 import { useSavedPlaceDialogs } from "@/map-v2/use-saved-place-dialogs";
 import { useTripTelemetry } from "@/map-v2/use-trip-telemetry";
 import type { useTripWorkspace } from "@/map-v2/use-trip-workspace";
@@ -109,10 +109,23 @@ function retryGps(): void {
 }
 const transition = useMotion().transitionName("v2-surface");
 const remaining = computed(() => api.remaining.value === null ? '—' : formatRouteDistance(api.remaining.value));
-const choicesOpen = ref(false), transportOpen = ref(false), deleteOpen = ref(false), endOpen = ref(false);
-watch([choicesOpen, transportOpen], ([choices, transport]) => {
-  void nextTick(() => document.getElementById(choices ? "map-point-route-choices-sheet" : transport ? "map-point-transport-choices-sheet" : "map-point-route-sheet")?.focus());
+const deleteOpen = ref(false), endOpen = ref(false);
+const choices = useTripChoices({
+  context: computed(() => props.trip.sessionKey.value && api.point.value
+    ? JSON.stringify([props.trip.sessionKey.value, api.point.value.lat, api.point.value.lon]) : null),
+  available: computed(() => props.canPlan && !props.trip.picking.value && !api.navigating.value),
+  loading: api.loading, routes: api.routes, index: api.index, choose: api.choose, changeProfile: api.changeProfile,
+  focus: panel => {
+    if (document.querySelector(".v-overlay--active:not(.v-tooltip):not(.v-snackbar)")) return;
+    document.getElementById(panel === "routes" ? "map-point-route-choices-sheet" : panel === "transport"
+      ? "map-point-transport-choices-sheet" : "map-point-route-sheet")?.focus({ preventScroll: true });
+  }
 });
+const choicesOpen = choices.routesOpen, transportOpen = choices.transportOpen;
+function restoreChoiceFocus(panel: "routes" | "transport"): void {
+  if (document.querySelector(".v-overlay--active:not(.v-tooltip):not(.v-snackbar)")) { choices.discardFocus(); return; }
+  choices.afterLeave(panel);
+}
 const places = useSavedPlaceDialogs({
   context: computed(() => props.canPlan && props.trip.picking.value && props.trip.sessionKey.value
     ? JSON.stringify([props.trip.sessionKey.value, props.trip.pickingOrigin.value ? "origin" : "destination"]) : null),
@@ -130,13 +143,9 @@ function restorePlaceFocus(surface: "save" | "remove"): void {
   if (document.querySelector(".v-overlay--active:not(.v-tooltip):not(.v-snackbar)")) { places.discardFocus(); return; }
   places.afterLeave(surface);
 }
-let previousChoice = 0;
 watch(props.trip.sessionKey, () => {
-  choicesOpen.value = false; transportOpen.value = false; deleteOpen.value = false; endOpen.value = false;
+  deleteOpen.value = false; endOpen.value = false;
 }, { flush: "sync" });
-function openChoices(): void { previousChoice = api.index.value; choicesOpen.value = true; }
-function cancelChoices(): void { api.choose(previousChoice); choicesOpen.value = false; }
-function confirmTransport(profile: TransportProfile): void { api.changeProfile(profile); transportOpen.value = false; }
 defineExpose({ dismiss: (surface?: string) => {
   // Arrival can appear above an already-open end-trip dialog; dismiss the actual
   // top surface, not a fixed priority that could change a hidden confirmation.
@@ -150,9 +159,7 @@ defineExpose({ dismiss: (surface?: string) => {
       default: return false;
     }
   }
-  if (choicesOpen.value) { cancelChoices(); return true; }
-  if (transportOpen.value) { transportOpen.value = false; return true; }
-  return false;
+  return choices.dismiss();
 } });
 </script>
 <style scoped>

@@ -1,6 +1,6 @@
 <template>
   <!-- A separate, scrollable route chooser; the map remains visible behind it. -->
-  <Transition :name="sheetTransitionName">
+  <Transition :name="sheetTransitionName" @after-enter="emit('after-enter')" @after-leave="emit('after-leave')">
   <section v-if="open && api.point.value" class="point-route-choices-shell"
     role="region" aria-label="انتخاب مسیر" @keydown.esc.stop.prevent="emit('close')">
     <v-card id="map-point-route-choices-sheet" class="point-route-choices bb-floating-card bb-map-navigation-card bb-motion-rise" elevation="3" rounded="xl" dir="rtl" tabindex="-1">
@@ -44,7 +44,7 @@ import type { usePointRoute } from "@/composables/use-point-route";
 import { formatRouteDistance, formatRouteDuration } from "@/sos/route-preview";
 const sheetTransitionName = useMotion().transitionName("bb-motion-rise");
 defineProps<{ api: ReturnType<typeof usePointRoute>; open: boolean; showSearch: boolean }>();
-const emit = defineEmits<{ close: []; choose: [index: number]; confirm: []; search: [] }>();
+const emit = defineEmits<{ 'after-enter': []; 'after-leave': []; close: []; choose: [index: number]; confirm: []; search: [] }>();
 </script>
 
 <style scoped>
@@ -70,7 +70,7 @@ section.point-route-choices-shell { position: fixed; z-index: 7; pointer-events:
 .point-route-choices__name { display: grid; flex: 1 1 10rem; font-weight: 800; }
 .point-route-choices__name small { font-size: .8rem; font-weight: 500; }
 .point-route-choices__metrics { flex: 1 1 10rem; font-size: .86rem; }
-.point-route-choices__selected { color: rgb(var(--v-theme-primary)); font-size: .82rem; font-weight: 800; }
+.point-route-choices__selected { color: rgb(var(--v-theme-on-surface)); font-size: .82rem; font-weight: 800; }
 .point-route-choices__card:focus-visible, .point-route-choices__header :deep(.v-btn:focus-visible),
 .point-route-choices__footer :deep(.v-btn:focus-visible) {
   outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
