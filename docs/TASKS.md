@@ -79,6 +79,9 @@ real-browser, external-network-offline, PostGIS or Android acceptance item.
 
 ---
 
+- [x] Mission information metadata deadlines: bound brief/photo-access auth+headers+body+schema at 12s, support caller photo cancellation, prevent canceled auth retry continuation and preserve explicit retry/current UI ownership. Two review passes and real-adapter/desktop/phone evidence in `MAP_V2_VERIFICATION.md`. Image loading, other mission read budgets, live backend/device/full-conformance/performance and retirement remain separate.
+
+
 - [x] V2 Trips route/transport chooser transactions: snapshot-safe preview rollback, current explicit once-only confirmation, withdrawal/disposal fences and actual sheet transition focus; retain verification-loss privacy clear and native V1 behavior. Two review passes and executable/desktop/phone results in `MAP_V2_VERIFICATION.md`. Live backend/device/full visual/assistive-technology/performance and retirement acceptance remain open.
 
 

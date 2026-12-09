@@ -12,16 +12,19 @@ import {
 } from "@shared/index";
 import { apiRoutes } from "@shared/api";
 import { apiBasePath, requestJson } from "./http";
+import { readMissionInformation } from "./mission-information-read";
 
 const paginatedSosRequestsSchema = paginatedResponseSchema(sosRequestRecordSchema);
 
 /** Issue a 60-second same-origin URL after the live bearer/session and participant checks. */
-export async function getSosPhotoSrc(requestId: string, accessToken: string): Promise<string> {
+export async function getSosPhotoSrc(requestId: string, accessToken: string, signal?: AbortSignal): Promise<string> {
   const path = apiRoutes.sos.getPhotoAccess.url.replace(":id", encodeURIComponent(requestId));
-  const response = await requestJson<unknown>(path, { accessToken });
-  const access = apiRoutes.sos.getPhotoAccess.schema.responses[200].parse(response);
-  // The server-chosen URL is app-relative; never turn an untrusted photoUrl into a browser origin.
-  return `${apiBasePath()}${access.url}`;
+  return readMissionInformation(async requestSignal => {
+    const response = await requestJson<unknown>(path, { accessToken, cache: "no-store", signal: requestSignal });
+    const access = apiRoutes.sos.getPhotoAccess.schema.responses[200].parse(response);
+    // Never turn an untrusted photoUrl into a browser origin.
+    return `${apiBasePath()}${access.url}`;
+  }, signal);
 }
 
 export type PaginatedSosRequests = z.infer<typeof paginatedSosRequestsSchema>;

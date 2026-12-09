@@ -4,6 +4,9 @@
 
 ---
 
+- Mission information read-deadline increment: brief and signed photo-access metadata now have a 12s whole-operation budget covering auth recovery/body/schema, linked caller cancellation and explicit retry. Existing identity/session/same-origin boundaries remain; photo signal is backwards-compatible. Two reviews reproduced/fixed canceled post-refresh retries and verified independent shared-auth readers. Focused **52/7 tests**, **8/8 mounted** pass; full Chromium **100/100**, client **2,166/330**, shared **65/11**, server **607/60**, lint/types/build/whitespace pass (see MAP_V2_VERIFICATION.md). No tests/resources removed; image bytes, other unbounded reads, live/device/full-conformance/performance and V1 retirement remain outside acceptance.
+
+
 - Trips route/transport chooser increment: previews now belong to a current route-array/login/destination transaction, so cancel/unmount only rolls back a still-current snapshot and stale confirmation cannot change transport. Real transition events own entry/return focus. Two review passes fixed synchronous rollback/context races, async recalculation focus and selected-label dark contrast. Focused **70/5 tests** and **5/5 mounted** pass; full Chromium **96/96**, client **2,150/329**, shared **65/11**, server **607/60**, lint/types/build/whitespace pass (see MAP_V2_VERIFICATION.md). Existing verification failure still clears the private trip plan. No active tests/resources removed; V1 and live/device/full-conformance/performance/retirement gates remain intact.
 
 

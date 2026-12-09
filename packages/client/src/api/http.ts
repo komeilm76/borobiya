@@ -86,7 +86,12 @@ function validTimeoutMs(timeoutMs: number | undefined): number | null {
     : null;
 }
 
+function checkCallerAbort(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new DOMException("Request cancelled", "AbortError");
+}
+
 async function fetchJson(url: string, options: JsonRequestOptions, token: string | null): Promise<Response> {
+  checkCallerAbort(options.signal);
   const timeoutMs = validTimeoutMs(options.timeoutMs);
   if (timeoutMs === null) return fetch(url, buildJsonInit(options, token));
 
@@ -129,9 +134,11 @@ export async function requestJson<T>(
   const url = `${apiBasePath()}${path}`;
   const initialToken = options.accessToken ?? null;
   let response = await fetchJson(url, options, initialToken);
+  checkCallerAbort(options.signal);
 
   if (response.status === 401 && initialToken && !options.skipAuthRefresh && registeredRefresher) {
     const refreshedToken = await refreshAccessTokenAfterUnauthorized(initialToken);
+    checkCallerAbort(options.signal);
     if (refreshedToken) {
       response = await fetchJson(url, options, refreshedToken);
     }
@@ -144,6 +151,7 @@ export async function requestJson<T>(
     payload = undefined;
   }
 
+  checkCallerAbort(options.signal);
   if (!response.ok) {
     const errorPayload = payload && typeof payload === "object" ? payload as ErrorPayload : {};
     throw new ApiError(

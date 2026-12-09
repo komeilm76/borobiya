@@ -104,6 +104,32 @@ describe("same-origin API client", () => {
     );
   });
 
+  it("does not start fetch for a pre-aborted caller", async () => {
+    const caller = new AbortController(); caller.abort(); const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);
+    await expect(requestJson("/_user/me", { accessToken: "token", signal: caller.signal })).rejects.toMatchObject({ name: "AbortError" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("does not retry an aborted request when shared session recovery completes later", async () => {
+    let release!: (token: string) => void;
+    const refresh = new Promise<string>(resolve => { release = resolve; }); const recover = vi.fn(() => refresh);
+    registerAccessTokenRefresher(recover);
+    const fetcher = vi.fn(async () => new Response("{}", { status: 401 })); vi.stubGlobal("fetch", fetcher);
+    const caller = new AbortController(), result = requestJson("/_user/me", { accessToken: "token", signal: caller.signal });
+    const rejected = expect(result).rejects.toMatchObject({ name: "AbortError" });
+    await vi.waitFor(() => expect(recover).toHaveBeenCalledOnce()); caller.abort(); release("rotated"); await rejected;
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+
+  it("does not publish an ignored-abort body result after caller cancellation", async () => {
+    let release!: (value: unknown) => void;
+    const body = new Promise<unknown>(resolve => { release = resolve; });
+    const json = vi.fn(() => body); vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json })));
+    const caller = new AbortController(), result = requestJson("/_user/me", { signal: caller.signal });
+    const rejected = expect(result).rejects.toMatchObject({ name: "AbortError" });
+    await vi.waitFor(() => expect(json).toHaveBeenCalledOnce()); caller.abort(); release({ private: true }); await rejected;
+  });
+
   it("aborts and rejects with REQUEST_TIMEOUT when timeoutMs elapses", async () => {
     vi.useFakeTimers();
     try {

@@ -58,7 +58,7 @@ describe("at-a-glance mission progress and information", () => {
     expect(info.indexOf('class="mission-brief__id"')).toBeGreaterThan(info.indexOf('<details class="mission-brief__details">'));
     expect(info).toContain('مختصات ثبت‌شدهٔ حادثه');
     expect(info).toContain('getMissionBrief(token, id, controller.signal)');
-    expect(info).toContain('getSosPhotoSrc(id, token)');
+    expect(info).toContain('getSosPhotoSrc(id, token, controller?.signal)');
   });
 
   it("resolves an approximate incident address, fetches available photos automatically and copies the complete ID", () => {

@@ -187,7 +187,7 @@ async function loadPhoto() {
   const current = generation;
   photoLoading.value = true; photoError.value = null; viewer.error.value = null;
   try {
-    const src = await getSosPhotoSrc(id, token);
+    const src = await getSosPhotoSrc(id, token, controller?.signal);
     if (current === generation && props.visible && auth.user?.id === owner && auth.accessToken === token && brief.value?.sosRequestId === id) {
       photoSrc.value = src;
       photoLoadedAt.value = Date.now();

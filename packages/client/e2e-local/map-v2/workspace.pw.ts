@@ -1781,3 +1781,48 @@ for (const width of [1280, 390]) {
     expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts); await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1);
   });
 }
+
+for (const width of [1280, 390]) {
+  for (const kind of ["brief", "photo"] as const) {
+    test(`mission information ${kind} deadline releases loading and permits explicit retry at ${width}px`, async ({ page }) => {
+      test.setTimeout(90_000); await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: "reduce" });
+      await page.clock.install(); await installGpsFixture(page); await interceptServices(page, true, { mission: true });
+      let release!: () => void; const held = new Promise<void>(resolve => { release = resolve; });
+      let briefReads = 0; const photoReads = await missionPhotoFixture(page, number => kind === "photo" && number === 1 ? held : Promise.resolve());
+      if (kind === "brief") await page.route(`**/missions/${missionId}/brief`, async route => {
+        const number = ++briefReads; if (number === 1) await held;
+        await route.fulfill({ json: { missionId, sosRequestId: offerId, requesterName: "photo_requester", incidentTypeName: number === 1 ? "اطلاعات قدیمی" : "اطلاعات تازه",
+          description: "شرح حادثهٔ آزمایشی برای بررسی مهلت دریافت", incident, hasPhoto: true } });
+      });
+      const writes: string[] = [], errors: string[] = [];
+      page.on("request", request => { if (request.url().includes("/api/_user/") && request.method() !== "GET") writes.push(request.url()); });
+      page.on("pageerror", error => errors.push(error.message));
+      await seedWorkspaceBack(page, "/_user/map_v2?tab=missions&custom=keep"); await page.locator("#mission-tool-status").click();
+      const panel = page.locator("#mission-status-panel"), info = panel.locator(".mission-brief");
+      const spinner = info.getByRole("status").filter({ hasText: kind === "brief" ? "در حال دریافت اطلاعات حادثه" : "در حال دریافت تصویر" });
+      const thumbnail = page.getByRole("button", { name: "نمایش تصویر حادثه در اندازهٔ بزرگ", exact: true });
+      await expect(spinner).toBeVisible(); await expect.poll(() => kind === "brief" ? briefReads : photoReads()).toBe(1);
+      const starts = await page.evaluate(() => window.__mapV2Gps.starts());
+      try {
+        await page.clock.fastForward(11_000); await expect(spinner).toBeVisible();
+        await page.clock.fastForward(1_100); await expect(spinner).toHaveCount(0);
+        const alert = info.getByRole("alert").filter({ hasText: kind === "brief" ? "اطلاعات حادثه در دسترس نیست" : "دریافت تصویر ممکن نشد" });
+        await expect(alert).toBeVisible(); await expectAccessible(page, `mission ${kind} timeout retry`);
+        await expect(panel).toBeVisible(); await expect(page.getByRole("button", { name: /حادثه SOS، حادثه/ })).toHaveCount(1);
+        await alert.getByRole("button", { name: "تلاش دوباره", exact: true }).click();
+        await expect(thumbnail).toBeVisible(); await expect.poll(() => thumbnail.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(640);
+        if (kind === "brief") { expect(briefReads).toBe(2); await expect(info).toContainText("اطلاعات تازه"); }
+        else expect(photoReads()).toBe(2);
+        release(); await page.clock.fastForward(1_000);
+        await expect(page.getByRole("dialog", { name: "تصویر حادثه", exact: true })).toHaveCount(0);
+        await expect(info).not.toContainText("اطلاعات قدیمی");
+        await thumbnail.click(); await expect(page.getByRole("dialog", { name: "تصویر حادثه", exact: true })).toBeVisible();
+        await backAndSettle(page); await expect(thumbnail).toBeFocused();
+        expect(photoReads()).toBe(kind === "brief" ? 1 : 2); expect(writes).toEqual([]); expect(errors).toEqual([]);
+        expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts);
+        await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1); await expect(page).toHaveURL(/custom=keep/);
+      } finally { release(); }
+    });
+  }
+}

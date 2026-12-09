@@ -3,6 +3,7 @@ import { apiRoutes } from "@shared/api";
 import { cancellationReasonSchema, cancellationSchema, missionStatusUpdateSchema, missionSchema, missionDetailSchema, missionTimelineSchema, missionPresenceSchema, missionBriefSchema, paginatedResponseSchema, missionRatingSchema,
   type CancellationReason, type Mission, type MissionDetail, type MissionRatingInput, type MissionTimeline, type MissionPresence, type MissionBrief } from "@shared/index";
 import { requestJson } from "./http";
+import { readMissionInformation } from "./mission-information-read";
 
 export async function listRescuerMissions(token: string, page = 1, signal?: AbortSignal): Promise<{ items: Mission[]; total: number; totalPages: number }> {
   const query = apiRoutes.sos.listMissions.schema.query.parse({ role: "rescuer", page, limit: 20 });
@@ -48,11 +49,13 @@ export async function getMissionPresence(token: string, missionId: string, signa
 export async function getMissionBrief(token: string, missionId: string, signal?: AbortSignal): Promise<MissionBrief> {
   const route = apiRoutes.sos.getMissionBrief;
   const id = route.schema.params.parse({ id: missionId }).id;
-  const brief = missionBriefSchema.parse(await requestJson<unknown>(route.url.replace(":id", encodeURIComponent(id)), {
-    accessToken: token, cache: "no-store", signal
-  }));
-  if (brief.missionId !== id) throw new Error("MISSION_BRIEF_MISMATCH");
-  return brief;
+  return readMissionInformation(async requestSignal => {
+    const brief = missionBriefSchema.parse(await requestJson<unknown>(route.url.replace(":id", encodeURIComponent(id)), {
+      accessToken: token, cache: "no-store", signal: requestSignal
+    }));
+    if (brief.missionId !== id) throw new Error("MISSION_BRIEF_MISMATCH");
+    return brief;
+  }, signal);
 }
 
 export async function getMission(token: string, id: string, signal?: AbortSignal): Promise<MissionDetail> {
