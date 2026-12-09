@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { ref } from "vue";
+import { effectScope, ref, watch } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CancellationReason, Mission } from "@shared/index";
 import { ApiError } from "../api/http";
@@ -664,5 +664,96 @@ describe("mission progression uncertainty", () => {
     await saving;
     expect(desk.missions.value).toEqual([]);
     expect(desk.completedMissionId.value).toBeNull();
+  });
+});
+
+
+describe("mission cancellation reason read ownership", () => {
+  it("coalesces pending opens without clearing draft state or extending the read", async () => {
+    const desk = useMissionDesk(ref("token"), ref(rescuerId)); await desk.load();
+    const pending = deferred<CancellationReason[]>(); vi.mocked(listRescuerCancellationReasons).mockReturnValueOnce(pending.promise);
+    const first = desk.showCancellation(); desk.customReason.value = "draft";
+    expect(desk.showCancellation()).toBe(first); expect(desk.customReason.value).toBe("draft");
+    await Promise.resolve(); expect(listRescuerCancellationReasons).toHaveBeenCalledOnce();
+    expect(desk.reasonLoading.value).toBe(true); expect(desk.canCancel.value).toBe(false);
+    pending.resolve(reasons); await first; expect(desk.reasons.value).toEqual(reasons); expect(desk.reasonLoading.value).toBe(false);
+  });
+
+  it("suppresses queued setup after dismissal and aborts an in-flight read without adopting a late result", async () => {
+    const desk = useMissionDesk(ref("token"), ref(rescuerId)); await desk.load();
+    const queued = desk.showCancellation(); desk.dismissCancellation(); await queued;
+    expect(listRescuerCancellationReasons).not.toHaveBeenCalled();
+    const pending = deferred<CancellationReason[]>(); vi.mocked(listRescuerCancellationReasons).mockReturnValueOnce(pending.promise);
+    const old = desk.showCancellation(); await Promise.resolve();
+    const signal = vi.mocked(listRescuerCancellationReasons).mock.calls[0]![1]!;
+    desk.dismissCancellation(); expect(signal.aborted).toBe(true); expect(desk.reasonLoading.value).toBe(false);
+    await desk.showCancellation(); pending.resolve([]); await old;
+    expect(desk.reasons.value).toEqual(reasons); expect(desk.reasonLoading.value).toBe(false); expect(desk.cancellationError.value).toBeNull();
+  });
+
+  it("keeps retry explicit after a reason failure without writing or unlocking submit", async () => {
+    const desk = useMissionDesk(ref("token"), ref(rescuerId)); await desk.load();
+    vi.mocked(listRescuerCancellationReasons).mockRejectedValueOnce(new Error("MISSION_INFORMATION_UNAVAILABLE"));
+    await desk.showCancellation(); expect(desk.reasonLoading.value).toBe(false); expect(desk.cancellationError.value).toBeTruthy();
+    desk.reasonId.value = reasons[0]!.id; await desk.confirmCancellation(); expect(cancelRescuerMission).not.toHaveBeenCalled();
+    await desk.showCancellation(); expect(desk.reasonId.value).toBe(""); expect(desk.canCancel.value).toBe(false);
+    desk.reasonId.value = reasons[0]!.id; expect(desk.canCancel.value).toBe(true);
+  });
+
+  for (const change of ["replacement", "terminal", "relogin"] as const) it(`withdraws a pending reason read on ${change}`, async () => {
+    const token = ref<string | null>(bearer(rescuerId, "one")); const desk = useMissionDesk(token, ref(rescuerId)); await desk.load();
+    const pending = deferred<CancellationReason[]>(); vi.mocked(listRescuerCancellationReasons).mockReturnValueOnce(pending.promise);
+    const old = desk.showCancellation(); await Promise.resolve(); const signal = vi.mocked(listRescuerCancellationReasons).mock.calls[0]![1]!;
+    if (change === "replacement") { desk.missions.value = [{ ...mission, id: requesterId }]; expect(desk.missionChanged.value).toBe(true); }
+    else if (change === "terminal") desk.markTerminalEvent(missionId);
+    else token.value = bearer(rescuerId, "two");
+    expect(signal.aborted).toBe(true); expect(desk.reasonLoading.value).toBe(false);
+    pending.resolve(reasons); await old; expect(desk.reasons.value).toEqual([]); expect(desk.canCancel.value).toBe(false);
+  });
+
+  it("keeps a same-login bearer rotation continuous", async () => {
+    const token = ref<string | null>(bearer(rescuerId, "one")); const desk = useMissionDesk(token, ref(rescuerId)); await desk.load();
+    const pending = deferred<CancellationReason[]>(); vi.mocked(listRescuerCancellationReasons).mockReturnValueOnce(pending.promise);
+    const task = desk.showCancellation(); await Promise.resolve(); const signal = vi.mocked(listRescuerCancellationReasons).mock.calls[0]![1]!;
+    token.value = bearer(rescuerId, "one", 2); expect(signal.aborted).toBe(false); pending.resolve(reasons); await task;
+    expect(desk.reasons.value).toEqual(reasons);
+  });
+
+  it("fences synchronous setup reset and never invokes an obsolete adapter", async () => {
+    const desk = useMissionDesk(ref("token"), ref(rescuerId)); await desk.load();
+    const stop = watch(desk.cancellationOpen, open => { if (open) desk.reset(); }, { flush: "sync" });
+    try { await desk.showCancellation(); expect(listRescuerCancellationReasons).not.toHaveBeenCalled();
+      expect(desk.cancellationOpen.value).toBe(false); expect(desk.reasonLoading.value).toBe(false);
+    } finally { stop(); }
+  });
+
+  it("does not overwrite a newer dialog draft opened synchronously during setup", async () => {
+    const desk = useMissionDesk(ref("token"), ref(rescuerId)); await desk.load(); let replaced = false;
+    const stop = watch(desk.cancellationOpen, open => {
+      if (!open || replaced) return;
+      replaced = true; desk.reset(); desk.missions.value = [mission]; void desk.showCancellation(); desk.customReason.value = "new draft";
+    }, { flush: "sync" });
+    try {
+      await desk.showCancellation(); await Promise.resolve();
+      expect(desk.customReason.value).toBe("new draft"); expect(listRescuerCancellationReasons).toHaveBeenCalledOnce();
+    } finally { stop(); desk.reset(); }
+  });
+
+  it("releases queued ownership when a framework model closes before adapter setup", async () => {
+    const desk = useMissionDesk(ref("token"), ref(rescuerId)); await desk.load();
+    const queued = desk.showCancellation(); desk.cancellationOpen.value = false; await queued;
+    expect(desk.reasonLoading.value).toBe(false); expect(listRescuerCancellationReasons).not.toHaveBeenCalled();
+    await desk.showCancellation(); expect(desk.reasons.value).toEqual(reasons);
+  });
+
+  it("aborts on scope disposal and rejects retained read and mutation entry points", async () => {
+    const scope = effectScope(); const desk = scope.run(() => useMissionDesk(ref("token"), ref(rescuerId)))!; await desk.load();
+    const pending = deferred<CancellationReason[]>(); vi.mocked(listRescuerCancellationReasons).mockReturnValueOnce(pending.promise);
+    const task = desk.showCancellation(); await Promise.resolve(); const signal = vi.mocked(listRescuerCancellationReasons).mock.calls[0]![1]!;
+    scope.stop(); expect(signal.aborted).toBe(true); pending.resolve(reasons); await task;
+    await desk.load(); await desk.showCancellation(); await desk.advanceStatus(); await desk.confirmCancellation();
+    expect(desk.missions.value).toEqual([]); expect(desk.reasons.value).toEqual([]); expect(desk.cancellationOpen.value).toBe(false);
+    expect(listRescuerMissions).toHaveBeenCalledOnce(); expect(listRescuerCancellationReasons).toHaveBeenCalledOnce();
+    expect(advanceRescuerMission).not.toHaveBeenCalled(); expect(cancelRescuerMission).not.toHaveBeenCalled();
   });
 });

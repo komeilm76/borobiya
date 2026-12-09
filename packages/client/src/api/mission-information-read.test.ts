@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getMissionBrief } from "./mission";
+import { getMissionBrief, listRescuerCancellationReasons } from "./mission";
 import { getSosPhotoSrc } from "./admin-sos";
 import { MISSION_INFORMATION_DEADLINE_MS as deadline } from "./mission-information-read";
 import { registerAccessTokenRefresher } from "./http";
@@ -9,9 +9,9 @@ const brief = { missionId: id, sosRequestId: id, requesterName: "requester", inc
 const access = { url: "/uploads/test.png?ticket=new", expiresAt: "2026-12-06T12:01:00.000Z" };
 function held<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(yes => { resolve = yes; }); return { promise, resolve }; }
 afterEach(() => { registerAccessTokenRefresher(null); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
-for (const kind of ["brief", "photo"] as const) {
-  const read = (signal?: AbortSignal) => kind === "brief" ? getMissionBrief("token", id, signal) : getSosPhotoSrc(id, "token", signal);
-  const payload = kind === "brief" ? brief : access;
+for (const kind of ["brief", "photo", "reasons"] as const) {
+  const read = (signal?: AbortSignal) => kind === "brief" ? getMissionBrief("token", id, signal) : kind === "photo" ? getSosPhotoSrc(id, "token", signal) : listRescuerCancellationReasons("token", signal);
+  const payload = kind === "brief" ? brief : kind === "photo" ? access : [{ id, type: "rescuer", key: "other", label: "Other", labelFa: "سایر", requiresCustomText: true, isActive: true }];
   describe(`bounded ${kind} metadata adapter`, () => {
     it("bounds ignored-abort headers, ignores a late result and permits a fresh retry", async () => {
       vi.useFakeTimers(); const pending = held<Response>(); let signal!: AbortSignal;

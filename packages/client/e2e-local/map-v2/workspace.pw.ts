@@ -1826,3 +1826,49 @@ for (const width of [1280, 390]) {
     });
   }
 }
+
+for (const width of [1280, 390]) {
+  for (const action of ["timeout", "dismiss"] as const) {
+    test(`mission cancellation reasons ${action} keeps retry explicit and rejects late choices at ${width}px`, async ({ page }) => {
+      test.setTimeout(90_000); await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light", reducedMotion: "reduce" });
+      await page.clock.install(); await installGpsFixture(page); await interceptServices(page, true, { mission: true });
+      let release!: () => void, reads = 0; const held = new Promise<void>(resolve => { release = resolve; });
+      await page.route("**/sos/cancellation-reasons?**", async route => {
+        const number = ++reads; if (number === 1) await held;
+        await route.fulfill({ json: [{ id: "88888888-8888-4888-8888-888888888888", type: "rescuer", key: "test_reason",
+          label: "Test", labelFa: number === 1 ? "دلیل قدیمی" : "دلیل تازه", requiresCustomText: false, isActive: true }] });
+      });
+      const writes: string[] = [], errors: string[] = [];
+      page.on("request", request => { if (request.url().includes("/api/_user/") && request.method() !== "GET") writes.push(request.url()); });
+      page.on("pageerror", error => errors.push(error.message)); await seedWorkspaceBack(page, "/_user/map_v2?tab=missions&custom=keep");
+      const trigger = page.getByRole("button", { name: "گزینه‌های بیشتر مأموریت", exact: true });
+      await trigger.click(); await page.getByText("قادر به ادامه نیستم", { exact: true }).click();
+      const dialog = page.getByRole("dialog"), spinner = dialog.getByRole("progressbar", { name: "دریافت دلایل لغو", exact: true });
+      const confirm = dialog.getByRole("button", { name: "ثبت ناتوانی و آگاه‌سازی مرکز", exact: true });
+      await expect.poll(() => reads).toBe(1); await expect(spinner).toBeVisible(); await expect(confirm).toBeDisabled();
+      const starts = await page.evaluate(() => window.__mapV2Gps.starts());
+      try {
+        if (action === "timeout") {
+          await page.clock.fastForward(11_000); await expect(spinner).toBeVisible();
+          await page.clock.fastForward(1_100); await expect(spinner).toHaveCount(0);
+          await expect(dialog.getByRole("alert").filter({ hasText: "دریافت دلایل ممکن نشد" })).toBeVisible();
+          await expect(confirm).toBeDisabled(); expect(reads).toBe(1); await expectAccessible(page, "mission reason timeout retry");
+          await dialog.getByRole("button", { name: "دریافت دوبارهٔ دلایل", exact: true }).click();
+        } else {
+          await backAndSettle(page); await expect(dialog).toHaveCount(0); await expect(trigger).toBeFocused();
+          await trigger.click(); await page.getByText("قادر به ادامه نیستم", { exact: true }).click();
+        }
+        const reason = dialog.getByRole("radio", { name: "دلیل تازه", exact: true });
+        await expect(reason).toBeVisible(); await expect(confirm).toBeDisabled(); expect(reads).toBe(2);
+        await expect.poll(() => dialog.evaluate(element => element.contains(document.activeElement))).toBe(true);
+        release(); await page.clock.fastForward(1_000); await expect(dialog.getByRole("radio", { name: "دلیل قدیمی", exact: true })).toHaveCount(0);
+        await reason.check(); await expect(confirm).toBeEnabled(); await expectAccessible(page, "mission current cancellation reasons");
+        await backAndSettle(page); await expect(dialog).toHaveCount(0); await expect(trigger).toBeFocused();
+        expect(writes).toEqual([]); expect(errors).toEqual([]); expect(reads).toBe(2);
+        expect(await page.evaluate(() => window.__mapV2Gps.starts())).toBe(starts);
+        await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1); await expect(page).toHaveURL(/custom=keep/);
+      } finally { release(); }
+    });
+  }
+}

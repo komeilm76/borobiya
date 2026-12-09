@@ -1,4 +1,4 @@
-import { computed, ref, watch, type Ref } from "vue";
+import { computed, getCurrentScope, onScopeDispose, ref, watch, type Ref } from "vue";
 import type { CancellationReason, Mission } from "@shared/index";
 import { ApiError } from "../api/http";
 import { decodeAccessTokenClaims } from "./device-identity";
@@ -38,6 +38,9 @@ export function useMissionDesk(token: Ref<string | null>, userId: Ref<string | n
   const cancellationNeedsRefresh = computed(() => blocked.value);
   // List reads, reason reads and panel sessions have different lifetimes. Opening a
   // dialog must not invalidate a list read without clearing its loading indicator.
+  let disposed = false;
+  let reasonController: AbortController | null = null;
+  let reasonPending: Promise<void> | null = null;
   let listGeneration = 0;
   let reasonGeneration = 0;
   let sessionGeneration = 0;
@@ -56,21 +59,21 @@ export function useMissionDesk(token: Ref<string | null>, userId: Ref<string | n
   watch(sessionKey, () => reset(), { flush: "sync" });
   const activeMission = computed(() => missions.value.find((item) => isActiveMission(item.status)) ?? null);
   const nextStatus = computed(() => activeMission.value ? NEXT_STATUS[activeMission.value.status as keyof typeof NEXT_STATUS] ?? null : null);
-  const canAdvance = computed(() => !!nextStatus.value && !!sessionKey.value && !progressing.value &&
+  const canAdvance = computed(() => !disposed && !!nextStatus.value && !!sessionKey.value && !progressing.value &&
     !loading.value && !error.value && !terminalHold.value &&
     !progressBlocked.value && !blocked.value && !cancellationOpen.value && !cancelling.value);
   const selectedReason = computed(() => reasons.value.find((item) => item.id === reasonId.value));
   // The confirmation belongs to the mission that was active when the dialog opened,
   // never a replacement that appears during a list refresh.
   const missionChanged = computed(() => cancellationOpen.value && cancellationMissionId.value !== activeMission.value?.id);
-  const canCancel = computed(() => cancellationOpen.value && !missionChanged.value && !reasonLoading.value && !cancelling.value &&
+  const canCancel = computed(() => !disposed && cancellationOpen.value && !missionChanged.value && !reasonLoading.value && !cancelling.value &&
     !blocked.value && !progressing.value && !loading.value && !error.value && !terminalHold.value &&
     !!activeMission.value && !!sessionKey.value && !!selectedReason.value &&
     (!selectedReason.value.requiresCustomText ||
       (customReason.value.trim().length >= 10 && customReason.value.trim().length <= 200)));
 
   async function load(): Promise<void> {
-    if (progressing.value) return; // Never read an uncommitted step and overwrite its acknowledgement.
+    if (disposed || progressing.value) return; // Never read an uncommitted step and overwrite its acknowledgement.
     // A read made while cancellation is pending cannot verify a later 409 conflict.
     const verifiesCancellation = !cancelling.value;
     const current = ++listGeneration;
@@ -120,12 +123,13 @@ export function useMissionDesk(token: Ref<string | null>, userId: Ref<string | n
   }
 
   function markTerminalEvent(id: string): void {
-    if (!sessionKey.value || activeMission.value?.id !== id) return;
+    if (disposed || !sessionKey.value || activeMission.value?.id !== id) return;
     // Do not let an earlier list reply resurrect a mission after its private
     // room reported a terminal transition. A fresh read must verify the outcome.
     ++listGeneration;
     loading.value = false;
     terminalHold.value = id;
+    invalidateReasons(); reasons.value = []; reasonId.value = ""; customReason.value = "";
   }
 
   async function advanceStatus(): Promise<void> {
@@ -167,40 +171,61 @@ export function useMissionDesk(token: Ref<string | null>, userId: Ref<string | n
     }
   }
 
-  async function showCancellation(): Promise<void> {
-    const owner = userId.value;
-    const bearer = token.value;
-    if (!owner || !bearer || !activeMission.value || !sessionKey.value || cancelling.value || progressing.value ||
-        loading.value || error.value || terminalHold.value) return;
-    const current = ++reasonGeneration;
-    cancellationMissionId.value = activeMission.value.id;
+  function invalidateReasons(): void {
+    ++reasonGeneration;
+    const controller = reasonController;
+    reasonController = null; reasonPending = null; reasonLoading.value = false;
+    controller?.abort();
+  }
+
+  function showCancellation(): Promise<void> {
+    if (disposed) return Promise.resolve();
+    if (reasonPending) return reasonPending;
+    const owner = userId.value, bearer = token.value, missionId = activeMission.value?.id;
+    if (!owner || !bearer || !missionId || !sessionKey.value || cancelling.value || progressing.value ||
+        loading.value || error.value || terminalHold.value) return Promise.resolve();
+    const current = ++reasonGeneration, controller = new AbortController();
+    const valid = () => !disposed && current === reasonGeneration && cancellationOpen.value &&
+      userId.value === owner && activeMission.value?.id === missionId && cancellationMissionId.value === missionId;
+    const task = Promise.resolve().then(async () => {
+      try {
+        if (!valid()) return;
+        const result = await listRescuerCancellationReasons(bearer, controller.signal);
+        if (valid()) reasons.value = result;
+      } catch (cause) {
+        if (valid()) cancellationError.value = sosApiErrorMessage(cause, "دریافت دلایل ممکن نشد؛ دوباره تلاش کنید.");
+      } finally {
+        if (current === reasonGeneration) { reasonPending = null; reasonController = null; reasonLoading.value = false; }
+      }
+    });
+    // Register ownership before publishing reactive dialog/loading state.
+    reasonPending = task; reasonController = controller;
+    cancellationMissionId.value = missionId;
+    if (current !== reasonGeneration) return task;
     cancellationOpen.value = true;
+    if (!valid()) return task;
     reasonId.value = "";
+    if (!valid()) return task;
     customReason.value = "";
-    reasons.value = []; // A failed reload must expose Retry, not selectable cached reasons.
+    if (!valid()) return task;
+    reasons.value = [];
+    if (!valid()) return task;
     cancellationError.value = null;
-    // Reopening the picker must not bypass a conflict that needs a server read.
-    reasonLoading.value = true;
-    try {
-      const result = await listRescuerCancellationReasons(bearer);
-      if (current === reasonGeneration && cancellationOpen.value && userId.value === owner) reasons.value = result;
-    } catch (cause) {
-      if (current === reasonGeneration && cancellationOpen.value && userId.value === owner)
-        cancellationError.value = sosApiErrorMessage(cause, "دریافت دلایل ممکن نشد؛ دوباره تلاش کنید.");
-    } finally {
-      if (current === reasonGeneration) reasonLoading.value = false;
-    }
+    if (valid()) reasonLoading.value = true;
+    return task;
   }
 
   function dismissCancellation(): void {
     if (cancelling.value) return;
-    ++reasonGeneration;
-    cancellationOpen.value = false;
-    cancellationMissionId.value = null;
-    reasonLoading.value = false;
-    cancellationError.value = null;
-    reasons.value = [];
+    invalidateReasons();
+    cancellationOpen.value = false; cancellationMissionId.value = null;
+    cancellationError.value = null; reasons.value = []; reasonId.value = ""; customReason.value = "";
   }
+  watch(() => activeMission.value?.id, id => {
+    if (cancellationOpen.value && cancellationMissionId.value !== id) {
+      invalidateReasons(); reasons.value = []; reasonId.value = ""; customReason.value = "";
+    }
+  }, { flush: "sync" });
 
   async function confirmCancellation(): Promise<void> {
     if (!canCancel.value) return;
@@ -251,7 +276,7 @@ export function useMissionDesk(token: Ref<string | null>, userId: Ref<string | n
   function reset(): void {
     ++sessionGeneration;
     ++listGeneration;
-    ++reasonGeneration;
+    invalidateReasons();
     missions.value = [];
     loading.value = false;
     progressing.value = false;
@@ -271,6 +296,8 @@ export function useMissionDesk(token: Ref<string | null>, userId: Ref<string | n
     customReason.value = "";
     blocked.value = false;
   }
+
+  if (getCurrentScope()) onScopeDispose(() => { disposed = true; reset(); });
 
   return { missions, activeMission, nextStatus, canAdvance, progressing, progressError, advanceStatus, loading, error, cancellationOpen, reasonLoading, cancelling,
     cancellationError, cancellationNeedsRefresh, cancelledMissionId, completedMissionId, terminalHold, missionChanged, reasons, reasonId, customReason, selectedReason,

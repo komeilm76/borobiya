@@ -75,10 +75,10 @@ export async function advanceRescuerMission(token: string, id: string, status: M
   return result;
 }
 
-export async function listRescuerCancellationReasons(token: string): Promise<CancellationReason[]> {
-  return z.array(cancellationReasonSchema).parse(await requestJson<unknown>(
-    `${apiRoutes.sos.listCancellationReasons.url}?type=rescuer`, { accessToken: token }
-  ));
+export async function listRescuerCancellationReasons(token: string, signal?: AbortSignal): Promise<CancellationReason[]> {
+  return readMissionInformation(async requestSignal => z.array(cancellationReasonSchema).parse(await requestJson<unknown>(
+    `${apiRoutes.sos.listCancellationReasons.url}?type=rescuer`, { accessToken: token, cache: "no-store", signal: requestSignal }
+  )), signal);
 }
 
 export async function cancelRescuerMission(token: string, missionId: string, reasonId: string, customReason?: string): Promise<void> {

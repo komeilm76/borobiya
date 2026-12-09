@@ -4,6 +4,9 @@
 
 ---
 
+- Mission cancellation-reason lifecycle increment: reasons now have the existing 12s whole-read budget, coalesced pending ownership and caller abort on dismiss/reset/replacement/terminal/disposal. Current reason selection remains explicit; cancellation/progression uncertainty locks and native V1 behavior are retained. Two reviews fixed queued cleanup, stale reactive setup, retry focus and light label contrast. Focused **77/6 tests**, **5/5 mounted**, full **104/104 Chromium**, **2855 unit tests**, root lint/typecheck/build and whitespace pass; evidence is recorded in MAP_V2_VERIFICATION.md. No active resources/tests removed; mission-list budgets, live/device/full-conformance/performance and V1 retirement remain open.
+
+
 - Mission information read-deadline increment: brief and signed photo-access metadata now have a 12s whole-operation budget covering auth recovery/body/schema, linked caller cancellation and explicit retry. Existing identity/session/same-origin boundaries remain; photo signal is backwards-compatible. Two reviews reproduced/fixed canceled post-refresh retries and verified independent shared-auth readers. Focused **52/7 tests**, **8/8 mounted** pass; full Chromium **100/100**, client **2,166/330**, shared **65/11**, server **607/60**, lint/types/build/whitespace pass (see MAP_V2_VERIFICATION.md). No tests/resources removed; image bytes, other unbounded reads, live/device/full-conformance/performance and V1 retirement remain outside acceptance.
 
 

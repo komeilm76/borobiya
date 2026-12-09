@@ -79,6 +79,9 @@ real-browser, external-network-offline, PostGIS or Android acceptance item.
 
 ---
 
+- [x] Mission cancellation-reason read lifecycle: whole-read deadline/signal, pending coalescing, setup/result/disposal fences, abort on obsolete context and safe explicit-retry focus. Preserve changed-mission warning, existing mutation uncertainty locks and V1. Two review passes and adapter/domain/desktop/phone evidence in `MAP_V2_VERIFICATION.md`; live/backend/device/full-conformance/performance/retirement and separate mission-list budgets remain open.
+
+
 - [x] Mission information metadata deadlines: bound brief/photo-access auth+headers+body+schema at 12s, support caller photo cancellation, prevent canceled auth retry continuation and preserve explicit retry/current UI ownership. Two review passes and real-adapter/desktop/phone evidence in `MAP_V2_VERIFICATION.md`. Image loading, other mission read budgets, live backend/device/full-conformance/performance and retirement remain separate.
 
 
