@@ -1,4 +1,5 @@
 import { formatDistanceFa } from "@/geo/distance";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 
 /** Decode OSRM's polyline5 locally, with strict bounds so malformed routing replies cannot exhaust the UI. */
 export function decodeRoutePolyline(encoded: string): [number, number][] {
@@ -46,5 +47,5 @@ export function formatRouteDistance(metres: number): string {
   return formatDistanceFa(metres);
 }
 export function formatRouteDuration(seconds: number): string {
-  return `${Math.max(1, Math.ceil(seconds / 60)).toLocaleString("fa-IR")} دقیقهٔ تقریبی`;
+  return `${formatFaNumber(Math.max(1, Math.ceil(seconds / 60)))} دقیقهٔ تقریبی`;
 }

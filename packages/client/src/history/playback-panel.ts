@@ -1,4 +1,5 @@
 import { historyWindowIssue, localInputToIso, type HistoryWindowIssue } from "./playback";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 
 /** Check a hand-edited range before replacing the currently displayed track.
  * The composable still validates every request; this layer only preserves the
@@ -15,7 +16,7 @@ export function historyDraftProblem(fromInput: string, toInput: string, nowMs: n
 
 /** Label for one of the panel's numeric playback speed options. */
 export function playbackSpeedLabel(speed: number): string {
-  return `${speed.toLocaleString("fa-IR")}×`;
+  return `${formatFaNumber(speed)}×`;
 }
 
 /** Start compact at every width; only an explicit shared-history deep link opens the controls. */

@@ -1,4 +1,5 @@
 import type { BroadcastStatus } from "@/composables/useLiveLocationBroadcast";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 
 export type BroadcastTone = "neutral" | "active" | "warn" | "error";
 
@@ -122,14 +123,14 @@ export function describeBroadcastState(input: BroadcastStatusInput): BroadcastSt
         isActive: true,
         actionLabel: "توقف پخش زنده",
         headline: "این دستگاه پخش‌کنندهٔ انتخابی نیست",
-        detail: `${priority.ignoredCount.toLocaleString("fa-IR")} اشتراک به دستگاه دیگری وصل است و موقعیت این مرورگر جایگزین آن نمی‌شود.`,
+        detail: `${formatFaNumber(priority.ignoredCount)} اشتراک به دستگاه دیگری وصل است و موقعیت این مرورگر جایگزین آن نمی‌شود.`,
       };
     }
     const detail =
       peerCount > 0
-        ? `موقعیت شما زنده برای ${peerCount.toLocaleString("fa-IR")} همراه ارسال می‌شود.`
+        ? `موقعیت شما زنده برای ${formatFaNumber(peerCount)} همراه ارسال می‌شود.`
         : priority.ignoredCount > 0
-          ? `ارسال فعال است (${priority.ignoredCount.toLocaleString("fa-IR")} اشتراک به دستگاه دیگری وصل است).`
+          ? `ارسال فعال است (${formatFaNumber(priority.ignoredCount)} اشتراک به دستگاه دیگری وصل است).`
           : "موقعیت شما برای سفر یا مأموریت فعال ثبت می‌شود؛ برای دیدن توسط دیگران یک اشتراک زنده بسازید.";
     return {
       tone: "active",

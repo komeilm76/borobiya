@@ -298,14 +298,16 @@ items below need deliberate quality/product trade-offs.
    only when the map opens — correctly lazy, but it is the largest single
    jump in the session. Nothing to do without dropping vector-map quality;
    listed for completeness.
-6. Date/time presentation is centralized in `datetime/format-fa-datetime.ts`.
-   The helper caches formatters by locale/options, preserves caller-selected
-   calendar, time-zone and date/time style, and gives each UI an explicit
-   invalid-data fallback. Repeated time-only formatting in mission member rows,
-   public health status, proposal ETA and trip ETA now uses its cached
-   `formatFaTime` variant (including exact Persian `toLocaleTimeString`
-   defaults); number-formatting `toLocaleString` calls remain intentionally
-   independent.
+6. Persian date/time and number presentation use cached Intl formatters.
+   `datetime/format-fa-datetime.ts` caches date/time formatters by
+   locale/options, preserves caller-selected calendar, time-zone and
+   date/time style, and gives each UI an explicit invalid-data fallback.
+   `datetime/format-fa-number.ts` caches number formatters by locale/options
+   while matching native `toLocaleString` defaults and caller-selected
+   precision. Dynamic map pins, companion ages, navigation telemetry, route
+   labels, elevation charts, and broadcast status reuse the number formatter
+   rather than repeatedly constructing locale formatters in update/render
+   paths.
 
 ## Verification performed
 

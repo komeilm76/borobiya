@@ -296,7 +296,7 @@
             <div class="user-map-view__telemetry-item">
               <dt><v-icon icon="mdi-speedometer" size="18" aria-hidden="true" />سرعت</dt>
               <dd :aria-label="liveSpeedKmh === null ? 'سرعت فعلی نامشخص' : `سرعت فعلی ${liveSpeedKmh} کیلومتر بر ساعت بر اساس GPS`">
-                {{ liveSpeedKmh === null ? '—' : liveSpeedKmh.toLocaleString('fa-IR') }}
+                {{ liveSpeedKmh === null ? '—' : formatFaNumber(liveSpeedKmh) }}
               </dd>
               <span class="user-map-view__telemetry-unit" aria-hidden="true">km/h</span>
               <small>کیلومتر/ساعت · GPS</small>
@@ -511,6 +511,7 @@ import { createHoldToSelect, type HoldPointer } from "@/map/hold-to-select";
 import { usePointRoute } from "@/composables/use-point-route";
 import { decodeRoutePolyline, formatRouteDistance } from "@/sos/route-preview";
 import { formatFaTime } from "@/datetime/format-fa-datetime";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import { currentSpeedKmh, estimateRemainingRouteSeconds, formatRemainingTime, formatRemainingTimeCompact, navigationStatusAnnouncement } from "@/sos/navigation-telemetry";
 import { navigationArrowBearing, navigationCameraOffset, navigationFollowZoom, type NavigationCamera } from "@/sos/navigation-follow";
 import { createNavigationMarkerMotion, NAVIGATION_MOTION_MS, navigationMotionEase } from "@/sos/navigation-marker-motion";
@@ -1673,7 +1674,7 @@ function activateResultCluster(ids: string[], button: HTMLElement, keyboard: boo
   if (bounds && !bounds.contains(center)) return;
   closeNearbyResults();
   clusterKeyboardFocus = keyboard ? { button, ids, instance } : null;
-  clusterZoomAnnouncement.value = `بزرگ‌نمایی روی ${ids.length.toLocaleString("fa-IR")} مکان نزدیک؛ سطح ${zoom.toLocaleString("fa-IR", { maximumFractionDigits: 1 })}`;
+  clusterZoomAnnouncement.value = `بزرگ‌نمایی روی ${formatFaNumber(ids.length)} مکان نزدیک؛ سطح ${formatFaNumber(zoom, { options: { maximumFractionDigits: 1 } })}`;
   userControlledCamera.value = true;
   if (journey.navigating.value) navigationFollowEnabled.value = false;
   instance.easeTo({ center: [center.lng, center.lat], zoom, duration: 450 }, { placeSearchSelection: true });

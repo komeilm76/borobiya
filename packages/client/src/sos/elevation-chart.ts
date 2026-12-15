@@ -1,4 +1,5 @@
 import type { ElevationProfilePoint } from "@/api/mission-routing";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 
 export interface ElevationChart {
   line: string;
@@ -27,7 +28,7 @@ export function buildElevationChart(points: readonly ElevationProfilePoint[] | u
     const y = 70 - 56 * (point.elevation_m - lower) / span;
     return `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
   }).join(" ");
-  const metre = (height: number) => Math.round(height).toLocaleString("fa-IR");
+  const metre = (height: number) => formatFaNumber(Math.round(height));
   return {
     line,
     area: `${line} L236 74 L4 74 Z`,
