@@ -23,6 +23,11 @@ function body(name: string): string {
 }
 
 describe("UserMapView live overlay", () => {
+  it("formats repeated route ETA updates through the shared time formatter", () => {
+    expect(view).toContain('formatFaTime(Date.now() + durationSec * 1000, { options: { hour: "2-digit", minute: "2-digit", hour12: false } })');
+    expect(view).not.toContain('toLocaleTimeString("fa-IR"');
+  });
+
   it("passes the authenticated profile to private history playback without mounting Vue", () => {
     expect(view).toMatch(/useHistoryPlayback\(\{[\s\S]*?ownerId: computed\(\(\) => auth\.user\?\.id \?\? null\)/);
   });

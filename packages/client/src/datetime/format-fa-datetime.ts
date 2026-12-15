@@ -7,6 +7,11 @@ export interface FormatFaDateTimeOptions {
 }
 
 const formatterCache = new Map<string, Intl.DateTimeFormat>();
+const DEFAULT_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  hour: "numeric",
+  minute: "numeric",
+  second: "numeric"
+};
 
 function formatterFor(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   const normalizedOptions = Object.fromEntries(
@@ -36,4 +41,15 @@ export function formatFaDateTime(
         : Number.NaN;
   if (!Number.isFinite(timestamp)) return fallback;
   return formatterFor(config.locale ?? "fa-IR", config.options ?? {}).format(new Date(timestamp));
+}
+
+/** Format only a time, preserving Date#toLocaleTimeString defaults via the shared formatter cache. */
+export function formatFaTime(
+  value: string | number | Date | null | undefined,
+  config: FormatFaDateTimeOptions = {}
+): string {
+  return formatFaDateTime(value, {
+    ...config,
+    options: config.options ?? DEFAULT_TIME_OPTIONS
+  });
 }

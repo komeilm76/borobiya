@@ -16,7 +16,7 @@
         <p v-if="state === 'online'">این مرورگر توانست به سرویس API متصل شود.</p>
         <p v-else-if="state === 'unavailable'">پاسخ موفق از API دریافت نشد؛ ممکن است مشکل از سرور یا شبکه باشد. دوباره تلاش کنید.</p>
         <p v-else>لطفاً چند لحظه منتظر بمانید.</p>
-        <small v-if="checkedAt">آخرین بررسی: {{ new Date(checkedAt).toLocaleTimeString('fa-IR') }}</small>
+        <small v-if="checkedAt">آخرین بررسی: {{ formatFaTime(checkedAt) }}</small>
       </div>
       <button class="public-health__retry bb-interactive" type="button" :disabled="state === 'checking'" @click="checkHealth">
         <v-icon icon="mdi-refresh" size="19" aria-hidden="true" /> تلاش دوباره
@@ -40,6 +40,7 @@ import { onBeforeUnmount, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { apiRoutes } from "@shared/api";
 import { requestJson } from "@/api/http";
+import { formatFaTime } from "@/datetime/format-fa-datetime";
 
 type ProbeState = "checking" | "online" | "unavailable";
 const state = ref<ProbeState>("checking");

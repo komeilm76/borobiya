@@ -131,7 +131,7 @@
             <div v-if="compactMap" class="offer-detail__route" role="status" aria-live="polite">
               <div class="offer-detail__route-heading"><v-icon icon="mdi-map-marker-path" size="19" aria-hidden="true" /> پیش‌نمایش مسیر روی نقشه · خودرو</div>
               <div class="offer-detail__metrics">
-                <div><span>زمان رسیدن · برآورد اولیه</span><strong>{{ previewRoute ? new Date(previewCalculatedAt + previewRoute.duration_s * 1000).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }) : '—' }}</strong></div>
+                <div><span>زمان رسیدن · برآورد اولیه</span><strong>{{ previewRoute ? formatFaTime(previewCalculatedAt + previewRoute.duration_s * 1000, { options: { hour: '2-digit', minute: '2-digit' } }) : '—' }}</strong></div>
                 <div><span>مسافت مسیر</span><strong>{{ previewRoute ? formatRouteDistance(previewRoute.distance_m) : '—' }}</strong></div>
               </div>
               <p v-if="previewRoute">{{ formatRouteDuration(previewRoute.duration_s) }} از مبدأ {{ manualOrigin ? 'انتخابی' : 'GPS هنگام محاسبه' }}؛ زمان تقریبی و بدون ترافیک است.
@@ -263,6 +263,7 @@ import type { ProposalInboxItem } from "@shared/index";
 import { getSosPhotoSrc } from "@/api/admin-sos";
 import { mapTripSession } from "@/map/trip-session";
 import { proposalDistance, proposalSeverity, proposalTime } from "@/sos/proposal-presentation";
+import { formatFaTime } from "@/datetime/format-fa-datetime";
 import { sosPriorityStyle } from "@/sos/severity-palette";
 import { useAuthStore } from "@/stores/auth";
 import { useProposalInboxStore } from "@/stores/proposal-inbox";

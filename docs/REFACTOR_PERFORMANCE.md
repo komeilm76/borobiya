@@ -77,7 +77,7 @@ watchers reattach mission/navigation reasons once the lazy store arrives, so
 existing activities remain app-owned across navigation.
 
 In the production build, the initial JS entry fell from 286.13 KiB raw / 83.77
-KiB gzip to 269.40 KiB / 79.03 KiB (a 4.74 KiB gzip reduction). The separate
+KiB gzip to 269.47 KiB / 79.08 KiB (a 4.69 KiB gzip reduction). The separate
 broadcast chunk is 15.59 KiB raw / 5.57 KiB gzip and is requested only after a
 verified user session; guests and admins do not download it from the app shell.
 
@@ -301,8 +301,11 @@ items below need deliberate quality/product trade-offs.
 6. Date/time presentation is centralized in `datetime/format-fa-datetime.ts`.
    The helper caches formatters by locale/options, preserves caller-selected
    calendar, time-zone and date/time style, and gives each UI an explicit
-   invalid-data fallback. Nine date/time call sites now delegate to it;
-   number-formatting `toLocaleString` calls remain intentionally independent.
+   invalid-data fallback. Repeated time-only formatting in mission member rows,
+   public health status, proposal ETA and trip ETA now uses its cached
+   `formatFaTime` variant (including exact Persian `toLocaleTimeString`
+   defaults); number-formatting `toLocaleString` calls remain intentionally
+   independent.
 
 ## Verification performed
 

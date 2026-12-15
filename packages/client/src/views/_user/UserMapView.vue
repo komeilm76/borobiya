@@ -510,6 +510,7 @@ import type { RouteChoice, TransportProfile } from "@/api/mission-routing";
 import { createHoldToSelect, type HoldPointer } from "@/map/hold-to-select";
 import { usePointRoute } from "@/composables/use-point-route";
 import { decodeRoutePolyline, formatRouteDistance } from "@/sos/route-preview";
+import { formatFaTime } from "@/datetime/format-fa-datetime";
 import { currentSpeedKmh, estimateRemainingRouteSeconds, formatRemainingTime, formatRemainingTimeCompact, navigationStatusAnnouncement } from "@/sos/navigation-telemetry";
 import { navigationArrowBearing, navigationCameraOffset, navigationFollowZoom, type NavigationCamera } from "@/sos/navigation-follow";
 import { createNavigationMarkerMotion, NAVIGATION_MOTION_MS, navigationMotionEase } from "@/sos/navigation-marker-motion";
@@ -2452,7 +2453,7 @@ function syncDestinationMarker(): void {
     let etaEl = captionEl.querySelector<HTMLElement>(".user-map-view__destination-eta");
     const durationSec = journey.selectedRoute.value?.duration_s;
     const etaText = typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec >= 0
-      ? new Date(Date.now() + durationSec * 1000).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit", hour12: false })
+      ? formatFaTime(Date.now() + durationSec * 1000, { options: { hour: "2-digit", minute: "2-digit", hour12: false } })
       : "";
     if (etaText) {
       if (!etaEl) {

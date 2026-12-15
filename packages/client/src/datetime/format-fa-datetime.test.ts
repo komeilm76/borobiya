@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { formatFaDateTime } from "./format-fa-datetime";
+import { formatFaDateTime, formatFaTime } from "./format-fa-datetime";
 
 describe("formatFaDateTime", () => {
+  it("matches the legacy Persian time-only defaults and caller-selected ETA style", () => {
+    const value = "2026-12-15T12:34:56.000Z";
+    expect(formatFaTime(value)).toBe(new Date(value).toLocaleTimeString("fa-IR"));
+    const options = { hour: "2-digit", minute: "2-digit", hour12: false } as const;
+    expect(formatFaTime(value, { options })).toBe(new Date(value).toLocaleTimeString("fa-IR", options));
+  });
+
   it("matches Intl Persian formatting for caller-selected date and time styles", () => {
     const value = "2026-12-15T12:34:56.000Z";
     const options = { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Berlin" } as const;
