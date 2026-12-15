@@ -355,14 +355,25 @@ async function syncTripLease(active: boolean): Promise<void> {
 }
 watch(() => mapTripSession.navigating.value, (active) => { void syncTripLease(active); }, { flush: "sync" });
 let activityTimer: ReturnType<typeof setInterval> | null = null;
+const heartbeatEligible = computed(() => auth.isAuthenticated && !!auth.user && !auth.mustCompleteSecurityQuestions);
+function runActivityHeartbeat(): void {
+  if (mapTripSession.navigating.value) void syncTripLease(true);
+  if (heartbeatEligible.value) {
+    void broadcast.refreshPriority().then(() => broadcast.retryAutomatic());
+  }
+}
+// Do not keep a 30-second wake-up alive on the public/login shell. Retain the
+// app-scoped heartbeat only while a verified session needs priority refreshes.
+watch(heartbeatEligible, (eligible) => {
+  if (!eligible) {
+    if (activityTimer) clearInterval(activityTimer);
+    activityTimer = null;
+    return;
+  }
+  if (!activityTimer) activityTimer = setInterval(runActivityHeartbeat, 30_000);
+}, { immediate: true });
 onMounted(() => {
-  if (auth.isAuthenticated && auth.user && !auth.mustCompleteSecurityQuestions) void broadcast.refreshPriority();
-  activityTimer = setInterval(() => {
-    if (mapTripSession.navigating.value) void syncTripLease(true);
-    if (auth.isAuthenticated && auth.user && !auth.mustCompleteSecurityQuestions) {
-      void broadcast.refreshPriority().then(() => broadcast.retryAutomatic());
-    }
-  }, 30_000);
+  if (heartbeatEligible.value) void broadcast.refreshPriority();
 });
 onUnmounted(() => { if (activityTimer) clearInterval(activityTimer); });
 // A trip started in another login must not silently inherit that session's GPS

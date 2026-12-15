@@ -64,6 +64,16 @@ async result from attaching an admin store to a later non-admin session. The
 admin dispatch view's static import resolves to the same Pinia singleton, so
 behavior is unchanged.
 
+### Public and login screens no longer run an idle heartbeat
+
+The app-shell 30-second interval maintains mission-location leases and refreshes
+sharing-device priority for signed-in sessions. It was previously installed even
+for logged-out guests, waking the tab for work that could not run. The interval
+is now created only while an authenticated profile has completed onboarding,
+and is cleared on logout or when onboarding becomes required. The existing
+heartbeat callback and its signed-in behavior remain unchanged; the startup
+budget suite guards the eligibility and teardown conditions.
+
 ### Audience CSS follows route usage
 
 Removed the eager `auth.css` and `public.css` imports from `main.ts`. A
@@ -295,21 +305,19 @@ items below need deliberate quality/product trade-offs.
 - Date/time formatter output matched native Intl output across 20,000
   generated instants, six option sets and three time zones; targeted date,
   history/DST, playback and dispatch suites passed (70 tests).
-- Full client suite after the lazy-style, date-formatting and gzip-sidecar
-  changes: 11 failed / 1945 passed (1956 total). These are the same 11
-  worktree-proven HEAD baseline failures; nine new passing tests cover lazy
-  styles, date formatting and static compression. No new failures. Client
-  typecheck passed.
-- Server PGlite API-contract test and OpenAPI/runtime parity test passed with
-  the newly contracted legacy SOS delete route. Shared route catalog test
-  passes at 72 routes.
-- Production build via Bun/Vite passed with per-component Vuetify Sass and
-  generated 91 verified gzip sidecars; the preload graph continues to show
-  Socket.IO and admin SOS outside the entry preload list. All 53 offline VM
-  quickstart tests pass; the Nginx parity test compares the shared proxy
-  surface separately from VM-only static SPA and compression behavior.
+- Full root test run passed: 11 shared test files / 65 tests, 60 server files /
+  607 tests, and 306 client files / 1,957 tests. This includes the admin SOS
+  contract update, lazy-style/date-formatting/gzip changes, and the gated app
+  heartbeat.
+- Root `bun run typecheck` passed for shared, server, and client packages.
+- Production client build passed with per-component Vuetify Sass and generated
+  verified gzip sidecars; the preload graph continues to show Socket.IO and
+  admin SOS outside the entry preload list. All 53 offline VM quickstart tests
+  passed; Nginx parity compares shared proxy behavior separately from VM-only
+  static SPA and compression behavior.
 - `bun run lint` cannot complete in this sandbox because `shellcheck` is not
-  installed; the other lint subchecks were run individually and passed.
+  installed; the hook's typecheck passed, and lint otherwise remains
+  unverified.
 
 ## How to regenerate the icon subset
 

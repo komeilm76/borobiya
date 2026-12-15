@@ -28,6 +28,16 @@ describe("slow-network first load", () => {
     expect(canvas).toContain('prepareMapRuntime(registerMapCacheWorker, () => import("maplibre-gl"))');
   });
 
+  it("keeps the app heartbeat dormant until a verified session is available", () => {
+    expect(app).toContain('const heartbeatEligible = computed(() => auth.isAuthenticated && !!auth.user && !auth.mustCompleteSecurityQuestions);');
+    expect(app).toContain('watch(heartbeatEligible, (eligible) => {');
+    expect(app).toContain('if (!eligible) {\n    if (activityTimer) clearInterval(activityTimer);\n    activityTimer = null;');
+    expect(app).toContain('if (!activityTimer) activityTimer = setInterval(runActivityHeartbeat, 30_000);');
+    const mountedHeartbeat = app.slice(app.indexOf('onMounted(() => {', app.indexOf('function runActivityHeartbeat')),
+      app.indexOf('onUnmounted(() => { if (activityTimer)'));
+    expect(mountedHeartbeat).not.toContain('setInterval(');
+  });
+
   it("shows a readable status before JavaScript and while a protected route verifies its session", () => {
     expect(html).toContain('<div id="app"><div id="startup-status" role="status" aria-live="polite">');
     expect(html).toContain('html[data-theme="dark"] #startup-status');
