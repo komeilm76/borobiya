@@ -23,8 +23,10 @@ describe("participant automatic mission share and independent general share butt
     expect(mission).not.toContain("@click=\"live.stopSharing()\"");
   });
   it("records only verified activities without a manual broadcast control", () => {
-    expect(app).toContain('broadcast.setAutomatic("mission", active)');
-    expect(app).toContain('broadcast.setAutomatic("navigation", active)');
+    expect(app).toContain('store?.setAutomatic("mission", active)');
+    expect(app).toContain('store?.setAutomatic("navigation", active)');
+    expect(app).toContain('const store = createStore(pinia);');
+    expect(app).toContain('broadcast.value = store;');
     expect(app).toContain('mapTripSession.endForMission()');
     expect(app).not.toContain('@click="broadcast.toggle()"');
     expect(app).not.toContain('class="app-general-share"');

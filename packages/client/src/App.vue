@@ -281,7 +281,7 @@ import { useProposalInboxStore } from "./stores/proposal-inbox";
 import { useRequesterMissionShareStore } from "./stores/requester-mission-share";
 import { useRescuerMissionShareStore } from "./stores/rescuer-mission-share";
 import { mapTripSession } from "./map/trip-session";
-import { useBroadcastStore } from "./stores/broadcast";
+import type { useBroadcastStore } from "./stores/broadcast";
 import { requestJson } from "./api/http";
 import { useAuthStore } from "./stores/auth";
 import { useSosSheetStore } from "./stores/sos-sheet";
@@ -313,8 +313,31 @@ const proposalInbox = useProposalInboxStore(pinia);
 const missionShare = useRescuerMissionShareStore(pinia);
 // Requester GPS is verified and app-owned too, not dependent on opening the room panel.
 const requesterShare = useRequesterMissionShareStore(pinia);
-const broadcast = useBroadcastStore(pinia);
+const broadcast = shallowRef<ReturnType<typeof useBroadcastStore> | null>(null);
 const sosSheet = useSosSheetStore(pinia);
+let broadcastLoad: Promise<void> | null = null;
+let broadcastLoadIdentity: string | null = null;
+function ensureBroadcastStore(): void {
+  if (!heartbeatEligible.value || auth.user?.role !== "user" || broadcast.value) return;
+  const userId = auth.user.id;
+  const identity = accountSessionKey(userId, auth.accessToken);
+  if (!identity || (broadcastLoad && broadcastLoadIdentity === identity)) return;
+  broadcastLoadIdentity = identity;
+  broadcastLoad = import("./stores/broadcast").then(({ useBroadcastStore: createStore }) => {
+    if (!heartbeatEligible.value || auth.user?.role !== "user" || auth.user.id !== userId ||
+      accountSessionKey(auth.user.id, auth.accessToken) !== identity || broadcast.value) return;
+    const store = createStore(pinia);
+    broadcast.value = store;
+    void store.refreshPriority();
+  }).catch(() => { /* Route-owned map surfaces retry by importing the same store. */ })
+    .finally(() => {
+      // A prior account's delayed import must not clear the new account's load fence.
+      if (broadcastLoadIdentity === identity) {
+        broadcastLoad = null;
+        broadcastLoadIdentity = null;
+      }
+    });
+}
 watch(() => proposalInbox.acceptedMissionId, (id) => { if (id) void missionShare.refresh(); }, { flush: "sync" });
 const confirmedOfferId = ref<string | null>(null);
 watch(() => proposalInbox.acceptedMissionId, (id) => { if (!id) confirmedOfferId.value = null; }, { flush: "sync" });
@@ -338,10 +361,10 @@ const showSosButton = computed(
 );
 // Only an active activity can wake the general GPS publisher. Mission membership
 // and trip duration are checked again by the server before persisting each fix.
-watch(() => Boolean(missionShare.mission || requesterShare.missions.length),
-  (active) => broadcast.setAutomatic("mission", active), { immediate: true, flush: "sync" });
-watch(() => mapTripSession.navigating.value,
-  (active) => broadcast.setAutomatic("navigation", active), { immediate: true, flush: "sync" });
+watch([() => Boolean(missionShare.mission || requesterShare.missions.length), broadcast],
+  ([active, store]) => store?.setAutomatic("mission", active), { immediate: true, flush: "sync" });
+watch([() => mapTripSession.navigating.value, broadcast],
+  ([active, store]) => store?.setAutomatic("navigation", active), { immediate: true, flush: "sync" });
 let tripLeaseVersion = 0;
 async function syncTripLease(active: boolean): Promise<void> {
   const version = ++tripLeaseVersion;
@@ -355,15 +378,18 @@ async function syncTripLease(active: boolean): Promise<void> {
 }
 watch(() => mapTripSession.navigating.value, (active) => { void syncTripLease(active); }, { flush: "sync" });
 let activityTimer: ReturnType<typeof setInterval> | null = null;
-const heartbeatEligible = computed(() => auth.isAuthenticated && !!auth.user && !auth.mustCompleteSecurityQuestions);
+const heartbeatEligible = computed(() => auth.isAuthenticated && auth.user?.role === "user" && !auth.mustCompleteSecurityQuestions);
+watch([heartbeatEligible, () => accountSessionKey(auth.user?.id ?? null, auth.accessToken)],
+  ([eligible]) => { if (eligible) ensureBroadcastStore(); }, { immediate: true });
 function runActivityHeartbeat(): void {
   if (mapTripSession.navigating.value) void syncTripLease(true);
   if (heartbeatEligible.value) {
-    void broadcast.refreshPriority().then(() => broadcast.retryAutomatic());
+    ensureBroadcastStore();
+    void broadcast.value?.refreshPriority().then(() => broadcast.value?.retryAutomatic());
   }
 }
-// Do not keep a 30-second wake-up alive on the public/login shell. Retain the
-// app-scoped heartbeat only while a verified session needs priority refreshes.
+// Do not keep a 30-second wake-up alive on public, guest or admin screens.
+// Only an onboarded user session needs priority refreshes and trip leases.
 watch(heartbeatEligible, (eligible) => {
   if (!eligible) {
     if (activityTimer) clearInterval(activityTimer);
@@ -373,7 +399,7 @@ watch(heartbeatEligible, (eligible) => {
   if (!activityTimer) activityTimer = setInterval(runActivityHeartbeat, 30_000);
 }, { immediate: true });
 onMounted(() => {
-  if (heartbeatEligible.value) void broadcast.refreshPriority();
+  if (heartbeatEligible.value) ensureBroadcastStore();
 });
 onUnmounted(() => { if (activityTimer) clearInterval(activityTimer); });
 // A trip started in another login must not silently inherit that session's GPS

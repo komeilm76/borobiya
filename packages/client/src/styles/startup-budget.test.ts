@@ -28,11 +28,16 @@ describe("slow-network first load", () => {
     expect(canvas).toContain('prepareMapRuntime(registerMapCacheWorker, () => import("maplibre-gl"))');
   });
 
-  it("keeps the app heartbeat dormant until a verified session is available", () => {
-    expect(app).toContain('const heartbeatEligible = computed(() => auth.isAuthenticated && !!auth.user && !auth.mustCompleteSecurityQuestions);');
+  it("keeps the app heartbeat dormant until a verified user session is available", () => {
+    expect(app).toContain('const heartbeatEligible = computed(() => auth.isAuthenticated && auth.user?.role === "user" && !auth.mustCompleteSecurityQuestions);');
     expect(app).toContain('watch(heartbeatEligible, (eligible) => {');
     expect(app).toContain('if (!eligible) {\n    if (activityTimer) clearInterval(activityTimer);\n    activityTimer = null;');
     expect(app).toContain('if (!activityTimer) activityTimer = setInterval(runActivityHeartbeat, 30_000);');
+    expect(app).toContain('const broadcast = shallowRef<ReturnType<typeof useBroadcastStore> | null>(null);');
+    expect(app).toContain('broadcastLoad = import("./stores/broadcast").then');
+    expect(app).toContain('accountSessionKey(auth.user.id, auth.accessToken) !== identity');
+    expect(app).toContain('broadcastLoadIdentity === identity');
+    expect(app).toContain('watch([heartbeatEligible, () => accountSessionKey(auth.user?.id ?? null, auth.accessToken)]');
     const mountedHeartbeat = app.slice(app.indexOf('onMounted(() => {', app.indexOf('function runActivityHeartbeat')),
       app.indexOf('onUnmounted(() => { if (activityTimer)'));
     expect(mountedHeartbeat).not.toContain('setInterval(');
