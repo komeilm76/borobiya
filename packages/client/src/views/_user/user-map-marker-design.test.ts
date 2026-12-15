@@ -31,7 +31,7 @@ describe("own and companion marker design", () => {
     expect(marker).toContain('button.append(avatar, caption)');
     expect(marker).toContain('captionName.textContent = peer.name');
     expect(marker).toContain('age.hidden = !peer.stale');
-    expect(view).toContain('positionMapPointLabels(instance, [destinationMarker, routeOriginMarker, ownMarker, ...peerMarkers.values()]);');
+    expect(view).toContain('positionMapPointLabels(instance, [destinationMarker, routeOriginMarker, pendingOriginMarker, ownMarker, ...peerMarkers.values()]);');
     for (const edge of ["top", "bottom", "left", "right"])
       expect(view).toContain(`user-map-view__peer-avatar[data-bb-point-edge="${edge}"]`);
     expect(marker).not.toContain('button.textContent = avatarInitial(peer.name)');

@@ -686,6 +686,7 @@
         <div v-if="adminSos.selectedRequest" class="admin-dispatch__mission-header">
           <h2>پیگیری مأموریت</h2>
           <v-btn
+            id="dispatch-delete-request"
             v-if="['completed', 'cancelled', 'cancelled_by_requester', 'cancelled_by_rescuer'].includes(adminSos.selectedRequest.status)"
             size="small"
             variant="tonal"
@@ -786,15 +787,15 @@
     <AdminUserProfileDialog v-model="senderProfileOpen" :user-id="profileUserId ?? adminSos.selectedRequest?.requesterId ?? null"
       title="پروفایل ارسال‌کننده" @closed="restoreMapSearchProfileFocus" />
   </main>
-  <v-dialog v-model="deleteSosDialogOpen" max-width="400" persistent>
-    <v-card dir="rtl" rounded="xl">
+  <v-dialog id="dispatch-delete-sos-dialog" v-model="deleteSosDialogOpen" max-width="400" persistent>
+    <v-card id="dispatch-delete-sos-card" dir="rtl" rounded="xl">
       <v-card-title class="text-subtitle-1 font-weight-bold">حذف درخواست امداد</v-card-title>
       <v-card-text class="text-body-2">
         آیا از حذف این درخواست امداد مطمئن هستید؟ این عمل قابل بازگشت نیست.
       </v-card-text>
       <v-card-actions class="justify-end">
-        <v-btn variant="text" :disabled="deletingSos" @click="deleteSosDialogOpen = false">انصراف</v-btn>
-        <v-btn color="error" variant="flat" :loading="deletingSos" @click="confirmDeleteSos">حذف</v-btn>
+        <v-btn id="dispatch-delete-sos-cancel" variant="text" :disabled="deletingSos" @click="deleteSosDialogOpen = false">انصراف</v-btn>
+        <v-btn id="dispatch-delete-sos-confirm" color="error" variant="flat" :loading="deletingSos" @click="confirmDeleteSos">حذف</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>

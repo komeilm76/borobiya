@@ -2476,7 +2476,7 @@ function syncRouteOriginMarker(): void {
   if (!routeOriginMarker) {
     const element = createMapPointElement("start", journey.manualOrigin.value
       ? "مبدأ دستی مسیر؛ نه موقعیت زنده" : "مبدأ مسیر انتخابی؛ نه موقعیت زنده",
-    { caption: "مبدأ" });
+    { caption: journey.manualOrigin.value ? "مبدأ دستی" : "مبدأ" });
     element.classList.add("user-map-view__route-origin");
     routeOriginMarker = new markerConstructor({ element, anchor: "center" })
       .setLngLat([origin.lon, origin.lat]).addTo(instance);
@@ -4103,7 +4103,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.12);
   color: inherit;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 700;
   line-height: 1.4;
 }

@@ -7,9 +7,9 @@ const sheet = readFileSync(new URL("../components/map/PointRouteSheet.vue", impo
 
 describe("manual travel origin map picker", () => {
   it("separates origin controls and routing from the destination picker", () => {
-    expect(sheet).toContain('id="map-origin-picker-open" type="button" :disabled="!canChooseOrigin"');
+    expect(sheet).toMatch(/id="map-origin-picker-open"[\s\S]*?:disabled="!canChooseOrigin"/);
     expect(sheet).toContain("emit('choose-origin')");
-    expect(sheet).toContain("emit('use-gps-origin')");
+    expect(sheet).toContain("'use-gps-origin': []");
     expect(sheet).toContain("api.manualOrigin.value ? 'مبدأ دستی'");
     expect(sheet).toContain("مسیر پیش‌نمایش");
     expect(sheet).toContain("شروع راهبری از GPS");
@@ -17,7 +17,7 @@ describe("manual travel origin map picker", () => {
     expect(map).toContain(":aria-label=\"tripStep === 'origin' ? 'انتخاب مبدأ سفر روی نقشه' : 'انتخاب مقصد سفر روی نقشه'\"");
     expect(map).toContain('<MapPointPickerControls v-if="tripStep === \'origin\'" overlay place="مبدأ سفر"');
     expect(map).toContain('confirm-id="map-origin-picker-confirm"');
-    expect(map).toContain('@choose-origin="openOriginPicker" @use-gps-origin="useGpsOrigin"');
+    expect(map).toContain('@choose-origin="openOriginPicker" @choose-destination="openDestinationPicker" @use-gps-origin="useGpsOrigin"');
     expect(map).toContain('journey.setManualOrigin(selected)');
     expect(map).toContain('journey.setManualOrigin(null)');
     expect(map).toContain('if (originPickerOpen.value) { chooseOrigin({ lat: location.lat, lon: location.lng }); return; }');
@@ -45,7 +45,11 @@ describe("manual travel origin map picker", () => {
     expect(map).toContain('if (activeTool.value === "search") closeTool(false)');
     expect(map).toContain('if (!open) cancelOriginPicker(false)');
     expect(map).toContain('if (next !== "trips") { tripPickerOpen.value = false;');
-    expect(map).toContain('cancelOriginPicker(false);\n  journey.clear()');
+    const clearRoute = map.slice(map.indexOf("function clearPointRoute(): void {"), map.indexOf("function focusDestinationMarker(): void {"));
+    expect(clearRoute).toContain("cancelOriginPicker(false);");
+    expect(clearRoute).toContain("journey.setManualOrigin(null);");
+    expect(clearRoute).toContain("journey.clear();");
+    expect(clearRoute.indexOf("cancelOriginPicker(false);")).toBeLessThan(clearRoute.indexOf("journey.clear();"));
     expect(map).toContain('journey.manualOrigin.value ?? journey.plannedFrom.value');
     expect(map).toContain('originReverse.select(origin.lat, origin.lon)');
     expect(map).toContain("{ caption: journey.manualOrigin.value ? \"مبدأ دستی\" : \"مبدأ\" }");

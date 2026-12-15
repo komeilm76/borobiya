@@ -10,6 +10,7 @@ const transport = readFileSync(new URL("../../components/map/PointTransportChoic
 const app = readFileSync(new URL("../../App.vue", import.meta.url), "utf8");
 const shell = readFileSync(new URL("../../styles/tailwind.css", import.meta.url), "utf8");
 const map = readFileSync(new URL("./UserMapView.vue", import.meta.url), "utf8");
+const clearRoute = map.slice(map.indexOf("function clearPointRoute(): void {"), map.indexOf("function focusDestinationMarker(): void {"));
 const route = readFileSync(new URL("../../composables/use-point-route.ts", import.meta.url), "utf8");
 const css = (source: string, filename: string) => {
   const { descriptor } = parse(source, { filename });
@@ -275,7 +276,9 @@ describe("progressive trip planning and editing", () => {
     expect(mapLine).toContain('if (!routeChoicesOpen.value) openRouteChoices();\n  selectPointRoute(index);');
     expect(mapLine).not.toContain('journey.choose(index)');
     expect(map).toContain("document.getElementById('map-point-route-sheet')?.focus({ preventScroll: true })");
-    expect(map).toContain('routeChoicesOpen.value = false;\n  transportChoicesOpen.value = false;\n  routeChoiceSnapshot = null;\n  cancelOriginPicker(false);\n  journey.clear();');
+    for (const cleanup of ["routeChoicesOpen.value = false;", "transportChoicesOpen.value = false;",
+      "routeChoiceSnapshot = null;", "cancelOriginPicker(false);", "journey.setManualOrigin(null);", "journey.clear();"])
+      expect(clearRoute).toContain(cleanup);
     expect(map).toContain('watch([routeChoicesOpen, transportChoicesOpen], async () => { await nextTick(); fitPointRoute(); });');
     expect(map).toContain('function pointSheetId(): string {');
     expect(choices).toContain('<section v-if="open && api.point.value" class="point-route-choices-shell"');
@@ -326,7 +329,11 @@ describe("progressive trip planning and editing", () => {
     expect(accept).toContain('closeTransportChoices()');
     expect(map).toContain('if (transportChoicesOpen.value) { closeTransportChoices(); return false; }');
     expect(map).toContain('if (next !== previous) { routeChoicesOpen.value = false; transportChoicesOpen.value = false; routeChoiceSnapshot = null; }');
-    expect(map).toContain('transportChoicesOpen.value = false;\n  routeChoiceSnapshot = null;\n  cancelOriginPicker(false);\n  journey.clear()');
+    expect(clearRoute).toContain("transportChoicesOpen.value = false;");
+    expect(clearRoute).toContain("routeChoiceSnapshot = null;");
+    expect(clearRoute).toContain("cancelOriginPicker(false);");
+    expect(clearRoute).toContain("journey.setManualOrigin(null);");
+    expect(clearRoute).toContain("journey.clear();");
     const styles = css(transport, "PointTransportChoicesSheet.vue");
     expect(styles).toContain('section.point-transport-choices-shell[data-v-route-panel] { left: calc(.75rem + env(safe-area-inset-left, 0px));');
     expect(styles).toContain('right: calc(.75rem + env(safe-area-inset-right, 0px));');
