@@ -49,7 +49,7 @@
               <span class="history__item-icon"><v-icon icon="mdi-lifebuoy" size="21" /></span>
               <span class="history__item-copy">
                 <strong>{{ item.description }}</strong>
-                <small>{{ new Date(item.createdAt).toLocaleString('fa-IR') }}</small>
+                <small>{{ formatFaLocaleDateTime(item.createdAt) }}</small>
               </span>
               <v-chip size="small" :color="statusInfo(item.status).color" variant="tonal">{{ statusInfo(item.status).label }}</v-chip>
             </button>
@@ -67,7 +67,7 @@
         <Transition :name="detailTransitionName" mode="out-in">
           <section v-if="history.selected.value" :key="history.selected.value.id" class="history__panel" aria-label="جزئیات درخواست">
           <div class="history__panel-head">
-            <span class="history__eyebrow">پروندهٔ امداد · {{ new Date(history.selected.value.createdAt).toLocaleString('fa-IR') }}</span>
+            <span class="history__eyebrow">پروندهٔ امداد · {{ formatFaLocaleDateTime(history.selected.value.createdAt) }}</span>
             <h2>{{ history.selected.value.description }}</h2>
             <v-chip :color="statusInfo(history.selected.value.status).color" variant="tonal" size="large">
               {{ statusInfo(history.selected.value.status).label }}
@@ -100,7 +100,7 @@
               <label for="request-mission-timeline">سابقهٔ کدام مأموریت را ببینیم؟</label>
               <select id="request-mission-timeline" v-model="timelineMissionId">
                 <option v-for="mission in selectedMissions" :key="mission.id" :value="mission.id">
-                  {{ new Date(mission.createdAt).toLocaleString('fa-IR') }} · {{ statusLabel(mission.status) }}
+                  {{ formatFaLocaleDateTime(mission.createdAt) }} · {{ statusLabel(mission.status) }}
                 </option>
               </select>
             </div>
@@ -142,6 +142,7 @@ import SosCancellationDialog from "@/components/sos/SosCancellationDialog.vue";
 import { getSosPhotoSrc } from "@/api/admin-sos";
 import { useSosHistory } from "@/composables/use-sos-history";
 import { useAuthStore } from "@/stores/auth";
+import { formatFaLocaleDateTime } from "@/datetime/format-fa-datetime";
 
 const auth = useAuthStore();
 const route = useRoute();

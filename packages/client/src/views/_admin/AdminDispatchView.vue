@@ -714,7 +714,7 @@
           <label for="dispatch-mission-timeline" class="d-block text-caption font-weight-bold mb-2">انتخاب مأموریت</label>
           <select id="dispatch-mission-timeline" v-model="timelineMissionId" class="mission-timeline-select">
             <option v-for="mission in requestMissions" :key="mission.id" :value="mission.id">
-              {{ new Date(mission.createdAt).toLocaleString('fa-IR') }} · {{ statusLabel(mission.status) }}
+              {{ formatFaLocaleDateTime(mission.createdAt) }} · {{ statusLabel(mission.status) }}
             </option>
           </select>
           <MissionTimelinePanel id="dispatch-timeline-01" v-if="selectedTimelineMission" :key="selectedTimelineMission.id"
@@ -806,7 +806,7 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, r
 import { useMediaQuery } from "@vueuse/core";
 import { useRoute } from "vue-router";
 import { useMotion } from "@/composables/useMotion";
-import { formatFaDateTime } from "@/datetime/format-fa-datetime";
+import { formatFaDateTime, formatFaLocaleDateTime } from "@/datetime/format-fa-datetime";
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent, Marker as MapLibreMarker } from "maplibre-gl";
 import type { GeocodeResult, IncidentType, Severity, SosRequestRecord, UserProfile } from "@shared/index";
 import { listSosIncidentTypes } from "@/api/sos";

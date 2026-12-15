@@ -47,7 +47,7 @@
               :class="{ 'history__item--selected': history.requestedId.value === item.id }"
               :aria-pressed="history.requestedId.value === item.id" @click="history.choose(item.id)">
               <v-icon icon="mdi-lifebuoy" color="primary" />
-              <span><strong>{{ statusLabel(item.status) }}</strong><small>{{ new Date(item.createdAt).toLocaleString('fa-IR') }}</small></span>
+              <span><strong>{{ statusLabel(item.status) }}</strong><small>{{ formatFaLocaleDateTime(item.createdAt) }}</small></span>
               <v-icon v-if="item.status === 'completed'" icon="mdi-check-circle" color="success" size="20" />
             </button>
           </div>
@@ -67,9 +67,9 @@
           </v-alert>
           <Transition :name="detailTransitionName" mode="out-in">
             <div v-if="history.selected.value" :key="history.selected.value.id">
-              <span class="history__eyebrow">مأموریت · {{ new Date(history.selected.value.createdAt).toLocaleString('fa-IR') }}</span>
+              <span class="history__eyebrow">مأموریت · {{ formatFaLocaleDateTime(history.selected.value.createdAt) }}</span>
               <h2>{{ statusLabel(history.selected.value.status) }}</h2>
-              <p>آخرین به‌روزرسانی: {{ new Date(history.selected.value.updatedAt).toLocaleString('fa-IR') }}</p>
+              <p>آخرین به‌روزرسانی: {{ formatFaLocaleDateTime(history.selected.value.updatedAt) }}</p>
               <p>شناسهٔ پیگیری: <bdi dir="ltr">{{ history.selected.value.id }}</bdi></p>
               <p v-if="history.selected.value.cancellationReason">دلیل پایان: {{ history.selected.value.cancellationReason.labelFa || history.selected.value.cancellationReason.label }}</p>
               <p v-if="history.selected.value.rating !== null" class="history__stars" :aria-label="`امتیاز ثبت‌شده: ${history.selected.value.rating} از ۵`">
@@ -92,6 +92,7 @@ import { useAuthStore } from "@/stores/auth";
 import { useRescuerHistory } from "@/composables/use-rescuer-history";
 import MissionTimelinePanel from "@/components/mission/MissionTimelinePanel.vue";
 import { statusLabel } from "@/mission/timeline-presentation";
+import { formatFaLocaleDateTime } from "@/datetime/format-fa-datetime";
 import { stars } from "@/mission/rating-presentation";
 
 const auth = useAuthStore();

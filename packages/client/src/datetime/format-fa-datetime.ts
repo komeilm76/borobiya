@@ -12,6 +12,14 @@ const DEFAULT_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
   minute: "numeric",
   second: "numeric"
 };
+const DEFAULT_FULL_DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "numeric",
+  second: "numeric"
+};
 
 function formatterFor(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   const normalizedOptions = Object.fromEntries(
@@ -51,5 +59,16 @@ export function formatFaTime(
   return formatFaDateTime(value, {
     ...config,
     options: config.options ?? DEFAULT_TIME_OPTIONS
+  });
+}
+
+/** Mirror Date#toLocaleString's full date/time defaults, backed by the shared formatter cache. */
+export function formatFaLocaleDateTime(
+  value: string | number | Date | null | undefined,
+  config: FormatFaDateTimeOptions = {}
+): string {
+  return formatFaDateTime(value, {
+    ...config,
+    options: config.options ?? DEFAULT_FULL_DATE_TIME_OPTIONS
   });
 }

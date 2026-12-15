@@ -32,7 +32,7 @@
               v-for="proposal in proposalInbox.proposals"
               :key="proposal.id"
               :title="proposal.details?.incidentTypeName ?? `درخواست امداد ${proposal.sosRequestId.slice(0, 8)}`"
-              :subtitle="new Date(proposal.createdAt).toLocaleString('fa-IR')"
+              :subtitle="formatFaLocaleDateTime(proposal.createdAt)"
               prepend-icon="mdi-lifebuoy"
               :to="{ path: '/_user/map', query: { offer: proposal.id } }"
             />
@@ -286,6 +286,7 @@ import { requestJson } from "./api/http";
 import { useAuthStore } from "./stores/auth";
 import { useSosSheetStore } from "./stores/sos-sheet";
 import { useThemeStore } from "./stores/theme";
+import { formatFaLocaleDateTime } from "./datetime/format-fa-datetime";
 
 const auth = useAuthStore(pinia);
 const motion = useMotion();
