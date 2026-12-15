@@ -107,6 +107,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { formatFaDateTime } from "@/datetime/format-fa-datetime";
 import { useIsPhone } from "@/composables/useMediaQuery";
 import { getAdminUser, type AdminUserDetail } from "@/api/admin-users";
 import { friendlyErrorMessage } from "@/api/error-message";
@@ -146,8 +147,7 @@ async function copyProfileId(): Promise<void> {
 }
 
 function formatDate(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("fa-IR", { dateStyle: "medium" });
+  return formatFaDateTime(value, { options: { dateStyle: "medium" } });
 }
 
 // Never reuse one person's data for another request or a different admin session.

@@ -304,6 +304,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { formatFaDateTime } from "@/datetime/format-fa-datetime";
 import { useMotion } from "@/composables/useMotion";
 import type { UserProfile } from "@shared/index";
 import { ApiError } from "../../api/http";
@@ -317,7 +318,6 @@ import AdminCreateUserDialog from "./AdminCreateUserDialog.vue";
 
 const PAGE_SIZE = 20;
 const numberFormatter = new Intl.NumberFormat("fa-IR");
-const dateFormatter = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" });
 type StatusFilter = "all" | "active" | "inactive";
 type CategoryFilter = "all" | "assigned" | "unassigned";
 
@@ -339,6 +339,7 @@ const createOpen = ref(false);
 let createTrigger: HTMLElement | null = null;
 function openCreate(event: MouseEvent): void {
   createTrigger = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+  createOpen instanceof HTMLElement ? event.currentTarget : null;
   createOpen.value = true;
 }
 function restoreCreateFocus(): void {
@@ -405,8 +406,7 @@ function userInitial(username: string): string {
 }
 
 function formatDate(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : dateFormatter.format(date);
+  return formatFaDateTime(value, { options: { dateStyle: "medium" } });
 }
 
 function isCurrentAdmin(user: UserProfile): boolean {

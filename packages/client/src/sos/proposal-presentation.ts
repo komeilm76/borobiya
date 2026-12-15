@@ -1,5 +1,6 @@
 import type { ProposalInboxItem, Severity } from "@shared/index";
 import { haversineMetres } from "@/geo/distance";
+import { formatFaDateTime } from "@/datetime/format-fa-datetime";
 
 export const proposalSeverity: Record<Severity, { label: string; tone: string }> = {
   high: { label: "فوری", tone: "urgent" },
@@ -19,8 +20,8 @@ export function proposalDistance(
 }
 
 export function proposalTime(value: string): string {
-  const ms = Date.parse(value);
-  return Number.isFinite(ms) ? new Intl.DateTimeFormat("fa-IR", {
-    dateStyle: "medium", timeStyle: "short"
-  }).format(ms) : "زمان نامشخص";
+  return formatFaDateTime(value, {
+    options: { dateStyle: "medium", timeStyle: "short" },
+    fallback: "زمان نامشخص"
+  });
 }

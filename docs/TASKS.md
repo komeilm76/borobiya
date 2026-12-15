@@ -684,6 +684,6 @@ Full report: `docs/REFACTOR_PERFORMANCE.md`.
 - [x] Vuetify per-component CSS via `sass` dependency (build verified; browser visual pass remains advisable)
 - [x] Load auth/public CSS only for matching routes (onboarding page included; route guard ensures style arrives before render)
 - [ ] Ship precompressed `.br` assets in the VM nginx flow
-- [ ] Consider consolidating ~8 date/time formatting call sites after defining their intended display semantics (earlier ~88 count included number formatting)
+- [x] Consolidate date/time formatting into a cached Persian-first helper; preserve Gregorian picker and timezone-specific history labels with explicit fallbacks
 - [ ] Screenshot matrix for floating buttons (idle, planner, navigating, mission steps/dock, waypoint pick) at phone and desktop widths
 - [ ] Pre-existing test failures at base commit: `user-map-view.test.ts` caption assertion, `scoped-dark-selectors.test.ts` `:global(:root.dark)` match

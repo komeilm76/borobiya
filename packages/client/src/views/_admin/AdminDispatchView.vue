@@ -805,6 +805,7 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, r
 import { useMediaQuery } from "@vueuse/core";
 import { useRoute } from "vue-router";
 import { useMotion } from "@/composables/useMotion";
+import { formatFaDateTime } from "@/datetime/format-fa-datetime";
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent, Marker as MapLibreMarker } from "maplibre-gl";
 import type { GeocodeResult, IncidentType, Severity, SosRequestRecord, UserProfile } from "@shared/index";
 import { listSosIncidentTypes } from "@/api/sos";
@@ -1679,17 +1680,20 @@ function incidentLabel(incidentTypeId: string): string {
 }
 
 function formatTimestamp(iso: string): string {
-  const parsed = new Date(iso);
-  return Number.isNaN(parsed.getTime()) ? iso : parsed.toLocaleString("fa-IR");
+  return formatFaDateTime(iso, { fallback: iso });
 }
 
 function formatQueueTimestamp(iso: string): string {
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return iso;
-  const persianYear = new Intl.DateTimeFormat("fa-IR", { year: "numeric" });
-  return parsed.toLocaleString("fa-IR", {
-    ...(persianYear.format(parsed) === persianYear.format(new Date()) ? {} : { year: "numeric" as const }),
-    month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"
+  const persianYear = formatFaDateTime(parsed, { options: { year: "numeric" } });
+  return formatFaDateTime(iso, {
+    options: {
+      ...(persianYear === formatFaDateTime(new Date(), { options: { year: "numeric" } })
+        ? {} : { year: "numeric" as const }),
+      month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"
+    },
+    fallback: iso
   });
 }
 

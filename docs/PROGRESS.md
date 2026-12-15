@@ -2893,7 +2893,9 @@ Keep it human-readable and AI-parseable (tables with `|`).
   reduced eager styles from ~130 KiB to ~47.8 KiB gzip.
 - Distance math/formatting and sheet-height measurement deduplicated into
   `geo/distance.ts` and `map/sheet-height.ts`, each fuzz-verified against the
-  previous implementations before replacement.
+  previous implementations. Nine Persian date/time call sites now use a cached
+  formatter helper while retaining each screen's calendar, timezone, display
+  style and invalid-data fallback.
 - 10 dead files moved to `junk_finded_codes/`; the legacy admin SOS delete
   route is now part of the 72-route contract and has PGlite coverage. Details
   and follow-up bottlenecks: `docs/REFACTOR_PERFORMANCE.md`.

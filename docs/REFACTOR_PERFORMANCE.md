@@ -5,11 +5,10 @@ shared distance/sheet-measurement helpers, dead code, API role limits on the
 server and the client, floating-action-button overlaps on mobile and desktop,
 and the initial-load weight of the web app on weak connections.
 
-Every change below was verified before replacement: the new implementation was
-run side by side with the old one on fuzzed inputs, then all old call sites
-were searched for with several patterns and re-pointed, then the full test
-suite was re-run. Nothing was deleted outright — retired code was moved to
-`junk_finded_codes/` with its history preserved by `git mv`.
+Numerical behavior changes were compared against the former implementations
+with fuzzed inputs; structural and loading changes were verified with focused
+tests, production builds, and source/route inventories. Retired source files
+were moved to `junk_finded_codes/` with their history preserved by `git mv`.
 
 ## Measured initial load (gzip), before and after
 
@@ -262,12 +261,11 @@ items below need deliberate quality/product trade-offs.
    only when the map opens — correctly lazy, but it is the largest single
    jump in the session. Nothing to do without dropping vector-map quality;
    listed for completeness.
-6. Date/time formatting sites need a scoped follow-up. The earlier count of
-   ~88 conflated number `toLocaleString` calls with date/time formatting; the
-   actual date/time inventory is about eight call sites. `history/playback.ts`
-   already exports `formatLocalTime`; remaining date-style and invalid-input
-   semantics differ, so consolidate only after documenting the intended
-   display contract for each UI rather than blindly replacing formats.
+6. Date/time presentation is centralized in `datetime/format-fa-datetime.ts`.
+   The helper caches formatters by locale/options, preserves caller-selected
+   calendar, time-zone and date/time style, and gives each UI an explicit
+   invalid-data fallback. Nine date/time call sites now delegate to it;
+   number-formatting `toLocaleString` calls remain intentionally independent.
 
 ## Verification performed
 
@@ -275,15 +273,19 @@ items below need deliberate quality/product trade-offs.
   200,000 coordinate pairs and a 200,000-value distance sweep, plus edge
   cases. Results recorded under "One distance implementation" above.
 - `bun run typecheck`: clean.
-- Targeted suites for every touched area: geo/distance, sos route-preview,
-  admin sos-alerts, mission incident-distance/trace-geometry, point-route,
-  sheet-height, mdi-subset, font-loading, startup-budget, broadcast,
-  responder-icons, and the map/mission clearance contracts — passing, except
-  the pre-existing failures below.
-- Full client suite after the lazy-style change: 11 failed / 1939 passed
-  (1950 total). These are the same 11 worktree-proven HEAD baseline failures;
-  the three additional passing tests cover the lazy-style policy/loading. No
-  new failures. Client typecheck passed.
+- Targeted suites for touched areas include geo/distance, Persian date/time,
+  history-window/DST presentation, history playback, SOS proposal presentation,
+  route-preview, admin SOS alerts, mission incident-distance/trace-geometry,
+  point-route, sheet-height, MDI subset, font loading, startup budget,
+  broadcast, responder icons, and map/mission clearance contracts. Passing
+  focused suites are noted in the relevant turn verification.
+- Date/time formatter output matched native Intl output across 20,000
+  generated instants, six option sets and three time zones; targeted date,
+  history/DST, playback and dispatch suites passed (70 tests).
+- Full client suite after the lazy-style and date-formatting changes: 11 failed
+  / 1943 passed (1954 total). These are the same 11 worktree-proven HEAD
+  baseline failures; six new passing tests cover lazy-style policy/loading and
+  date/time formatting. No new failures. Client typecheck passed.
 - Server PGlite API-contract test and OpenAPI/runtime parity test passed with
   the newly contracted legacy SOS delete route. Shared route catalog test
   passes at 72 routes.

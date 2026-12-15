@@ -1,3 +1,5 @@
+import { formatFaDateTime } from "@/datetime/format-fa-datetime";
+
 export interface HistoryWindowPreview {
   fromLabel: string;
   toLabel: string;
@@ -17,18 +19,20 @@ export function historyWindowPreview(
   const fromMs = Date.parse(window.from);
   const toMs = Date.parse(window.to);
   if (!Number.isFinite(fromMs) || !Number.isFinite(toMs) || toMs <= fromMs) return null;
-  const zone = timeZone ? { timeZone } : {};
-  const formatter = new Intl.DateTimeFormat("fa-IR-u-ca-gregory", {
+  const dateTimeOptions: Intl.DateTimeFormatOptions = {
     dateStyle: "medium",
     timeStyle: "short",
-    ...zone
-  });
-  let fromLabel = formatter.format(fromMs);
-  let toLabel = formatter.format(toMs);
+    ...(timeZone ? { timeZone } : {})
+  };
+  let fromLabel = formatFaDateTime(fromMs, { locale: "fa-IR-u-ca-gregory", options: dateTimeOptions });
+  let toLabel = formatFaDateTime(toMs, { locale: "fa-IR-u-ca-gregory", options: dateTimeOptions });
   // A clock moved back can give two different instants the exact same local label.
   // Add offsets only in that case so the preview remains readable in ordinary windows.
   if (fromLabel === toLabel) {
-    const offsetFormatter = new Intl.DateTimeFormat("en", { timeZoneName: "shortOffset", ...zone });
+    const offsetFormatter = new Intl.DateTimeFormat("en", {
+      timeZoneName: "shortOffset",
+      ...(timeZone ? { timeZone } : {})
+    });
     const offset = (ms: number) => offsetFormatter.formatToParts(ms).find(({ type }) => type === "timeZoneName")?.value ?? "";
     fromLabel = `${fromLabel} (${offset(fromMs)})`;
     toLabel = `${toLabel} (${offset(toMs)})`;
