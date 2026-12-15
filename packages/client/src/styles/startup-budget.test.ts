@@ -18,6 +18,11 @@ describe("slow-network first load", () => {
     // SOS is still mounted as soon as a session arrives, not on its first click.
     expect(app).toContain('<SosRequestSheet v-if="showSosButton"');
     expect(main).toContain('import "@fontsource-variable/vazirmatn/wght.css";');
+    expect(main).not.toContain('import "./styles/auth.css"');
+    expect(main).not.toContain('import "./styles/public.css"');
+    const audienceStyles = readFileSync(new URL("./audience-style-loader.ts", import.meta.url), "utf8");
+    expect(audienceStyles).toContain('await import("./auth.css")');
+    expect(audienceStyles).toContain('await import("./public.css")');
     expect(main).not.toContain('void registerMapCacheWorker()');
     const canvas = readFileSync(new URL("../components/map/MapCanvas.vue", import.meta.url), "utf8");
     expect(canvas).toContain('prepareMapRuntime(registerMapCacheWorker, () => import("maplibre-gl"))');

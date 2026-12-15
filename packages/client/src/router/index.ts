@@ -9,6 +9,7 @@ import { checkPostLoginAssignment } from "./post-login";
 import { pinia } from "../stores";
 import { useAuthStore } from "../stores/auth";
 import { createAuthGuard, isGuestOnlyPath, resolvePostLoginDestinationAfterMissionCheck, type AssignmentStatus, type AuthGuardState } from "./guards";
+import { loadRouteAudienceStyles } from "../styles/audience-style-loader";
 
 export const routeRecords: RouteRecordRaw[] = [
   { path: "/", redirect: "/_public/landing" },
@@ -134,6 +135,9 @@ export function createAppRouter(
 ) {
   const router = createRouter({ history, routes: routeRecords });
   router.beforeEach(createAuthGuard(auth, checkAssignment));
+  // App.vue owns the public/auth chrome, so fetch the matching global stylesheet
+  // before committing the route (including onboarding and the public 404 page).
+  router.beforeResolve((to) => loadRouteAudienceStyles(to.path, to.name));
   // A guard runs only when navigation occurs. A session can also arrive while a guest
   // view is already open (e.g. a late cookie refresh); don't leave that view visible.
   watch(

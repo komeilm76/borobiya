@@ -12,8 +12,6 @@ import "./styles/mdi-subset.css";
 // instead of downloading separate Persian/Latin files for each weight.
 import "@fontsource-variable/vazirmatn/wght.css";
 import "./styles/tailwind.css";
-import "./styles/auth.css";
-import "./styles/public.css";
 
 installDesignTokenStyles(document);
 const theme = useThemeStore(pinia);

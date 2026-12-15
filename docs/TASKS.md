@@ -682,7 +682,7 @@ Full report: `docs/REFACTOR_PERFORMANCE.md`.
 - [x] Dead code (10 files) moved to `junk_finded_codes/`
 - [x] API role audit: admin guards 23/23 handlers, user guard global; legacy delete route now in shared contract and PGlite coverage
 - [x] Vuetify per-component CSS via `sass` dependency (build verified; browser visual pass remains advisable)
-- [ ] Move `auth.css`/`public.css` out of eager entry to lazy routes (keep `CompleteSecurityQuestionsView` importing auth styles)
+- [x] Load auth/public CSS only for matching routes (onboarding page included; route guard ensures style arrives before render)
 - [ ] Ship precompressed `.br` assets in the VM nginx flow
 - [ ] Consider consolidating ~8 date/time formatting call sites after defining their intended display semantics (earlier ~88 count included number formatting)
 - [ ] Screenshot matrix for floating buttons (idle, planner, navigating, mission steps/dock, waypoint pick) at phone and desktop widths

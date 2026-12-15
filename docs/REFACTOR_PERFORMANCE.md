@@ -19,14 +19,15 @@ suite was re-run. Nothing was deleted outright — retired code was moved to
 | Vue vendor JS | ~44 KiB gzip | ~44 KiB gzip |
 | Vuetify JS | ~97 KiB gzip | ~97 KiB gzip |
 | Vuetify CSS (full library stylesheet) | ~64 KiB gzip | ~36 KiB gzip (per-component Sass) |
-| App CSS (`index`) | ~66 KiB gzip, 405 KiB raw, 7477 MDI classes | ~18 KiB gzip, 98 KiB raw |
+| App CSS (`index`) | ~66 KiB gzip, 405 KiB raw, 7477 MDI classes | ~11.7 KiB gzip, 53 KiB raw; auth/public CSS lazy-loaded |
+| Auth + public CSS | eager ~8 KiB gzip combined | lazy chunks (~7.9 KiB gzip combined), loaded only on matching routes |
 | MDI icon font | 394 KiB woff2 (+ eot/ttf/woff variants) | 14 KiB single subset woff2 |
 | Socket.IO client | preloaded on every page (~13 KiB gzip) | lazy, only when realtime starts |
 | Admin SOS store | bundled into the entry for everyone | separate chunk, admins only |
-| **Total initial preload** | **~808 KiB gzip** | **~227 KiB gzip** |
+| **Total initial preload** | **~808 KiB gzip** | **~221 KiB gzip** |
 
-At 400 kbps that is roughly 16 s improved to roughly 6 s of preload before the
-app is interactive; the map, routing and mission chunks stay lazy as before.
+At 400 kbps that is roughly 16 s improved to roughly 4.5 s of preload before
+the app is interactive; the map, routing and mission chunks stay lazy as before.
 
 ## What changed
 
@@ -64,14 +65,24 @@ async result from attaching an admin store to a later non-admin session. The
 admin dispatch view's static import resolves to the same Pinia singleton, so
 behavior is unchanged.
 
+### Audience CSS follows route usage
+
+Removed the eager `auth.css` and `public.css` imports from `main.ts`. A
+`beforeResolve` guard loads the matching stylesheet before rendering auth,
+public, onboarding-security-question, and public 404 routes; user/admin routes
+do not request either stylesheet. This includes App.vue's auth/public chrome
+because the guard runs before the route commits. A policy test covers route
+families; the production build emits independent `auth` and `public` CSS chunks.
+Those chunks are ~7.9 KiB gzip combined and no longer block map-first startup.
+
 ### Vuetify CSS is component-scoped
 
 Added `sass` as a client dev dependency, enabled the Vuetify plugin's Sass
 component-style mode, and removed the eager `vuetify/styles` import. The build
 now emits component styles alongside their static or lazy component chunks.
-The initial stylesheet pair is ~54 KiB gzip (36 KiB Vuetify + 18 KiB app CSS),
-down from ~130 KiB combined; route CSS stays with route chunks. Build passed;
-manual browser visual verification remains recommended.
+The initial stylesheet pair is ~47.8 KiB gzip (36.1 KiB Vuetify + 11.7 KiB app
+CSS), down from ~130 KiB combined; route CSS stays with route chunks. Build
+passed; manual browser visual verification remains recommended.
 
 ### Legacy admin SOS delete is in the API contract
 
@@ -229,36 +240,29 @@ items below need deliberate quality/product trade-offs.
    and `vite-plugin-vuetify`'s `styles: "sass"` mode. Eager Vuetify CSS fell
    from ~509 KiB raw / ~64 KiB gzip to ~269 KiB / ~36 KiB; dynamic-route
    component styles are emitted as route CSS chunks. The initial HTML now
-   references the 36 KiB Vuetify stylesheet plus 18 KiB app CSS, versus ~130
-   KiB combined gzip before. Build-level check only; a real-browser visual
+   references the 36.1 KiB Vuetify stylesheet plus 11.7 KiB app CSS, versus
+   ~130 KiB combined gzip before. Build-level check only; a real-browser visual
    pass remains advisable for rarely opened components.
-2. Eager auth and public CSS (~25 KiB + ~27 KiB raw, imported in `main.ts` for
-   every page including the map). Their selectors are page-scoped
-   (`.auth-*`, `.public-*`, `.app-shell--auth`, `.app-shell--public`), so they
-   can move to the lazy auth/public routes. One exception must be handled:
-   `CompleteSecurityQuestionsView` (a `/_user` page) uses auth classes, so it
-   must import the auth stylesheet itself. Estimated saving: most of both
-   files on map-first sessions.
-3. Font loading: Vazirmatn ships as three woff2 subsets (~101 KiB total).
+2. Font loading: Vazirmatn ships as three woff2 subsets (~101 KiB total).
    Confirm the landing and auth pages only need the subsets they actually
    render; the map-first session needs Arabic-script + Latin. Also consider
    shipping precompressed `.br` alongside `.gz` (nginx currently relies on
    runtime gzip only). Brotli typically saves a further 15-20% on CSS/JS.
-4. Entry JS composition: the entry carries Zod (~362 KiB raw in the sourcemap
+3. Entry JS composition: the entry carries Zod (~362 KiB raw in the sourcemap
    attribution) and VueUse (~334 KiB) before lazy routes load. Candidates:
    defer non-critical schemas behind the screens that need them, and audit
    VueUse imports for tree-shaking losses. Needs care — schema validation is
    a correctness feature, not decoration.
-5. `App.vue` eagerly instantiates proposal-inbox, mission-share, broadcast,
+4. `App.vue` eagerly instantiates proposal-inbox, mission-share, broadcast,
    SOS-sheet, theme and auth stores for every route. Most are cheap, but on a
    weak device the synchronous setup adds startup work before first paint.
    Candidate: initialize broadcast/proposal surfaces on first authenticated
    map mount (the admin store now shows the pattern).
-6. MapLibre (1,095 KiB raw chunk, ~298 KiB gzip, plus a 519 KiB worker) loads
+5. MapLibre (1,095 KiB raw chunk, ~298 KiB gzip, plus a 519 KiB worker) loads
    only when the map opens — correctly lazy, but it is the largest single
    jump in the session. Nothing to do without dropping vector-map quality;
    listed for completeness.
-7. Date/time formatting sites need a scoped follow-up. The earlier count of
+6. Date/time formatting sites need a scoped follow-up. The earlier count of
    ~88 conflated number `toLocaleString` calls with date/time formatting; the
    actual date/time inventory is about eight call sites. `history/playback.ts`
    already exports `formatLocalTime`; remaining date-style and invalid-input
@@ -276,8 +280,10 @@ items below need deliberate quality/product trade-offs.
   sheet-height, mdi-subset, font-loading, startup-budget, broadcast,
   responder-icons, and the map/mission clearance contracts — passing, except
   the pre-existing failures below.
-- Full client suite: 11 failed / 1936 passed (1947 total), exactly the
-  worktree-proven HEAD baseline; no new failures. Client typecheck passed.
+- Full client suite after the lazy-style change: 11 failed / 1939 passed
+  (1950 total). These are the same 11 worktree-proven HEAD baseline failures;
+  the three additional passing tests cover the lazy-style policy/loading. No
+  new failures. Client typecheck passed.
 - Server PGlite API-contract test and OpenAPI/runtime parity test passed with
   the newly contracted legacy SOS delete route. Shared route catalog test
   passes at 72 routes.

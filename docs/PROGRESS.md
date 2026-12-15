@@ -2887,10 +2887,10 @@ Keep it human-readable and AI-parseable (tables with `|`).
 
 ### 2026-12-15 — Refactor and performance pass (user map tabs)
 
-- Initial preload reduced from ~808 KiB gzip to ~227 KiB gzip: MDI subset font
+- Initial preload reduced from ~808 KiB gzip to ~221 KiB gzip: MDI subset font
   (394 KiB → 14 KiB), Socket.IO and admin SOS store removed from the entry
-  preload graph, and Vuetify per-component Sass reduced eager styles from
-  ~130 KiB to ~54 KiB gzip.
+  preload graph, Vuetify per-component Sass, and route-lazy auth/public styles
+  reduced eager styles from ~130 KiB to ~47.8 KiB gzip.
 - Distance math/formatting and sheet-height measurement deduplicated into
   `geo/distance.ts` and `map/sheet-height.ts`, each fuzz-verified against the
   previous implementations before replacement.
