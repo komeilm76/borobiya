@@ -30,6 +30,7 @@ export async function registerAdminSosRoutes(
   const getRoute = apiRoutes.admin.getSosRequest;
   const nearestRoute = apiRoutes.admin.getNearestResponders;
   const dispatchRoute = apiRoutes.admin.dispatchSosRequest;
+  const deleteRoute = apiRoutes.admin.deleteSosRequest;
 
   const authorize = (request: FastifyRequest, reply: FastifyReply) =>
     authorizeAdmin(request, reply, {
@@ -283,7 +284,7 @@ export async function registerAdminSosRoutes(
       .send({ proposals: result.proposals.map(missionProposalPayload) });
   });
 
-  app.delete("/admin/sos/:id", async (request, reply) => {
+  app.delete(deleteRoute.url, async (request, reply) => {
     const adminIdentity = await authorize(request, reply);
     if (!adminIdentity) return;
 

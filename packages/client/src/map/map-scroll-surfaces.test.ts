@@ -16,7 +16,6 @@ const drawer = source("../components/shell/MapProposalSidebar.vue");
 const sidebar = source("../components/shell/MapSidebar.vue");
 const history = source("../components/map/HistoryPlaybackPanel.vue");
 const detail = source("../components/map/CompanionDetailSheet.vue");
-const address = source("../components/map/ReverseAddressSheet.vue");
 const shareLists = source("../components/sharing/ShareLists.vue");
 function style(sfc: string, filename: string): string {
   const css = parse(sfc).descriptor.styles[0]!.content;
@@ -63,7 +62,6 @@ describe("map workspace scroll ownership", () => {
     expect(style(drawer, "MapProposalSidebar.vue")).toContain('.map-proposal__details-scroll .offers .offers__items) {\n  max-height: none; overflow: visible;');
     expect(style(history, "HistoryPlaybackPanel.vue")).toContain('max-height: none;\n    overflow: hidden;'); // Closed history stays compact.
     expect(style(detail, "CompanionDetailSheet.vue")).toContain('.companion-detail__body { min-height: 0; overflow-y: auto;');
-    expect(style(address, "ReverseAddressSheet.vue")).toContain('.reverse-address__body { min-height: 0; overflow-y: auto;');
     expect(style(shareLists, "ShareLists.vue")).toContain('.share-lists__confirm-body { min-height: 0; overflow-y: auto;');
   });
 

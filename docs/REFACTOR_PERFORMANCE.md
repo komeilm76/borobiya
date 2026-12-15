@@ -1,0 +1,295 @@
+# Refactor and Performance Audit — 2026-12-15
+
+Scope: the four user map tabs (missions, trips, history, share-location), the
+shared distance/sheet-measurement helpers, dead code, API role limits on the
+server and the client, floating-action-button overlaps on mobile and desktop,
+and the initial-load weight of the web app on weak connections.
+
+Every change below was verified before replacement: the new implementation was
+run side by side with the old one on fuzzed inputs, then all old call sites
+were searched for with several patterns and re-pointed, then the full test
+suite was re-run. Nothing was deleted outright — retired code was moved to
+`junk_finded_codes/` with its history preserved by `git mv`.
+
+## Measured initial load (gzip), before and after
+
+| Asset | Before | After |
+|---|---|---|
+| `index` JS (entry) | ~86 KiB gzip | ~83 KiB gzip |
+| Vue vendor JS | ~44 KiB gzip | ~44 KiB gzip |
+| Vuetify JS | ~97 KiB gzip | ~97 KiB gzip |
+| Vuetify CSS (full library stylesheet) | ~64 KiB gzip | ~36 KiB gzip (per-component Sass) |
+| App CSS (`index`) | ~66 KiB gzip, 405 KiB raw, 7477 MDI classes | ~18 KiB gzip, 98 KiB raw |
+| MDI icon font | 394 KiB woff2 (+ eot/ttf/woff variants) | 14 KiB single subset woff2 |
+| Socket.IO client | preloaded on every page (~13 KiB gzip) | lazy, only when realtime starts |
+| Admin SOS store | bundled into the entry for everyone | separate chunk, admins only |
+| **Total initial preload** | **~808 KiB gzip** | **~227 KiB gzip** |
+
+At 400 kbps that is roughly 16 s improved to roughly 6 s of preload before the
+app is interactive; the map, routing and mission chunks stay lazy as before.
+
+## What changed
+
+### Icon font subset (the single biggest win)
+
+- New generator `packages/client/scripts/subset-mdi-icons.py` scans client
+  sources and the Vuetify library for quoted `mdi-*` literals, maps them to
+  codepoints from the upstream `@mdi/font` CSS package, and subsets the woff2
+  with fontTools. Output: `src/assets/materialdesignicons-subset.woff2` (14 KiB)
+  plus `src/styles/mdi-subset.css` (220 classes). `main.ts` imports only the
+  subset now.
+- Guard test `packages/client/src/styles/mdi-subset.test.ts` fails the suite if
+  a production source references an icon missing from the subset, if the subset
+  grows unexpectedly, or if more than one font file ships.
+- Real bug fixed along the way: `PlaceholderPage.vue` used `mdi-sparkles`,
+  which does not exist in `@mdi/font` 7.4.47 (the icon rendered blank). It now
+  uses `mdi-auto-fix`. Re-run the generator after adding any new icon name.
+
+### Socket.IO no longer leaks into the entry bundle
+
+`useLiveLocationBroadcast.ts` imported its event constants from
+`services/socket.ts`, which opts the whole socket.io-client chain into the
+entry preload for every visitor, including guests. The constants now come from
+the pure `services/socket-events.ts`, and the socket type is type-only, so the
+entry no longer references the socket chunk; it loads lazily like every other
+realtime surface.
+
+### Admin store is lazy and admin-only
+
+`App.vue` previously imported the admin SOS store eagerly, so its 16 KiB chunk
+was downloaded by every guest and ordinary user. The store is now loaded
+asynchronously only when the session is authenticated, has the admin role, has
+a user id, and onboarding is finished. A session-switch guard prevents a stale
+async result from attaching an admin store to a later non-admin session. The
+admin dispatch view's static import resolves to the same Pinia singleton, so
+behavior is unchanged.
+
+### Vuetify CSS is component-scoped
+
+Added `sass` as a client dev dependency, enabled the Vuetify plugin's Sass
+component-style mode, and removed the eager `vuetify/styles` import. The build
+now emits component styles alongside their static or lazy component chunks.
+The initial stylesheet pair is ~54 KiB gzip (36 KiB Vuetify + 18 KiB app CSS),
+down from ~130 KiB combined; route CSS stays with route chunks. Build passed;
+manual browser visual verification remains recommended.
+
+### Legacy admin SOS delete is in the API contract
+
+Added the existing `DELETE /admin/sos/:id` operation to `apiRoutes.admin` with
+UUID parameter validation, a strict `{ deleted: true, id }` response, the
+existing 400/401/403/404/409 errors, and admin access metadata. Its runtime
+path deliberately remains unchanged for compatibility. The OpenAPI implemented
+operation set and PGlite contract suite now exercise it, including deletion of
+a terminal SOS request; route inventory is 72.
+
+### One distance implementation (`geo/distance.ts`)
+
+Haversine existed in four copies (including the SOS proposal card) and
+distance formatting in two, with different rounding. They now delegate to
+one pure module for distance math:
+
+- `haversineMetres(latLonA, latLonB)` — radius 6371000 m, inputs clamped.
+  Equivalence proof: 200,000 fuzzed coordinate pairs plus edge cases
+  (identical points, antipodal, poles); zero mismatches above 1e-6 m against
+  all former copies, including a separate 200,000-pair comparison for the
+  SOS proposal presentation.
+- `formatDistanceFa(metres)` — picks the unit after rounding, memoizes one
+  `Intl.NumberFormat("fa-IR")`, returns the "unknown" label for invalid or
+  negative input. Verified identical to the old responder formatter on a
+  200,000-value sweep. The old route formatter differed only where it was
+  wrong: at exactly 999.5 m it printed `۱٬۰۰۰ متر` (one thousand, wrong unit
+  after rounding) and for invalid input it printed `NaN کیلومتر` /
+  `∞ کیلومتر`; those inputs are unreachable behind the existing guards, and
+  the new output (rounded, correct unit, `نامشخص` for invalid) is asserted by
+  `geo/distance.test.ts`.
+
+Existing exported names are kept as thin delegating wrappers
+(`incidentDistanceMetres`, `pointDistance`, the private trace-geometry
+distance, `formatRouteDistance`, `formatResponderDistance`), so no call site
+changed behavior except the documented boundary fix. A project-wide search
+with several patterns confirmed no other copies remain.
+
+### One sheet-measurement mechanism (`map/sheet-height.ts`)
+
+Four near-identical watchers measured bottom sheets and wrote CSS variables
+(`--bb-map-navigation-sheet-height`, `--bb-map-point-sheet-height`,
+`--bb-map-mission-sheet-height`, plus the trip-picker heights). They are now
+one composable, `useSheetHeightVar`, plus a pure `measureSheetPx` for the
+arithmetic. The composable owns the post-flush watch, `nextTick` settling, the
+`ResizeObserver`, the window resize listener, and — critically — removal of
+the CSS variable on cleanup and whenever the gate turns false, which was
+re-implemented (and easy to forget) in each old copy. `sheet-height.test.ts`
+pins the measurement math and the single cleanup-ownership point. The trip
+pickers now use `measureSheetPx` for their `Math.ceil(rect.height)` writes.
+
+### Dead code moved to `junk_finded_codes/`
+
+Ten files with zero production references were moved with `git mv` so history
+survives and the move is trivially reversible:
+
+- `components/map/OwnPositionBar.vue` and its two tests (tests in the tree
+  actually asserted the map must not contain it).
+- `map/own-position.ts` and its test — its only production consumer was the
+  bar above.
+- `components/map/ReverseAddressSheet.vue` (the live reverse-geocode flow uses
+  `use-reverse-place.ts`, which stays).
+- `composables/useAsyncAction.ts` and its test (a generic helper never adopted).
+- `views/_auth/PlaceholderView.vue`, `views/_public/PlaceholderView.vue`
+  (unrouted, zero references).
+
+A zero-reference scan over 219 production files (corpus includes tests, e2e and
+configs) found no other orphans except the expected `env.d.ts`. Tests that
+referenced the moved files were updated in the same change.
+
+## Tab flow findings (missions, trips, history, share-location)
+
+The four tabs are modes of the single persistent map workspace
+(`UserMapView.vue`), selected with the `tab` query parameter and gated by
+`map-mode-policy.ts`. Notable observations from the audit, with the practical
+fixes already applied marked:
+
+- Missions tab is disabled for non-`user` roles. Admins work in dispatch, but
+  an admin testing the user flow cannot open the missions tab. Practical fix
+  candidate: allow admins to open it read-only, mirroring how admins already
+  receive mission presence through sockets.
+- Trip planning is a two-step flow (origin by touch, destination by
+  long-press) with route-choice and transport-choice sheets. The sheet heights
+  for the planner are now measured by the shared composable, so the planner,
+  the navigation sheet and the mission sheets all clear the floating buttons
+  through one mechanism instead of four.
+- History playback and live sharing were already built on shared primitives
+  (polyline decoding is shared via `sos/route-preview.ts`; elevation charting
+  is a pure module plus a Vue wrapper, not a duplicate). No structural change
+  was needed there beyond the distance/formatting unification.
+
+## Floating action buttons (overlap audit)
+
+Geometry per state was traced across `App.vue` (global SOS button),
+`tailwind.css` (shell-level `:has()` rules), `UserMapView.vue` (map controls)
+and `UserMissionView.vue` (mission controls). Findings:
+
+- The rail arithmetic is consistent: the global SOS button sits one 48 px row
+  above Location/Search on desktop, and on phones it is lifted above whichever
+  sheet is open using the measured CSS variables (with bounded fallbacks,
+  e.g. `--bb-map-point-sheet-height` capped so SOS never hides behind the top
+  tabs on short phones). Mission legend/info actions and the map-focus pair
+  use the same measured variable, so all four file owners now read from the
+  single measurement point.
+- Remaining risk is structural, not arithmetic: positions are owned by four
+  files coupled through `:has()` selectors and class names, so renaming a view
+  class silently un-pins a button. The existing source-contract tests
+  (`map-floating-action-shape`, `user-map-control-clearance`,
+  `user-map-mobile-layout`) pin most of these strings.
+- No browser is available in this environment, so pixel verification was not
+  possible here. Recommended next step: a screenshot matrix (idle, trip
+  planner, navigating, mission steps, mission tool dock, waypoint picking) at
+  360x640, 390x844 landscape, and desktop widths, before any further geometry
+  change. The refactor above deliberately preserves every measured value.
+
+## API roles audit (server and client)
+
+72 routes are declared in the shared contracts (`packages/shared/src/api`),
+plus 6 server-registered literal routes and the public photo route. The server
+guard model is sound:
+
+- `/_user` is covered by one global `preHandler` (live session, active and
+  unsuspended account, role match, security-questions gate). Every `/_user`
+  handler additionally checks `request.authenticatedUser`.
+- `/_admin` has no global hook; each handler calls `authorizeAdmin` (verified
+  counts: categories 5/5, incidents 3/3, operations 3/3, SOS 7/7, users 5/5).
+  A mounted-app test (`prefix-guards.test.ts`) proves an ordinary user's token
+  is rejected with 403 `ADMIN_REQUIRED` before any admin store is touched, and
+  that guest-only auth mutations reject already-authenticated callers.
+- Socket handshakes re-run the same account checks; admins alone join the
+  admin room, and mission location writes are policy-checked per mission.
+
+Two findings:
+
+1. Orphan route outside the contract: `DELETE /admin/sos/:id` in
+   `admin/sos.ts` remains at its existing legacy path to avoid a runtime API
+   change, but is now explicitly represented by `apiRoutes.admin.deleteSosRequest`
+   with UUID params, deletion response/error schemas, and admin access metadata.
+   The shared catalog now contains 72 routes; the end-to-end PGlite contract
+   test exercises terminal-request deletion and verifies the row is removed.
+   The route path's missing `/_` prefix remains a documented legacy exception.
+2. Tab query values were swept for misspellings (`mossions`, `missons`,
+   `misions`) across client, server and shared sources: none found. The
+   canonical values (`missions`, `trips`, `sharing`, `history`) are used
+   consistently in `map-mode-policy.ts` and the workspace tab handling.
+
+Client-side role limits mirror the server (missions tab disabled for
+non-users, admin screens behind the router guard), consistent with the audit.
+
+## Follow-up bottlenecks — for user review
+
+The high-confidence contract and CSS improvements are now implemented. Remaining
+items below need deliberate quality/product trade-offs.
+
+1. Vuetify styles are generated per-component with the `sass` dev dependency
+   and `vite-plugin-vuetify`'s `styles: "sass"` mode. Eager Vuetify CSS fell
+   from ~509 KiB raw / ~64 KiB gzip to ~269 KiB / ~36 KiB; dynamic-route
+   component styles are emitted as route CSS chunks. The initial HTML now
+   references the 36 KiB Vuetify stylesheet plus 18 KiB app CSS, versus ~130
+   KiB combined gzip before. Build-level check only; a real-browser visual
+   pass remains advisable for rarely opened components.
+2. Eager auth and public CSS (~25 KiB + ~27 KiB raw, imported in `main.ts` for
+   every page including the map). Their selectors are page-scoped
+   (`.auth-*`, `.public-*`, `.app-shell--auth`, `.app-shell--public`), so they
+   can move to the lazy auth/public routes. One exception must be handled:
+   `CompleteSecurityQuestionsView` (a `/_user` page) uses auth classes, so it
+   must import the auth stylesheet itself. Estimated saving: most of both
+   files on map-first sessions.
+3. Font loading: Vazirmatn ships as three woff2 subsets (~101 KiB total).
+   Confirm the landing and auth pages only need the subsets they actually
+   render; the map-first session needs Arabic-script + Latin. Also consider
+   shipping precompressed `.br` alongside `.gz` (nginx currently relies on
+   runtime gzip only). Brotli typically saves a further 15-20% on CSS/JS.
+4. Entry JS composition: the entry carries Zod (~362 KiB raw in the sourcemap
+   attribution) and VueUse (~334 KiB) before lazy routes load. Candidates:
+   defer non-critical schemas behind the screens that need them, and audit
+   VueUse imports for tree-shaking losses. Needs care — schema validation is
+   a correctness feature, not decoration.
+5. `App.vue` eagerly instantiates proposal-inbox, mission-share, broadcast,
+   SOS-sheet, theme and auth stores for every route. Most are cheap, but on a
+   weak device the synchronous setup adds startup work before first paint.
+   Candidate: initialize broadcast/proposal surfaces on first authenticated
+   map mount (the admin store now shows the pattern).
+6. MapLibre (1,095 KiB raw chunk, ~298 KiB gzip, plus a 519 KiB worker) loads
+   only when the map opens — correctly lazy, but it is the largest single
+   jump in the session. Nothing to do without dropping vector-map quality;
+   listed for completeness.
+7. Date/time formatting sites need a scoped follow-up. The earlier count of
+   ~88 conflated number `toLocaleString` calls with date/time formatting; the
+   actual date/time inventory is about eight call sites. `history/playback.ts`
+   already exports `formatLocalTime`; remaining date-style and invalid-input
+   semantics differ, so consolidate only after documenting the intended
+   display contract for each UI rather than blindly replacing formats.
+
+## Verification performed
+
+- Fuzz equivalence harnesses (bun) for haversine and both old formatters:
+  200,000 coordinate pairs and a 200,000-value distance sweep, plus edge
+  cases. Results recorded under "One distance implementation" above.
+- `bun run typecheck`: clean.
+- Targeted suites for every touched area: geo/distance, sos route-preview,
+  admin sos-alerts, mission incident-distance/trace-geometry, point-route,
+  sheet-height, mdi-subset, font-loading, startup-budget, broadcast,
+  responder-icons, and the map/mission clearance contracts — passing, except
+  the pre-existing failures below.
+- Full client suite: 11 failed / 1936 passed (1947 total), exactly the
+  worktree-proven HEAD baseline; no new failures. Client typecheck passed.
+- Server PGlite API-contract test and OpenAPI/runtime parity test passed with
+  the newly contracted legacy SOS delete route. Shared route catalog test
+  passes at 72 routes.
+- Production build via Bun/Vite passed with per-component Vuetify Sass; CSS
+  output and index stylesheet references were measured from the generated
+  dist. The preload graph continues to show Socket.IO and admin SOS outside
+  the entry preload list.
+- `bun run lint` cannot complete in this sandbox because `shellcheck` is not
+  installed; the other lint subchecks were run individually and passed.
+
+## How to regenerate the icon subset
+
+Run `python3 packages/client/scripts/subset-mdi-icons.py` after adding or
+removing any `mdi-*` icon name in client sources. The guard test
+`mdi-subset.test.ts` will fail until the subset is regenerated.

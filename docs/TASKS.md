@@ -667,3 +667,23 @@ Track directly — each maps to tasks above:
 - Update this file + `PROGRESS.md` in same PR.
 - For AI: `T1.2.*` and `T3.3.*` are best entry points.
 
+
+---
+
+## Refactor and Performance (2026-12-15)
+
+Full report: `docs/REFACTOR_PERFORMANCE.md`.
+
+- [x] MDI icon font subset (394 KiB → 14 KiB) with regeneration script and guard test
+- [x] Socket.IO removed from entry preload (constants imported from pure module)
+- [x] Admin SOS store lazy for admins only
+- [x] Haversine ×4 and distance formatters ×2 unified in `geo/distance.ts` (fuzz-verified)
+- [x] Four sheet-measurement watchers unified in `map/sheet-height.ts`
+- [x] Dead code (10 files) moved to `junk_finded_codes/`
+- [x] API role audit: admin guards 23/23 handlers, user guard global; legacy delete route now in shared contract and PGlite coverage
+- [x] Vuetify per-component CSS via `sass` dependency (build verified; browser visual pass remains advisable)
+- [ ] Move `auth.css`/`public.css` out of eager entry to lazy routes (keep `CompleteSecurityQuestionsView` importing auth styles)
+- [ ] Ship precompressed `.br` assets in the VM nginx flow
+- [ ] Consider consolidating ~8 date/time formatting call sites after defining their intended display semantics (earlier ~88 count included number formatting)
+- [ ] Screenshot matrix for floating buttons (idle, planner, navigating, mission steps/dock, waypoint pick) at phone and desktop widths
+- [ ] Pre-existing test failures at base commit: `user-map-view.test.ts` caption assertion, `scoped-dark-selectors.test.ts` `:global(:root.dark)` match

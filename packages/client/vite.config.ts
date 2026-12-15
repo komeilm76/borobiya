@@ -101,7 +101,7 @@ export default defineConfig(async ({ command, mode, isPreview }) => {
   return {
     root: packageRoot,
     envDir: repositoryRoot,
-    plugins: [inlineThemeBootstrap(), vue(), vuetify({ autoImport: true }), tailwindcss(), maplibreWorkerPlugin(), devtools],
+    plugins: [inlineThemeBootstrap(), vue(), vuetify({ autoImport: true, styles: "sass" }), tailwindcss(), maplibreWorkerPlugin(), devtools],
     resolve: {
       alias: {
         "@": resolve(packageRoot, "src"),

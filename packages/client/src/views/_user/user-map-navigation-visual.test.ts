@@ -49,9 +49,10 @@ describe("map navigation card visual language (nonmounted)", () => {
     expect(guidance).toContain('transform: none; bottom: 0; width: auto;');
     expect(guidance).toContain('padding: .65rem .75rem calc(.65rem + env(safe-area-inset-bottom, 0px))');
     expect(guidance).toContain('border-radius: var(--bb-radius-card, 24px) var(--bb-radius-card, 24px) 0 0 !important');
-    expect(map).toContain('Math.ceil(window.innerHeight - element.getBoundingClientRect().top)');
-    expect(map).toContain('window.addEventListener("resize", onResize)');
-    expect(map).toContain('window.removeEventListener("resize", onResize)');
+    // Height arithmetic and the resize listener live in map/sheet-height.ts (pinned by sheet-height.test.ts).
+    expect(map).toContain('variable: "--bb-map-navigation-sheet-height"');
+    expect(map).toContain('mode: "to-bottom"');
+    expect(map).toContain('resize: true');
     expect(point).toContain('.point-route.bb-map-navigation-card {\n    max-height: max(7rem');
     expect(transport).toContain('.point-transport-choices.bb-map-navigation-card { max-height: max(7rem');
     // One search surface is shared by guidance and the normal map; phones use the same modal.

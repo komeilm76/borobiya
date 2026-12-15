@@ -203,33 +203,33 @@
     </v-snackbar>
 
     <v-snackbar
-      :model-value="Boolean(adminSos.latestAlert) && !adminSos.urgentReplacement"
+      :model-value="Boolean(adminSos?.latestAlert) && !adminSos?.urgentReplacement"
       :content-props="{ class: 'admin-sos-toast__wrapper' }"
       location="top" variant="flat" :timeout="-1"
     >
-      <div v-if="adminSos.latestAlert" class="admin-sos-toast__message" role="alert" aria-live="assertive">
+      <div v-if="adminSos?.latestAlert" class="admin-sos-toast__message" role="alert" aria-live="assertive">
         <v-icon icon="mdi-alarm-light-outline" size="20" aria-hidden="true" />
-        <span><strong>درخواست SOS جدید</strong><small>{{ shortSosNotice(adminSos.latestAlert.description) }}</small></span>
+        <span><strong>درخواست SOS جدید</strong><small>{{ shortSosNotice(adminSos.latestAlert?.description ?? "") }}</small></span>
       </div>
       <template #actions>
         <v-btn color="primary" size="small" variant="tonal" @click="openAlertOnMap">بررسی</v-btn>
-        <v-btn icon="mdi-close" size="small" variant="text" aria-label="بستن هشدار SOS" @click="adminSos.dismissLatestAlert()" />
+        <v-btn icon="mdi-close" size="small" variant="text" aria-label="بستن هشدار SOS" @click="adminSos?.dismissLatestAlert()" />
       </template>
     </v-snackbar>
 
     <v-snackbar
-      :model-value="Boolean(adminSos.urgentReplacement) && route.name !== 'admin-dispatch'"
+      :model-value="Boolean(adminSos?.urgentReplacement) && route.name !== 'admin-dispatch'"
       :content-props="{ class: 'admin-sos-toast__wrapper' }"
       location="top" variant="flat" :timeout="-1"
     >
-      <div v-if="adminSos.urgentReplacement" class="admin-sos-toast__message" role="alert" aria-live="assertive">
+      <div v-if="adminSos?.urgentReplacement" class="admin-sos-toast__message" role="alert" aria-live="assertive">
         <v-icon icon="mdi-alert-circle-outline" size="20" aria-hidden="true" />
-        <span><strong>اعزام جایگزین</strong><small>مأموریت توسط امدادگر لغو شد{{ adminSos.urgentReplacement.reviewRequired ? ' · نیازمند بررسی' : '' }}</small></span>
+        <span><strong>اعزام جایگزین</strong><small>مأموریت توسط امدادگر لغو شد{{ adminSos.urgentReplacement?.reviewRequired ? ' · نیازمند بررسی' : '' }}</small></span>
       </div>
       <template #actions>
         <v-btn color="primary" size="small" variant="tonal" @click="openReplacementOnMap">بررسی</v-btn>
         <v-btn icon="mdi-close" size="small" variant="text" aria-label="بستن هشدار اعزام جایگزین"
-          @click="adminSos.dismissUrgentReplacement()" />
+          @click="adminSos?.dismissUrgentReplacement()" />
       </template>
     </v-snackbar>
 
@@ -262,7 +262,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import AccountProfileMenu from "./components/shell/AccountProfileMenu.vue";
 import NetworkStatusIcon from "./components/shell/NetworkStatusIcon.vue";
@@ -276,7 +276,7 @@ import { useLogoutConfirmation } from "./composables/use-logout-confirmation";
 import { useMotion } from "./composables/useMotion";
 import { accountSessionKey } from "./composables/device-identity";
 import { pinia } from "./stores";
-import { useAdminSosStore } from "./stores/admin-sos";
+import type { useAdminSosStore } from "./stores/admin-sos";
 import { useProposalInboxStore } from "./stores/proposal-inbox";
 import { useRequesterMissionShareStore } from "./stores/requester-mission-share";
 import { useRescuerMissionShareStore } from "./stores/rescuer-mission-share";
@@ -290,7 +290,25 @@ import { useThemeStore } from "./stores/theme";
 const auth = useAuthStore(pinia);
 const motion = useMotion();
 const pageTransitionName = motion.transitionName("page-fade");
-const adminSos = useAdminSosStore(pinia);
+// The admin dispatch store (SOS queue, realtime alerts, dispatch actions) is
+// admin-only; loading it statically would put it in every guest/user entry
+// download. It arrives asynchronously once an admin session is verified
+// (AdminDispatchView imports the same Pinia singleton statically).
+const adminSos = shallowRef<ReturnType<typeof useAdminSosStore> | null>(null);
+watch(
+  () => [auth.isAuthenticated, auth.user?.role, auth.user?.id, auth.mustCompleteSecurityQuestions] as const,
+  ([isAuthenticated, role, userId, onboarding]) => {
+    if (!isAuthenticated || role !== "admin" || onboarding || !userId || adminSos.value) return;
+    void import("./stores/admin-sos").then((module) => {
+      // A logout/account switch during the download must not install the
+      // admin store into a different session's shell.
+      if (auth.user?.role === "admin" && auth.user.id === userId && !adminSos.value) {
+        adminSos.value = module.useAdminSosStore(pinia);
+      }
+    }).catch(() => { /* A failed chunk surfaces again on the dispatch route itself. */ });
+  },
+  { flush: "post" }
+);
 const proposalInbox = useProposalInboxStore(pinia);
 const missionShare = useRescuerMissionShareStore(pinia);
 // Requester GPS is verified and app-owned too, not dependent on opening the room panel.
@@ -362,9 +380,10 @@ const navItems = computed<{ to: string; label: string; icon: string }[]>(() => {
     return [{ to: "/_user/complete-security-questions", label: "تکمیل حساب", icon: "mdi-shield-key-outline" }];
   }
   if (auth.user?.role === "admin") {
+    const store = adminSos.value;
     const dispatchLabel =
-      adminSos.queueVerified && adminSos.filterStatus !== "dispatched" && adminSos.pendingCount > 0
-        ? `مرکز امداد (${adminSos.pendingCount})`
+      store?.queueVerified && store.filterStatus !== "dispatched" && store.pendingCount > 0
+        ? `مرکز امداد (${store.pendingCount})`
         : "مرکز امداد";
     return [
       { to: "/_admin/dispatch", label: dispatchLabel, icon: "mdi-radar" },
@@ -424,19 +443,19 @@ function shortSosNotice(description: string): string {
 }
 
 async function openAlertOnMap(): Promise<void> {
-  const alertId = adminSos.latestAlert?.id;
-  adminSos.dismissLatestAlert();
+  const alertId = adminSos.value?.latestAlert?.id;
+  adminSos.value?.dismissLatestAlert();
   if (alertId) {
-    adminSos.selectRequest(alertId);
+    adminSos.value?.selectRequest(alertId);
     await router.push({ path: "/_admin/dispatch", query: { request: alertId } });
   }
 }
 
 async function openReplacementOnMap(): Promise<void> {
-  const requestId = adminSos.urgentReplacement?.sosRequestId;
+  const requestId = adminSos.value?.urgentReplacement?.sosRequestId;
   if (!requestId) return;
-  adminSos.setFilterStatus("pending");
-  adminSos.selectRequest(requestId);
+  adminSos.value?.setFilterStatus("pending");
+  adminSos.value?.selectRequest(requestId);
   await router.push({ path: "/_admin/dispatch", query: { request: requestId } });
 }
 

@@ -436,6 +436,7 @@ import { formatRouteDistance, formatRouteDuration } from "@/sos/route-preview";
 import { useMissionRouteGeometry } from "@/sos/mission-route-geometry";
 import { useRouteElevationCharts } from "@/sos/route-elevation-charts";
 import { needsOverlayRestore } from "@/map/overlay-restore";
+import { useSheetHeightVar } from "@/map/sheet-height";
 import type { RouteChoice, TransportProfile } from "@/api/mission-routing";
 import { useMissionDesk } from "@/composables/use-mission-desk";
 import { decodeAccessTokenClaims } from "@/composables/device-identity";
@@ -504,41 +505,19 @@ const routeSection = ref<RouteWorkspaceSection | "stops">("plan");
 // Measure the visible phone sheet (steps, information, members or route tools),
 // including its safe-area inset. Search, SOS and camera rails share one height;
 // never leave a stale measurement when switching tools or leaving Missions.
-watch([() => props.visible, () => desk.activeMission.value?.id, activeTool, routeSection,
-  () => routing.visible.value, () => desk.terminalHold.value, legendOpen, pickingWaypoint], async (_values, _previous, onCleanup) => {
-  let disposed = false;
-  let observer: ResizeObserver | undefined;
-  let onResize: (() => void) | undefined;
-  onCleanup(() => {
-    disposed = true;
-    observer?.disconnect();
-    if (onResize) window.removeEventListener("resize", onResize);
-    document.documentElement.style.removeProperty("--bb-map-mission-sheet-height");
-  });
-  if (!props.visible || !desk.activeMission.value || desk.terminalHold.value || pickingWaypoint.value) return;
-  if (activeTool.value && window.innerWidth >= 600) return;
-  await nextTick();
-  if (disposed) return;
-  const sheetId = activeTool.value === 'team' ? 'mission-team-panel' : activeTool.value === 'route'
+useSheetHeightVar({
+  sources: [() => props.visible, () => desk.activeMission.value?.id, activeTool, routeSection,
+    () => routing.visible.value, () => desk.terminalHold.value, legendOpen, pickingWaypoint],
+  active: () => props.visible && !!desk.activeMission.value && !desk.terminalHold.value && !pickingWaypoint.value &&
+    !(activeTool.value && window.innerWidth >= 600),
+  elementId: () => activeTool.value === 'team' ? 'mission-team-panel' : activeTool.value === 'route'
     ? routeSection.value === 'transport' ? 'map-point-transport-choices-sheet' : 'mission-route-panel'
-    : 'mission-steps-stack';
-  const element = document.getElementById(sheetId);
-  if (!element) return;
-  const update = () => {
-    if (activeTool.value && window.innerWidth >= 600) {
-      document.documentElement.style.removeProperty('--bb-map-mission-sheet-height');
-      return;
-    }
-    const rect = element.getBoundingClientRect();
-    if (rect.height && rect.width) document.documentElement.style.setProperty('--bb-map-mission-sheet-height',
-      `${Math.ceil(window.innerHeight - rect.top)}px`);
-  };
-  update();
-  observer = new ResizeObserver(update);
-  observer.observe(element);
-  onResize = update;
-  window.addEventListener("resize", onResize);
-}, { flush: "post" });
+    : 'mission-steps-stack',
+  variable: "--bb-map-mission-sheet-height",
+  mode: "to-bottom",
+  resize: true,
+  acceptRect: (rect) => rect.height > 0 && rect.width > 0
+});
 // Like the companion map, planning, transport and alternatives are separate views.
 // The chooser snapshots the selected route: tapping previews, Accept commits, Back restores.
 const routeWorkspace = createMissionRouteWorkspace((index) => routing.selectRoute(index));

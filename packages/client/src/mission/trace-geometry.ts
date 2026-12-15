@@ -1,5 +1,6 @@
 import type { MissionTrace, MissionTracePoint } from "@/api/mission";
 import { decodeRoutePolyline } from "@/sos/route-preview";
+import { haversineMetres } from "@/geo/distance";
 
 export type TraceRole = MissionTracePoint["role"];
 export const TRACE_LABEL: Record<TraceRole, string> = {
@@ -14,10 +15,7 @@ export interface RoleTrace {
 }
 
 function distance(a: MissionTracePoint, b: MissionTracePoint): number {
-  const rad = Math.PI / 180;
-  const x = Math.sin((b.lat - a.lat) * rad / 2) ** 2 +
-    Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lon - a.lon) * rad / 2) ** 2;
-  return 2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(x)));
+  return haversineMetres(a, b);
 }
 
 /** Keep raw samples in history; draw only plausible contiguous legs so a GPS outage

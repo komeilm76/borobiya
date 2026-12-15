@@ -1,3 +1,4 @@
+import { formatDistanceFa } from "@/geo/distance";
 import { SOS_PRIORITY_PALETTE } from "@/sos/severity-palette";
 import {
   rescuerCancellationEventSchema,
@@ -67,11 +68,7 @@ const persianOneDecimal = new Intl.NumberFormat("fa-IR", {
 });
 
 export function formatResponderDistance(metres: number): string {
-  if (!Number.isFinite(metres) || metres < 0) return "نامشخص";
-  // Choose the unit after rounding: 999.6 m should not render as "۱٬۰۰۰ متر".
-  const wholeMetres = Math.round(metres);
-  if (wholeMetres < 1000) return `${wholeMetres.toLocaleString("fa-IR")} متر`;
-  return `${persianOneDecimal.format(metres / 1000)} کیلومتر`;
+  return formatDistanceFa(metres);
 }
 
 export function formatResponderRating(rating: number): string {

@@ -85,9 +85,6 @@ describe("dark selectors in scoped Vue styles", () => {
     for (const [file, selector, background] of [
       ["components/sharing/LiveBroadcastBar.vue", ".broadcast-bar__headline", card],
       ["components/sharing/LiveBroadcastBar.vue", ".broadcast-bar__detail", card],
-      ["components/map/OwnPositionBar.vue", ".own-position__headline", mapCard],
-      ["components/map/OwnPositionBar.vue", ".own-position__detail", mapCard],
-      ["components/map/OwnPositionBar.vue", ".own-position__note", mapCard],
       ["components/map/HistoryPlaybackPanel.vue", ".history-playback", mapCard],
       ["components/map/HistoryPlaybackPanel.vue", ".history-playback__title-block p", mapCard],
       ["components/map/LiveCompanionPanel.vue", ".live-companions__title-block h2", mapCard],

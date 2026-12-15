@@ -2885,6 +2885,21 @@ And append to Changelog:
 
 Keep it human-readable and AI-parseable (tables with `|`).
 
+### 2026-12-15 — Refactor and performance pass (user map tabs)
+
+- Initial preload reduced from ~808 KiB gzip to ~227 KiB gzip: MDI subset font
+  (394 KiB → 14 KiB), Socket.IO and admin SOS store removed from the entry
+  preload graph, and Vuetify per-component Sass reduced eager styles from
+  ~130 KiB to ~54 KiB gzip.
+- Distance math/formatting and sheet-height measurement deduplicated into
+  `geo/distance.ts` and `map/sheet-height.ts`, each fuzz-verified against the
+  previous implementations before replacement.
+- 10 dead files moved to `junk_finded_codes/`; the legacy admin SOS delete
+  route is now part of the 72-route contract and has PGlite coverage. Details
+  and follow-up bottlenecks: `docs/REFACTOR_PERFORMANCE.md`.
+- Full test suite: no new failures vs the base-commit baseline (11 tests were
+  already failing at the base commit).
+
 ---
 
 ## Demo Readiness

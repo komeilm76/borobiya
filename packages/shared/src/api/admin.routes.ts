@@ -340,6 +340,30 @@ export const adminRoutes = {
       access: "admin"
     }
   }),
+  // Registered before the `/_admin` prefix convention; the path is kept verbatim so the
+  // runtime surface does not change — only its contract visibility. The handler is
+  // admin-guarded exactly like every other admin route.
+  deleteSosRequest: defineRoute({
+    method: "DELETE",
+    url: "/admin/sos/:id",
+    schema: {
+      params: uuidPathParamsSchema,
+      responses: {
+        200: z.strictObject({ deleted: z.literal(true), id: z.uuid() }),
+        400: errorSchema,
+        401: errorSchema,
+        403: errorSchema,
+        404: errorSchema,
+        409: errorSchema
+      }
+    },
+    meta: {
+      operationId: "adminDeleteSosRequest",
+      summary: "Delete a cancelled or completed SOS request",
+      tags: ["admin", "sos"],
+      access: "admin"
+    }
+  }),
   stats: defineRoute({
     method: "GET",
     url: "/_admin/stats",

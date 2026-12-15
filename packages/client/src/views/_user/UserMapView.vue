@@ -533,6 +533,7 @@ import { planPlaybackRemoval, planPlaybackSync, type PlaybackPaintSnapshot } fro
 import { LIVE_BOTTOM_LAYER_ID, liveCompanionsStyle } from "@/live/companion-locations";
 import { planOverlayRemoval, planOverlaySync, pointsOverlay, type OverlayOp } from "@/map/overlay-sync";
 import { needsOverlayRestore } from "@/map/overlay-restore";
+import { measureSheetPx, useSheetHeightVar } from "@/map/sheet-height";
 import { useLiveCompanions } from "@/composables/use-live-companions";
 import { useOwnMapPosition } from "@/composables/use-own-map-position";
 import { useAuthStore } from "@/stores/auth";
@@ -608,7 +609,7 @@ watch(tripPickerEl, (el) => {
     return;
   }
   const update = () => {
-    const h = Math.ceil(el.getBoundingClientRect().height);
+    const h = measureSheetPx("height", window.innerHeight, el.getBoundingClientRect());
     document.documentElement.style.setProperty("--bb-map-trip-picker-height", `${h}px`);
     const nextPadding = window.innerWidth <= 900 ? h : 0;
     if (Math.abs(nextPadding - lastMapPaddingBottom) > 20) {
@@ -1422,32 +1423,15 @@ watch(() => journey.arrived.value, (arrived) => {
 // The guidance card can be teleported outside the map shell. Measure from its top
 // to the viewport bottom (including its safe-area inset), so the map rail and SOS
 // stay clear even when content expands or the phone rotates.
-watch([isPhone, () => journey.navigating.value, () => journey.sheetOpen.value],
-  async (_values, _previous, onCleanup) => {
-    let disposed = false;
-    let observer: ResizeObserver | undefined;
-    let onResize: (() => void) | undefined;
-    onCleanup(() => {
-      disposed = true; observer?.disconnect();
-      if (onResize) window.removeEventListener("resize", onResize);
-      document.documentElement.style.removeProperty("--bb-map-navigation-sheet-height");
-    });
-    if (!isPhone.value || !journey.navigating.value || journey.sheetOpen.value) return;
-    await nextTick();
-    if (disposed) return;
-    const element = document.getElementById("map-navigation-sheet");
-    if (!element) return;
-    const update = () => {
-      document.documentElement.style.setProperty(
-        "--bb-map-navigation-sheet-height", `${Math.ceil(window.innerHeight - element.getBoundingClientRect().top)}px`);
-      if (navigationFollowEnabled.value && journey.navigating.value) journey.focus();
-    };
-    update();
-    observer = new ResizeObserver(update);
-    observer.observe(element);
-    onResize = update;
-    window.addEventListener("resize", onResize);
-  }, { flush: "post" });
+useSheetHeightVar({
+  sources: [isPhone, () => journey.navigating.value, () => journey.sheetOpen.value],
+  active: () => isPhone.value && journey.navigating.value && !journey.sheetOpen.value,
+  elementId: () => "map-navigation-sheet",
+  variable: "--bb-map-navigation-sheet-height",
+  mode: "to-bottom",
+  resize: true,
+  onMeasure: () => { if (navigationFollowEnabled.value && journey.navigating.value) journey.focus(); }
+});
 // The planner and the route/vehicle choice sheets are mutually exclusive.
 // Keep SOS and the map controls ABOVE whichever in-map phone sheet is visible.
 // React to async route results and safe-area changes without guessing a height.
@@ -1455,32 +1439,18 @@ function pointSheetId(): string {
   return transportChoicesOpen.value ? "map-point-transport-choices-sheet"
     : routeChoicesOpen.value ? "map-point-route-choices-sheet" : "map-point-route-sheet";
 }
+// Two ticks: the in-map standard sheet renders on the next Vue tick, and a
+// second tick also covers a same-frame swap from planner to route chooser.
+const pointSheetHeight = useSheetHeightVar({
+  sources: [isPhone, () => journey.point.value, () => journey.sheetOpen.value, routeChoicesOpen, transportChoicesOpen],
+  active: () => isPhone.value && !!journey.point.value && journey.sheetOpen.value,
+  elementId: pointSheetId,
+  variable: "--bb-map-point-sheet-height",
+  ticks: 2
+});
 function measurePointSheet(): void {
-  if (!isPhone.value || !journey.point.value || !journey.sheetOpen.value) return;
-  const element = document.getElementById(pointSheetId());
-  if (element) document.documentElement.style.setProperty("--bb-map-point-sheet-height",
-    `${Math.ceil(element.getBoundingClientRect().height)}px`);
+  pointSheetHeight.measure();
 }
-watch([isPhone, () => journey.point.value, () => journey.sheetOpen.value, routeChoicesOpen, transportChoicesOpen],
-  async (_values, _previous, onCleanup) => {
-    let disposed = false;
-    let observer: ResizeObserver | undefined;
-    onCleanup(() => {
-      disposed = true; observer?.disconnect();
-      document.documentElement.style.removeProperty("--bb-map-point-sheet-height");
-    });
-    if (!isPhone.value || !journey.point.value || !journey.sheetOpen.value) return;
-    await nextTick();
-    // The in-map standard sheet renders on the next Vue tick; a second tick
-    // also covers a same-frame swap from the planner to the route chooser.
-    await nextTick();
-    if (disposed) return;
-    const element = document.getElementById(pointSheetId());
-    if (!element) return;
-    measurePointSheet();
-    observer = new ResizeObserver(measurePointSheet);
-    observer.observe(element);
-  }, { flush: "post" });
 
 // Recheck freshness even when the device stops sending fixes silently. No persistent GPS
 // samples or speed-limit guesses; stopping guidance tears down the ticker.
@@ -2816,7 +2786,7 @@ function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
   markerConstructor = MarkerClass;
   map.value = instance;
   if (tripPickerEl.value && window.innerWidth <= 900) {
-    const h = Math.ceil(tripPickerEl.value.getBoundingClientRect().height);
+    const h = measureSheetPx("height", window.innerHeight, tripPickerEl.value.getBoundingClientRect());
     lastMapPaddingBottom = h;
     instance.setPadding({ top: 0, right: 0, bottom: h, left: 0 });
   }

@@ -191,8 +191,9 @@ describe("mobile map viewport and overlay tools", () => {
   it("keeps the SOS and map action row above the measured guidance sheet", () => {
     expect(shell).toContain('.app-shell--map:has(.user-map-view--navigating) .sos-fab.sos-fab');
     expect(shell).toContain('inset-block-end: calc(var(--bb-map-navigation-sheet-height, 15rem) + 4rem);');
-    expect(view).toContain('document.documentElement.style.removeProperty("--bb-map-navigation-sheet-height")');
-    expect(view).toContain('observer.observe(element)');
+    expect(view).toContain('useSheetHeightVar({');
+    expect(view).toContain('variable: "--bb-map-navigation-sheet-height"');
+    expect(view).toContain('mode: "to-bottom"');
     const styles = css(view, "UserMapView.vue");
     expect(styles).toContain('.user-map-view--navigating');
     expect(styles).toContain('right: calc(7.75rem + env(safe-area-inset-right, 0px))');

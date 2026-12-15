@@ -167,8 +167,9 @@ describe("progressive trip planning and editing", () => {
     expect(map).toContain('function measurePointSheet(): void {');
     expect(map).toContain('function pointSheetId(): string {');
     expect(shell).toContain(':root { --bb-map-point-sheet-height: min(48dvh, max(7rem, calc(100dvh - 12.25rem');
-    expect(map).toContain('new ResizeObserver(measurePointSheet)');
-    expect(map).toContain('document.documentElement.style.removeProperty("--bb-map-point-sheet-height")');
+    expect(map).toContain('pointSheetHeight.measure();');
+    expect(map).toContain('useSheetHeightVar({');
+    expect(map).toContain('variable: "--bb-map-point-sheet-height"');
     expect(map).toContain('function onPointRouteLayoutChange(): void {\n  measurePointSheet();');
     expect(map).toContain('watch([routeChoicesOpen, transportChoicesOpen], async () => { await nextTick(); fitPointRoute(); });');
     const phone = shell.slice(shell.indexOf('@media (max-width: 599px) {', shell.indexOf('/* Tablet panels still scroll')));

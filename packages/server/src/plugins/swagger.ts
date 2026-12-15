@@ -44,6 +44,7 @@ export const implementedOperationIds: ReadonlySet<string> = new Set([
   "adminGetMissionTimeline",
   "adminGetNearestResponders",
   "adminDispatchSosRequest",
+  "adminDeleteSosRequest",
   "userCompleteSecurityQuestions",
   "userListDevices",
   "userRevokeDevice",
