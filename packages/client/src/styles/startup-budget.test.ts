@@ -38,6 +38,8 @@ describe("slow-network first load", () => {
 
   it("compresses VM assets, caches fingerprinted chunks, and revalidates the entry HTML", () => {
     expect(nginx).toContain("gzip on;");
+    expect(nginx).toContain("gzip_static on;");
+    expect(viteConfig).toContain("gzipStaticAssets()");
     expect(nginx).toContain("gzip_types text/css application/javascript application/json image/svg+xml;");
     expect(nginx).toMatch(/location \^~ \/assets\/ \{\s*try_files \$uri =404;\s*add_header Cache-Control "public, max-age=31536000, immutable";/);
     expect(nginx).toMatch(/location = \/maplibre-gl-worker\.mjs \{\s*try_files \$uri =404;\s*add_header Cache-Control "public, max-age=300, must-revalidate";/);

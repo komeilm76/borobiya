@@ -2897,8 +2897,10 @@ Keep it human-readable and AI-parseable (tables with `|`).
   formatter helper while retaining each screen's calendar, timezone, display
   style and invalid-data fallback.
 - 10 dead files moved to `junk_finded_codes/`; the legacy admin SOS delete
-  route is now part of the 72-route contract and has PGlite coverage. Details
-  and follow-up bottlenecks: `docs/REFACTOR_PERFORMANCE.md`.
+  route is now part of the 72-route contract and has PGlite coverage. The VM
+  client build also emits level-9 gzip sidecars, served by `gzip_static`; a
+  91-asset sample was 15.4% smaller than level-1 gzip. Details and follow-up
+  bottlenecks: `docs/REFACTOR_PERFORMANCE.md`.
 - Full test suite: no new failures vs the base-commit baseline (11 tests were
   already failing at the base commit).
 

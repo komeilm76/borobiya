@@ -74,6 +74,19 @@ because the guard runs before the route commits. A policy test covers route
 families; the production build emits independent `auth` and `public` CSS chunks.
 Those chunks are ~7.9 KiB gzip combined and no longer block map-first startup.
 
+### VM build emits static gzip sidecars
+
+The client build now emits `.gz` sidecars for sizeable HTML, JS, CSS, JSON,
+SVG and worker assets using gzip level 9. The VM Nginx serves these through
+`gzip_static` when the client advertises gzip, while retaining runtime gzip as
+a fallback. A measured build emitted 91 sidecars (3,908 KiB raw to 1,059 KiB
+compressed); the level-9 output was 15.4% smaller than level-1 gzip for the
+same assets. This reduces transfer bytes relative to the VM's default gzip
+level and avoids per-request compression work. The standard Nginx image's
+`gzip_static` module is assumed; deployment should still be smoke-tested on
+the prepared VM. Brotli remains a separate option if the VM image gains a
+verified Brotli static module.
+
 ### Vuetify CSS is component-scoped
 
 Added `sass` as a client dev dependency, enabled the Vuetify plugin's Sass
@@ -244,9 +257,9 @@ items below need deliberate quality/product trade-offs.
    pass remains advisable for rarely opened components.
 2. Font loading: Vazirmatn ships as three woff2 subsets (~101 KiB total).
    Confirm the landing and auth pages only need the subsets they actually
-   render; the map-first session needs Arabic-script + Latin. Also consider
-   shipping precompressed `.br` alongside `.gz` (nginx currently relies on
-   runtime gzip only). Brotli typically saves a further 15-20% on CSS/JS.
+   render; the map-first session needs Arabic-script + Latin. Brotli sidecars
+   could further reduce transfer size if the VM image is extended with a
+   verified Brotli static module; current portable serving uses build-time gzip.
 3. Entry JS composition: the entry carries Zod (~362 KiB raw in the sourcemap
    attribution) and VueUse (~334 KiB) before lazy routes load. Candidates:
    defer non-critical schemas behind the screens that need them, and audit
@@ -282,17 +295,19 @@ items below need deliberate quality/product trade-offs.
 - Date/time formatter output matched native Intl output across 20,000
   generated instants, six option sets and three time zones; targeted date,
   history/DST, playback and dispatch suites passed (70 tests).
-- Full client suite after the lazy-style and date-formatting changes: 11 failed
-  / 1943 passed (1954 total). These are the same 11 worktree-proven HEAD
-  baseline failures; six new passing tests cover lazy-style policy/loading and
-  date/time formatting. No new failures. Client typecheck passed.
+- Full client suite after the lazy-style, date-formatting and gzip-sidecar
+  changes: 11 failed / 1945 passed (1956 total). These are the same 11
+  worktree-proven HEAD baseline failures; nine new passing tests cover lazy
+  styles, date formatting and static compression. No new failures. Client
+  typecheck passed.
 - Server PGlite API-contract test and OpenAPI/runtime parity test passed with
   the newly contracted legacy SOS delete route. Shared route catalog test
   passes at 72 routes.
-- Production build via Bun/Vite passed with per-component Vuetify Sass; CSS
-  output and index stylesheet references were measured from the generated
-  dist. The preload graph continues to show Socket.IO and admin SOS outside
-  the entry preload list.
+- Production build via Bun/Vite passed with per-component Vuetify Sass and
+  generated 91 verified gzip sidecars; the preload graph continues to show
+  Socket.IO and admin SOS outside the entry preload list. All 53 offline VM
+  quickstart tests pass; the Nginx parity test compares the shared proxy
+  surface separately from VM-only static SPA and compression behavior.
 - `bun run lint` cannot complete in this sandbox because `shellcheck` is not
   installed; the other lint subchecks were run individually and passed.
 

@@ -9,6 +9,7 @@ import { parseMapConfig } from "../../map-server/routing-gateway/map-config.mjs"
 import { sameOriginPrefix } from "./src/api/same-origin-prefix";
 import { defineConfig } from "vitest/config";
 import vuetify from "vite-plugin-vuetify";
+import { gzipStaticAssets } from "./src/bundler/gzip-static-assets";
 
 const packageRoot = dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = resolve(packageRoot, "../..");
@@ -101,7 +102,7 @@ export default defineConfig(async ({ command, mode, isPreview }) => {
   return {
     root: packageRoot,
     envDir: repositoryRoot,
-    plugins: [inlineThemeBootstrap(), vue(), vuetify({ autoImport: true, styles: "sass" }), tailwindcss(), maplibreWorkerPlugin(), devtools],
+    plugins: [inlineThemeBootstrap(), vue(), vuetify({ autoImport: true, styles: "sass" }), tailwindcss(), maplibreWorkerPlugin(), gzipStaticAssets(), devtools],
     resolve: {
       alias: {
         "@": resolve(packageRoot, "src"),

@@ -683,7 +683,8 @@ Full report: `docs/REFACTOR_PERFORMANCE.md`.
 - [x] API role audit: admin guards 23/23 handlers, user guard global; legacy delete route now in shared contract and PGlite coverage
 - [x] Vuetify per-component CSS via `sass` dependency (build verified; browser visual pass remains advisable)
 - [x] Load auth/public CSS only for matching routes (onboarding page included; route guard ensures style arrives before render)
-- [ ] Ship precompressed `.br` assets in the VM nginx flow
+- [x] Emit level-9 `.gz` sidecars at client build and serve via VM Nginx `gzip_static` (smoke test on prepared VM remains)
+- [ ] Add `.br` sidecars only if a Brotli-capable module is verified in the deployed Nginx image
 - [x] Consolidate date/time formatting into a cached Persian-first helper; preserve Gregorian picker and timezone-specific history labels with explicit fallbacks
 - [ ] Screenshot matrix for floating buttons (idle, planner, navigating, mission steps/dock, waypoint pick) at phone and desktop widths
 - [ ] Pre-existing test failures at base commit: `user-map-view.test.ts` caption assertion, `scoped-dark-selectors.test.ts` `:global(:root.dark)` match

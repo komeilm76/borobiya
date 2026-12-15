@@ -1198,6 +1198,7 @@ class OperationsTests(unittest.TestCase):
             self.assertIn(route, base)
             self.assertIn(route, quick)
         self.assertIn("try_files $uri $uri/ /index.html;", quick)
+        self.assertIn("gzip_static on;", quick)
         self.assertIn("map $http_x_forwarded_proto $borobiya_client_scheme", quick)
         self.assertIn("proxy_set_header X-Forwarded-Proto $borobiya_client_scheme;", quick)
         self.assertNotIn("Start the client with bun run dev", quick)
@@ -1205,13 +1206,15 @@ class OperationsTests(unittest.TestCase):
         # Never let a gateway route/security fix land in only one of the two Nginx configs.
         normalized = quick.split("server {", 1)[1]
         normalized = normalized.replace("$borobiya_client_scheme", "$scheme")
-        normalized = normalized.replace(
-            "    # VM quickstart: serve the built SPA from the same origin as API, map and sockets.\n"
-            "    root /usr/share/nginx/html;\n"
-            "    location / {\n        try_files $uri $uri/ /index.html;\n    }",
+        static_start = normalized.index("    # Compress the sizeable first-load JS/CSS")
+        static_end = normalized.index("    location = /health", static_start)
+        gateway_root = (
             '    location = / {\n        default_type text/plain;\n'
-            '        return 200 "Borobiya API/map gateway. Start the client with bun run dev.\\n";\n    }',
+            '        return 200 "Borobiya API/map gateway. Start the client with bun run dev.\\n";\n    }\n\n'
         )
+        # Static SPA delivery, caching and compression are intentionally VM-only;
+        # compare the remaining gateway/proxy surface after replacing that block.
+        normalized = normalized[:static_start] + gateway_root + normalized[static_end:]
         normalized = normalized.replace("\n\n}\n", "\n\n    location / {\n        return 404;\n    }\n}\n")
         self.assertEqual(normalized, base.split("server {", 1)[1])
 
