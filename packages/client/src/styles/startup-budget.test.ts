@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 const app = readFileSync(new URL("../App.vue", import.meta.url), "utf8");
 const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
 const main = readFileSync(new URL("../main.ts", import.meta.url), "utf8");
+const vuetifyPlugin = readFileSync(new URL("../plugins/vuetify.ts", import.meta.url), "utf8");
 const nginx = readFileSync(new URL("../../../../nginx.vm.conf", import.meta.url), "utf8");
 const viteConfig = readFileSync(new URL("../../vite.config.ts", import.meta.url), "utf8");
 const activityStores = readFileSync(new URL("../composables/use-app-activity-stores.ts", import.meta.url), "utf8");
@@ -20,6 +21,8 @@ describe("slow-network first load", () => {
     // SOS is still mounted as soon as a session arrives, not on its first click.
     expect(app).toContain('<SosRequestSheet v-if="showSosButton"');
     expect(main).toContain('import "@fontsource-variable/vazirmatn/wght.css";');
+    // Vuetify styles are foundational: keep its theme contrast, shape and transition rules.
+    expect(vuetifyPlugin).toContain('import "vuetify/styles";');
     expect(main).not.toContain('import "./styles/auth.css"');
     expect(main).not.toContain('import "./styles/public.css"');
     const audienceStyles = readFileSync(new URL("./audience-style-loader.ts", import.meta.url), "utf8");
