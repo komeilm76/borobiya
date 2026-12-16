@@ -1,0 +1,34 @@
+export const INTL_FORMATTER_CACHE_LIMIT = 32;
+
+/** Small LRU cache for Intl formatter instances, which are comparatively expensive to construct. */
+export class IntlFormatterCache<T> {
+  readonly #entries = new Map<string, T>();
+
+  constructor(readonly limit = INTL_FORMATTER_CACHE_LIMIT) {
+    if (!Number.isSafeInteger(limit) || limit < 1) {
+      throw new RangeError("Intl formatter cache limit must be a positive safe integer");
+    }
+  }
+
+  get size(): number {
+    return this.#entries.size;
+  }
+
+  getOrCreate(key: string, create: () => T): T {
+    if (this.#entries.has(key)) {
+      const cached = this.#entries.get(key)!;
+      // Refresh recency so hot locale/options combinations survive eviction.
+      this.#entries.delete(key);
+      this.#entries.set(key, cached);
+      return cached;
+    }
+
+    const value = create();
+    this.#entries.set(key, value);
+    if (this.#entries.size > this.limit) {
+      const leastRecentlyUsed = this.#entries.keys().next().value;
+      if (leastRecentlyUsed !== undefined) this.#entries.delete(leastRecentlyUsed);
+    }
+    return value;
+  }
+}

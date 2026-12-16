@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { INTL_FORMATTER_CACHE_LIMIT, IntlFormatterCache } from "./intl-formatter-cache";
+
+describe("IntlFormatterCache", () => {
+  it("bounds entries and evicts the least-recently-used formatter", () => {
+    const cache = new IntlFormatterCache<string>(2);
+    let constructions = 0;
+    const create = (value: string) => () => `${value}-${++constructions}`;
+
+    expect(cache.getOrCreate("fa-IR|default", create("fa"))).toBe("fa-1");
+    expect(cache.getOrCreate("en-US|default", create("en"))).toBe("en-2");
+    expect(cache.getOrCreate("fa-IR|default", create("unused"))).toBe("fa-1");
+    expect(cache.getOrCreate("de-DE|default", create("de"))).toBe("de-3");
+
+    expect(cache.size).toBe(2);
+    expect(cache.getOrCreate("fa-IR|default", create("unused"))).toBe("fa-1");
+    expect(cache.getOrCreate("en-US|default", create("en-again"))).toBe("en-again-4");
+    expect(cache.size).toBe(2);
+  });
+
+  it("uses a conservative default bound and rejects invalid limits", () => {
+    expect(new IntlFormatterCache().limit).toBe(INTL_FORMATTER_CACHE_LIMIT);
+    expect(INTL_FORMATTER_CACHE_LIMIT).toBe(32);
+    expect(() => new IntlFormatterCache(0)).toThrow(RangeError);
+    expect(() => new IntlFormatterCache(1.5)).toThrow(RangeError);
+  });
+});

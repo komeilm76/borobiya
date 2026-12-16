@@ -1,3 +1,5 @@
+import { IntlFormatterCache } from "./intl-formatter-cache";
+
 export interface FormatFaDateTimeOptions {
   /** Intl options are intentionally caller-owned: date-only and local-time labels have different contracts. */
   options?: Intl.DateTimeFormatOptions;
@@ -6,7 +8,7 @@ export interface FormatFaDateTimeOptions {
   fallback?: string;
 }
 
-const formatterCache = new Map<string, Intl.DateTimeFormat>();
+const formatterCache = new IntlFormatterCache<Intl.DateTimeFormat>();
 const DEFAULT_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
   hour: "numeric",
   minute: "numeric",
@@ -26,12 +28,7 @@ function formatterFor(locale: string, options: Intl.DateTimeFormatOptions): Intl
     Object.entries(options).sort(([left], [right]) => left.localeCompare(right))
   ) as Intl.DateTimeFormatOptions;
   const key = JSON.stringify([locale, normalizedOptions]);
-  let formatter = formatterCache.get(key);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat(locale, normalizedOptions);
-    formatterCache.set(key, formatter);
-  }
-  return formatter;
+  return formatterCache.getOrCreate(key, () => new Intl.DateTimeFormat(locale, normalizedOptions));
 }
 
 /** Format an instant with a cached Persian-first Intl formatter and explicit invalid-data fallback. */

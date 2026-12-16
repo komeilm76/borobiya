@@ -298,13 +298,15 @@ items below need deliberate quality/product trade-offs.
    only when the map opens — correctly lazy, but it is the largest single
    jump in the session. Nothing to do without dropping vector-map quality;
    listed for completeness.
-6. Persian date/time and number presentation use cached Intl formatters.
-   `datetime/format-fa-datetime.ts` caches date/time formatters by
-   locale/options, preserves caller-selected calendar, time-zone and
-   date/time style, and gives each UI an explicit invalid-data fallback.
+6. Persian date/time and number presentation use bounded, shared Intl
+   formatter caches. `datetime/format-fa-datetime.ts` caches date/time
+   formatters by locale/options, preserves caller-selected calendar, time-zone
+   and date/time style, and gives each UI an explicit invalid-data fallback.
    `datetime/format-fa-number.ts` caches number formatters by locale/options
    while matching native `toLocaleString` defaults and caller-selected
-   precision. Persian numeric presentation across map pins, companion details,
+   precision. The shared LRU cache caps each formatter family at 32 entries,
+   preventing arbitrary locale/option combinations from accumulating for the
+   lifetime of the app while keeping recently used variants warm. Persian numeric presentation across map pins, companion details,
    navigation, route and elevation labels, broadcast status, mission progress,
    history playback, sharing, proposal inboxes, admin counts, and user history
    now uses the shared formatter instead of repeatedly constructing locale
