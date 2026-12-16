@@ -1,4 +1,4 @@
-import { IntlFormatterCache } from "./intl-formatter-cache";
+import { INTL_FORMATTER_CACHE_LIMIT, IntlFormatterCache } from "./intl-formatter-cache";
 
 export interface FormatFaNumberOptions {
   /** Caller-owned Intl options preserve each label's precision and grouping contract. */
@@ -6,7 +6,8 @@ export interface FormatFaNumberOptions {
   locale?: string;
 }
 
-const formatterCache = new IntlFormatterCache<Intl.NumberFormat>();
+const formatterCache = new IntlFormatterCache<Intl.NumberFormat>(INTL_FORMATTER_CACHE_LIMIT - 1);
+let defaultPersianFormatter: Intl.NumberFormat | undefined;
 
 function formatterFor(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
   const normalizedOptions = Object.fromEntries(
@@ -18,5 +19,9 @@ function formatterFor(locale: string, options: Intl.NumberFormatOptions): Intl.N
 
 /** Format with a cached Persian-first NumberFormat while retaining native Intl defaults. */
 export function formatFaNumber(value: number, config: FormatFaNumberOptions = {}): string {
+  if ((config.locale === undefined || config.locale === "fa-IR") && config.options === undefined) {
+    defaultPersianFormatter ??= new Intl.NumberFormat("fa-IR");
+    return defaultPersianFormatter.format(value);
+  }
   return formatterFor(config.locale ?? "fa-IR", config.options ?? {}).format(value);
 }

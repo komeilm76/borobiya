@@ -4,6 +4,7 @@ import { formatFaDateTime, formatFaLocaleDateTime, formatFaTime } from "./format
 describe("formatFaDateTime", () => {
   it("matches the legacy Persian full date-time defaults", () => {
     const value = "2026-12-15T12:34:56.000Z";
+    expect(formatFaDateTime(value)).toBe(new Intl.DateTimeFormat("fa-IR", {}).format(new Date(value)));
     expect(formatFaLocaleDateTime(value)).toBe(new Date(value).toLocaleString("fa-IR"));
   });
 

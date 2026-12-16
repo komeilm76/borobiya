@@ -1,4 +1,4 @@
-import { IntlFormatterCache } from "./intl-formatter-cache";
+import { INTL_FORMATTER_CACHE_LIMIT, IntlFormatterCache } from "./intl-formatter-cache";
 
 export interface FormatFaDateTimeOptions {
   /** Intl options are intentionally caller-owned: date-only and local-time labels have different contracts. */
@@ -8,7 +8,11 @@ export interface FormatFaDateTimeOptions {
   fallback?: string;
 }
 
-const formatterCache = new IntlFormatterCache<Intl.DateTimeFormat>();
+const formatterCache = new IntlFormatterCache<Intl.DateTimeFormat>(INTL_FORMATTER_CACHE_LIMIT - 3);
+const DEFAULT_DATE_OPTIONS: Intl.DateTimeFormatOptions = {};
+let defaultDateTimeFormatter: Intl.DateTimeFormat | undefined;
+let defaultTimeFormatter: Intl.DateTimeFormat | undefined;
+let defaultFullDateTimeFormatter: Intl.DateTimeFormat | undefined;
 const DEFAULT_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
   hour: "numeric",
   minute: "numeric",
@@ -24,6 +28,20 @@ const DEFAULT_FULL_DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
 };
 
 function formatterFor(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  if (locale === "fa-IR") {
+    if (options === DEFAULT_DATE_OPTIONS) {
+      defaultDateTimeFormatter ??= new Intl.DateTimeFormat("fa-IR", DEFAULT_DATE_OPTIONS);
+      return defaultDateTimeFormatter;
+    }
+    if (options === DEFAULT_TIME_OPTIONS) {
+      defaultTimeFormatter ??= new Intl.DateTimeFormat("fa-IR", DEFAULT_TIME_OPTIONS);
+      return defaultTimeFormatter;
+    }
+    if (options === DEFAULT_FULL_DATE_TIME_OPTIONS) {
+      defaultFullDateTimeFormatter ??= new Intl.DateTimeFormat("fa-IR", DEFAULT_FULL_DATE_TIME_OPTIONS);
+      return defaultFullDateTimeFormatter;
+    }
+  }
   const normalizedOptions = Object.fromEntries(
     Object.entries(options).sort(([left], [right]) => left.localeCompare(right))
   ) as Intl.DateTimeFormatOptions;
@@ -45,7 +63,7 @@ export function formatFaDateTime(
         ? Date.parse(value)
         : Number.NaN;
   if (!Number.isFinite(timestamp)) return fallback;
-  return formatterFor(config.locale ?? "fa-IR", config.options ?? {}).format(new Date(timestamp));
+  return formatterFor(config.locale ?? "fa-IR", config.options ?? DEFAULT_DATE_OPTIONS).format(new Date(timestamp));
 }
 
 /** Format only a time, preserving Date#toLocaleTimeString defaults via the shared formatter cache. */

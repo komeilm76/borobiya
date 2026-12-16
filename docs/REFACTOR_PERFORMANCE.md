@@ -304,13 +304,15 @@ items below need deliberate quality/product trade-offs.
    and date/time style, and gives each UI an explicit invalid-data fallback.
    `datetime/format-fa-number.ts` caches number formatters by locale/options
    while matching native `toLocaleString` defaults and caller-selected
-   precision. The shared LRU cache caps each formatter family at 32 entries,
-   preventing arbitrary locale/option combinations from accumulating for the
-   lifetime of the app while keeping recently used variants warm. Persian numeric presentation across map pins, companion details,
-   navigation, route and elevation labels, broadcast status, mission progress,
-   history playback, sharing, proposal inboxes, admin counts, and user history
-   now uses the shared formatter instead of repeatedly constructing locale
-   formatters in update/render paths.
+   precision. Default Persian number, date-only, time-only, and full-date
+   formats use lazy singleton fast paths. Other variants share an LRU budget,
+   so each family stays capped at 32 instances total. This prevents arbitrary
+   locale/option combinations from accumulating for the app's lifetime while
+   keeping defaults out of key-normalization work. Persian numeric presentation
+   across map pins, companion details, navigation, route and elevation labels,
+   broadcast status, mission progress, history playback, sharing, proposal
+   inboxes, admin counts, and user history now uses the shared formatter
+   instead of repeatedly constructing locale formatters in update/render paths.
 
 ## Verification performed
 
