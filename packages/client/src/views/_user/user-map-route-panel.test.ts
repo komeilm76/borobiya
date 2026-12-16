@@ -20,6 +20,23 @@ const css = (source: string, filename: string) => {
 };
 
 describe("progressive trip planning and editing", () => {
+  it("preserves the opposite endpoint while editing and bookmarks reusable trips", () => {
+    const originEdit = map.slice(map.indexOf("function openOriginPicker()"), map.indexOf("function setOriginPickMode("));
+    const destinationEdit = map.slice(map.indexOf("function openDestinationPicker()"), map.indexOf("function openTripPicker()"));
+    expect(originEdit).toContain("Keep the destination and its route state");
+    expect(originEdit).not.toContain("journey.point.value = null");
+    expect(originEdit).not.toContain("journey.setManualOrigin(null)");
+    expect(map).toContain("(!journey.point.value || originPickerOpen)");
+    expect(destinationEdit).toContain("journey.manualOrigin.value ?? journey.plannedFrom.value ?? own.position.value");
+    expect(destinationEdit).toContain("pendingTripOrigin.value = origin ? { lat: origin.lat, lon: origin.lon } : null;");
+    expect(destinationEdit).toContain("syncPendingOriginMarker();");
+    expect(sheet).toContain("@click=\"emit('bookmark-trip')\"");
+    expect(sheet).toContain(":aria-pressed=\"tripBookmarked\"");
+    expect(map).toContain("borobiya:saved-trips:");
+    expect(map).toContain("@bookmark-trip=\"bookmarkCurrentTrip\"");
+    expect(map).toContain("function chooseSavedTrip(trip: SavedTrip): void");
+    expect(map).toContain('aria-label="سفرهای ذخیره‌شده"');
+  });
   it("uses one nonmodal responsive sheet for point and travel, with full-size controls", () => {
     expect(sheet).toContain('<section v-if="api.point.value && api.sheetOpen.value && !choicesOpen && !pickingOrigin"');
     expect(sheet).toContain('role="region" aria-label="مقصد و برنامه‌ریزی سفر"');

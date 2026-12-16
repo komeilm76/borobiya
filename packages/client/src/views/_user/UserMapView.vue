@@ -33,7 +33,7 @@
     >
       <v-icon :icon="globalPickMode === 'center' ? 'mdi-map-marker-outline' : 'mdi-gesture-tap'" color="primary" size="22" />
     </v-btn>
-    <div v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && !journey.point.value && !activeTool"
+    <div v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && (!journey.point.value || originPickerOpen) && !activeTool"
       ref="tripPickerEl"
       class="user-map-view__point-picker user-map-view__point-picker--open" role="group"
       :aria-label="tripStep === 'origin' ? 'انتخاب مبدأ سفر روی نقشه' : 'انتخاب مقصد سفر روی نقشه'">
@@ -88,6 +88,12 @@
               <v-list-item prepend-icon="mdi-delete-outline" title="حذف" base-color="error" @click="requestDeleteSavedPlace(sp)" />
             </v-list>
           </v-menu>
+        </v-chip>
+      </div>
+      <div v-if="savedTrips.length" class="user-map-view__saved-trips" role="list" aria-label="سفرهای ذخیره‌شده">
+        <v-chip v-for="trip in savedTrips" :key="trip.id" size="small" variant="tonal" color="secondary"
+          rounded="lg" prepend-icon="mdi-map-marker-path" @click="chooseSavedTrip(trip)">
+          {{ trip.originLabel }} ← {{ trip.destinationLabel }}
         </v-chip>
       </div>
       <v-dialog v-model="savePlaceFormOpen" max-width="400" dir="rtl">
@@ -328,9 +334,11 @@
     <PointRouteSheet v-show="mode === 'trips' && !missionActive" ref="pointSheetRef" :api="journey" :reverse="reverse" :origin-reverse="originReverse" :own-position="own.position.value"
       :choices-open="routeChoicesOpen || transportChoicesOpen" :picking-origin="originPickerOpen"
       :can-choose-origin="!!map && !!auth.user?.id && (auth.user?.role !== 'user' || missionShare.verified)" :show-search="false"
-      :search-place="isSelectedSearchDestination ? journey.knownPlace.value : null" v-model:confirm-delete-open="routeDeleteConfirmOpen"
+      :search-place="isSelectedSearchDestination ? journey.knownPlace.value : null" :trip-bookmarked="tripBookmarked"
+      :can-bookmark-trip="!!bookmarkOrigin && !!journey.point.value" v-model:confirm-delete-open="routeDeleteConfirmOpen"
       @start="startPointNavigation" @search="openRouteSearch" @choose-route="openRouteChoices" @choose-transport="openTransportChoices"
       @choose-origin="openOriginPicker" @choose-destination="openDestinationPicker" @use-gps-origin="useGpsOrigin"
+      @bookmark-trip="bookmarkCurrentTrip"
       @dismiss="clearPointRoute" @layout-change="onPointRouteLayoutChange" />
     <PointRouteChoicesSheet :api="journey" :open="routeChoicesOpen && mode === 'trips' && !missionActive" :show-search="false"
       @choose="selectPointRoute" @confirm="confirmPointRoute" @close="closeRouteChoices" @search="openRouteSearch" />
@@ -650,9 +658,8 @@ function openOriginPicker(): void {
   closeNearbyResults();
   if (activeTool.value === "search") closeTool(false);
   map.value.stop(); // Do not confirm a camera still moving after fitting a route.
-  journey.point.value = null;
-  journey.setManualOrigin(null);
-  syncRouteOriginMarker();
+  // Keep the destination and its route state while the origin picker is open;
+  // selecting a new start will recalculate the same trip rather than asking for the end again.
   tripStep.value = "origin";
   tripPickerOpen.value = true;
   originPickError.value = null;
@@ -668,6 +675,8 @@ function setOriginPickMode(pickMode: MapPickMode): void {
 function cancelOriginPicker(restoreFocus = true): void {
   if (!originPickerOpen.value) return;
   originPickerOpen.value = false;
+  tripPickerOpen.value = false;
+  tripCenterPreview.value = null;
   originCenterPreview.value = null;
   originPickError.value = null;
   if (restoreFocus) void nextTick(() => document.getElementById("map-origin-picker-open")?.focus({ preventScroll: true }));
@@ -731,6 +740,13 @@ function syncPendingOriginMarker(): void {
 }
 const tripStep = ref<"origin" | "destination">("origin");
 interface SavedPlace { id: string; label: string; lat: number; lon: number; icon?: string; color?: string }
+interface SavedTrip {
+  id: string;
+  origin: PickedMapPoint;
+  destination: PickedMapPoint;
+  originLabel: string;
+  destinationLabel: string;
+}
 const SAVED_PLACE_ICONS = [
   "mdi-home",
   "mdi-briefcase",
@@ -744,6 +760,28 @@ const SAVED_PLACE_ICONS = [
 const SAVED_PLACE_COLORS = ["#7C3AED", "#2563EB", "#D97706", "#DB2777", "#0D9488", "#EA580C"];
 function savedPlacesStorageKey(): string {
   return `borobiya:saved-places:${auth.user?.id ?? "guest"}`;
+}
+function savedTripsStorageKey(): string {
+  return `borobiya:saved-trips:${auth.user?.id ?? "guest"}`;
+}
+function loadSavedTrips(): SavedTrip[] {
+  try {
+    const raw = localStorage.getItem(savedTripsStorageKey());
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((trip): trip is SavedTrip =>
+      !!trip && typeof trip.id === "string" && typeof trip.originLabel === "string" &&
+      typeof trip.destinationLabel === "string" &&
+      [trip.origin, trip.destination].every((point: unknown) => {
+        if (!point || typeof point !== "object") return false;
+        const candidate = point as PickedMapPoint;
+        return Number.isFinite(candidate.lat) && Math.abs(candidate.lat) <= 90 &&
+          Number.isFinite(candidate.lon) && Math.abs(candidate.lon) <= 180;
+      }));
+  } catch {
+    return [];
+  }
 }
 function loadSavedPlaces(): SavedPlace[] {
   try {
@@ -760,6 +798,7 @@ function loadSavedPlaces(): SavedPlace[] {
   }
 }
 const savedPlaces = ref<SavedPlace[]>(loadSavedPlaces());
+const savedTrips = ref<SavedTrip[]>(loadSavedTrips());
 function persistSavedPlaces(): void {
   try {
     localStorage.setItem(savedPlacesStorageKey(), JSON.stringify(savedPlaces.value));
@@ -767,8 +806,16 @@ function persistSavedPlaces(): void {
     // ignore storage quota errors
   }
 }
+function persistSavedTrips(): void {
+  try {
+    localStorage.setItem(savedTripsStorageKey(), JSON.stringify(savedTrips.value));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 watch(() => auth.user?.id, () => {
   savedPlaces.value = loadSavedPlaces();
+  savedTrips.value = loadSavedTrips();
 });
 const savePlaceFormOpen = ref(false);
 const savePlaceLabel = ref("");
@@ -908,8 +955,13 @@ function openDestinationPicker(): void {
   if (!map.value || !auth.user?.id || mode.value !== "trips" || missionActive.value ||
     journey.navigating.value || journey.navigationPending.value ||
     (auth.user.role === "user" && !missionShare.verified)) return;
-  if (journey.point.value) journey.point.value = null;
+  if (journey.point.value) {
+    const origin = journey.manualOrigin.value ?? journey.plannedFrom.value ?? own.position.value;
+    pendingTripOrigin.value = origin ? { lat: origin.lat, lon: origin.lon } : null;
+    journey.point.value = null;
+  }
   tripStep.value = "destination";
+  syncPendingOriginMarker();
   closeNearbyResults();
   if (activeTool.value) closeTool(false);
   tripPickerOpen.value = true;
@@ -1475,6 +1527,45 @@ watch([() => journey.manualOrigin.value ?? journey.plannedFrom.value, () => jour
   if (current?.lat === origin.lat && current.lon === origin.lon) return;
   originReverse.select(origin.lat, origin.lon);
 }, { flush: "sync" });
+const bookmarkOrigin = computed(() => journey.manualOrigin.value ?? journey.plannedFrom.value ?? own.position.value);
+const tripBookmarked = computed(() => {
+  const origin = bookmarkOrigin.value, destination = journey.point.value;
+  return !!origin && !!destination && savedTrips.value.some((trip) =>
+    trip.origin.lat === origin.lat && trip.origin.lon === origin.lon &&
+    trip.destination.lat === destination.lat && trip.destination.lon === destination.lon);
+});
+function bookmarkCurrentTrip(): void {
+  const origin = bookmarkOrigin.value, destination = journey.point.value;
+  if (!origin || !destination || !auth.user?.id || tripBookmarked.value) return;
+  const coordinateLabel = (point: PickedMapPoint) => `${point.lat.toFixed(4)}, ${point.lon.toFixed(4)}`;
+  savedTrips.value.unshift({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    origin: { lat: origin.lat, lon: origin.lon },
+    destination: { lat: destination.lat, lon: destination.lon },
+    originLabel: originReverse.address.value?.formattedAddress ?? coordinateLabel(origin),
+    destinationLabel: journey.address.value ?? journey.title.value
+  });
+  persistSavedTrips();
+}
+function chooseSavedTrip(trip: SavedTrip): void {
+  if (!map.value || !auth.user?.id || mode.value !== "trips" || missionActive.value ||
+    journey.navigating.value || journey.navigationPending.value ||
+    (auth.user.role === "user" && !missionShare.verified)) return;
+  originPickerOpen.value = false;
+  tripPickerOpen.value = false;
+  tripStep.value = "destination";
+  pendingTripOrigin.value = null;
+  syncPendingOriginMarker();
+  removeSelectedCompanion();
+  routeChoicesOpen.value = false;
+  closeNearbyResults();
+  placeSearch.deselect();
+  journey.select(trip.destination);
+  if (!journey.point.value || !journey.setManualOrigin(trip.origin)) return;
+  journey.routesVisible.value = true;
+  userControlledCamera.value = true;
+  map.value.easeTo({ center: [trip.destination.lon, trip.destination.lat], duration: 450 }, { placeSearchSelection: true });
+}
 // Do not make the changing distance a live region: announce the guidance phase only.
 const journeyAnnouncement = computed(() => navigationStatusAnnouncement({
   navigationPending: journey.navigationPending.value,
@@ -2962,12 +3053,12 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   z-index: 12;
   box-shadow: var(--bb-shadow-overlay);
 }
-.user-map-view__saved-places { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: .35rem; margin-bottom: .5rem; padding-bottom: .25rem; -webkit-overflow-scrolling: touch; }
+.user-map-view__saved-places, .user-map-view__saved-trips { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: .35rem; margin-bottom: .5rem; padding-bottom: .25rem; -webkit-overflow-scrolling: touch; }
 @media (pointer: coarse) {
-  .user-map-view__saved-places { scrollbar-width: none; padding-bottom: 0; }
-  .user-map-view__saved-places::-webkit-scrollbar { display: none; }
+  .user-map-view__saved-places, .user-map-view__saved-trips { scrollbar-width: none; padding-bottom: 0; }
+  .user-map-view__saved-places::-webkit-scrollbar, .user-map-view__saved-trips::-webkit-scrollbar { display: none; }
 }
-.user-map-view__saved-places > * { flex: 0 0 auto; white-space: nowrap; }
+.user-map-view__saved-places > *, .user-map-view__saved-trips > * { flex: 0 0 auto; white-space: nowrap; }
 .user-map-view__save-place-form { display: flex; align-items: center; gap: .35rem; margin-bottom: .5rem; }
 .user-map-view__point-picker--open {
   left: 50%; transform: translateX(-50%);

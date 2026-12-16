@@ -62,6 +62,11 @@
           <div class="point-route__actions point-route__actions--initial">
             <v-btn variant="tonal" color="primary" rounded="lg" prepend-icon="mdi-share-variant" :disabled="sharePending" @click="sendPoint">ارسال</v-btn>
             <v-btn color="primary" variant="flat" rounded="lg" prepend-icon="mdi-navigation-variant" @click="showPlan">سفر</v-btn>
+            <v-btn class="point-route__bookmark" :icon="tripBookmarked ? 'mdi-bookmark-outline' : 'mdi-bookmark-plus-outline'"
+              variant="tonal" color="primary" :disabled="!canBookmarkTrip || tripBookmarked"
+              :aria-label="tripBookmarked ? 'این سفر در فهرست ذخیره‌شده‌هاست' : 'ذخیرهٔ این سفر در نشانک‌ها'"
+              :title="tripBookmarked ? 'این سفر ذخیره شده است' : 'ذخیرهٔ این سفر'"
+              :aria-pressed="tripBookmarked" @click="emit('bookmark-trip')" />
           </div>
         </template>
 
@@ -141,10 +146,12 @@ const props = defineProps<{
   choicesOpen: boolean;
   pickingOrigin?: boolean;
   canChooseOrigin?: boolean;
+  tripBookmarked?: boolean;
+  canBookmarkTrip?: boolean;
   showSearch: boolean;
   searchPlace?: GeocodeResult | null;
 }>();
-const emit = defineEmits<{ start: []; dismiss: []; search: []; 'choose-route': []; 'choose-transport': []; 'choose-origin': []; 'choose-destination': []; 'use-gps-origin': []; 'layout-change': [] }>();
+const emit = defineEmits<{ start: []; dismiss: []; search: []; 'choose-route': []; 'choose-transport': []; 'choose-origin': []; 'choose-destination': []; 'use-gps-origin': []; 'bookmark-trip': []; 'layout-change': [] }>();
 const confirmDeleteOpen = defineModel<boolean>("confirmDeleteOpen", { default: false });
 const step = ref<"point" | "plan">("point");
 const shareFeedback = ref("");
@@ -328,7 +335,8 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
 .point-route__actions--plan :deep(.v-btn) { padding-inline: .5rem; }
 .point-route__actions--plan :deep(.point-route__start) { flex: 1 0 auto; }
 .point-route__actions--plan :deep(.point-route__cancel) { flex: 0 0 auto; }
-.point-route__actions--plan :deep(.point-route__retry) { flex: 0 0 46px; padding-inline: 0; }
+.point-route__actions--plan :deep(.point-route__retry),
+.point-route__actions--initial :deep(.point-route__bookmark) { flex: 0 0 46px; min-width: 46px; padding-inline: 0; }
 /* Prefer moving a complete touch target to another row over splitting its label. */
 .point-route__actions :deep(.v-btn__content) { white-space: nowrap; text-align: center; }
 .point-route__header :deep(.v-btn:focus-visible), .point-route button:focus-visible, .point-route textarea:focus-visible {
