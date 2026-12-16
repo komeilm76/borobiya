@@ -10,7 +10,7 @@ export interface FormatFaDateTimeOptions {
   /** Intl options are intentionally caller-owned: date-only and local-time labels have different contracts. */
   options?: Intl.DateTimeFormatOptions;
   locale?: string;
-  /** Returned for null, invalid strings, and non-finite epoch values. */
+  /** Returned for null, invalid strings, and values outside JavaScript's valid Date range. */
   fallback?: string;
 }
 
