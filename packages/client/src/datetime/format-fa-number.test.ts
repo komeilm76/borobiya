@@ -17,11 +17,16 @@ describe("formatFaNumber", () => {
     }
   });
 
-  it("ignores unrelated cyclic properties just like Intl.NumberFormat", () => {
+  it("ignores unrelated cyclic properties but preserves inherited Intl options", () => {
     const options = { maximumFractionDigits: 0 } as Intl.NumberFormatOptions & { metadata?: unknown };
     options.metadata = options;
     expect(formatFaNumber(1234.56, { options })).toBe(
       new Intl.NumberFormat("fa-IR", options).format(1234.56)
+    );
+
+    const inheritedOptions = Object.create({ maximumFractionDigits: 0 }) as Intl.NumberFormatOptions;
+    expect(formatFaNumber(1234.56, { options: inheritedOptions })).toBe(
+      new Intl.NumberFormat("fa-IR", inheritedOptions).format(1234.56)
     );
   });
 });

@@ -10,14 +10,14 @@ export function canonicalizeIntlLocale(locale: string): string {
 export function normalizeIntlOptions<T extends object>(
   options: T,
   optionKeys: readonly string[]
-): T {
+): Partial<T> {
   const entries: [string, unknown][] = [];
   for (const key of optionKeys) {
     const value = (options as Record<string, unknown>)[key];
     if (value !== undefined) entries.push([key, value]);
   }
   entries.sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
-  return Object.fromEntries(entries) as T;
+  return Object.fromEntries(entries) as Partial<T>;
 }
 
 /** Compare option sets without allocating a normalized object or cache-key string. */

@@ -26,12 +26,17 @@ describe("formatFaDateTime", () => {
     );
   });
 
-  it("ignores unrelated cyclic properties just like Intl.DateTimeFormat", () => {
+  it("ignores unrelated cyclic properties but preserves inherited Intl options", () => {
     const value = new Date("2026-12-15T12:34:56.000Z");
     const options = { dateStyle: "medium" } as Intl.DateTimeFormatOptions & { metadata?: unknown };
     options.metadata = options;
     expect(formatFaDateTime(value, { options })).toBe(
       new Intl.DateTimeFormat("fa-IR", options).format(value)
+    );
+
+    const inheritedOptions = Object.create({ year: "numeric" }) as Intl.DateTimeFormatOptions;
+    expect(formatFaDateTime(value, { options: inheritedOptions })).toBe(
+      new Intl.DateTimeFormat("fa-IR", inheritedOptions).format(value)
     );
   });
 
