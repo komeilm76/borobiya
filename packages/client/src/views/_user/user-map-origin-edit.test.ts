@@ -12,9 +12,11 @@ describe("editing a trip origin", () => {
     expect(openOrigin).toContain("originPickerOpen.value = true;");
     expect(openOrigin).not.toContain("journey.point.value = null");
     expect(view).toContain("(!journey.point.value || originPickerOpen) && !activeTool && globalPickMode === 'center'");
-    expect(view).toContain("'user-map-view--picking-origin-direct': originPickerOpen && originPickMode === 'direct'");
-    expect(view).toContain(".user-map-view--picking-origin-direct .maplibregl-canvas-container) { cursor: crosshair !important; }");
-    expect(view).toContain(".user-map-view--picking-origin-direct .maplibregl-canvas-container:active) { cursor: grabbing !important; }");
+    expect(view).not.toContain("cursor: crosshair");
+    expect(view).not.toContain("cursor: grabbing");
+    expect(view).toContain("v-if=\"holdSelectIndicator\" class=\"user-map-view__hold-progress\"");
+    expect(view).toContain("'--hold-progress': `${holdSelectIndicator.progress * 100}%`");
+    expect(view).toContain("holdProgressFrame = requestAnimationFrame(animateHoldSelectIndicator);");
     expect(view).not.toContain("onOriginMapClick");
     expect(view).toContain("direct-hint=\"برای انتخاب مبدأ، انگشت یا دکمهٔ چپ ماوس را روی نقطهٔ دلخواه نقشه نگه دارید.\"");
     expect(view).toContain("(!journey.point.value || originPickerOpen)");

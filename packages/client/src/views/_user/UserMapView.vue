@@ -9,7 +9,6 @@
     'user-map-view--mission-docked': mode === 'missions' && !!missionWorkspace?.hasDockedToolSheet,
     'user-map-view--route-preview': mode === 'trips' && journey.sheetOpen.value && !!journey.point.value && !originPickerOpen,
     'user-map-view--picking-origin': originPickerOpen,
-    'user-map-view--picking-origin-direct': originPickerOpen && originPickMode === 'direct',
     'user-map-view--navigating': isPhone && journey.navigating.value && !journey.sheetOpen.value }"
     aria-label="نقشهٔ تعاملی همراهان" @keydown.esc="onOriginPickerEscape">
     <MapCanvas
@@ -21,6 +20,11 @@
       @ready="onMapReady"
       @coverage-changed="onMapCoverageChanged"
     />
+    <div v-if="holdSelectIndicator" class="user-map-view__hold-progress"
+      :style="{ left: `${holdSelectIndicator.x}px`, top: `${holdSelectIndicator.y}px`, '--hold-progress': `${holdSelectIndicator.progress * 100}%` }"
+      aria-hidden="true">
+      <span />
+    </div>
     <MapCenterPin v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && (!journey.point.value || originPickerOpen) && !activeTool && globalPickMode === 'center'"
       :marker-class="workspaceMarker" :moving="mapMoving" />
     <v-btn
@@ -605,6 +609,36 @@ const mode = computed<MapMode>(() => {
   return modeAvailability.value.trips ? "trips" : "sharing";
 });
 const originPickerOpen = ref(false);
+interface HoldSelectIndicator { x: number; y: number; startedAt: number; progress: number }
+const holdSelectIndicator = ref<HoldSelectIndicator | null>(null);
+let holdProgressFrame = 0;
+let holdIndicatorClearTimer: number | null = null;
+function clearHoldSelectIndicator(): void {
+  if (holdProgressFrame) cancelAnimationFrame(holdProgressFrame);
+  if (holdIndicatorClearTimer) clearTimeout(holdIndicatorClearTimer);
+  holdProgressFrame = 0;
+  holdIndicatorClearTimer = null;
+  holdSelectIndicator.value = null;
+}
+function animateHoldSelectIndicator(now: number): void {
+  const indicator = holdSelectIndicator.value;
+  if (!indicator) return;
+  indicator.progress = Math.min(1, (now - indicator.startedAt) / 550);
+  if (indicator.progress < 1) holdProgressFrame = requestAnimationFrame(animateHoldSelectIndicator);
+  else holdProgressFrame = 0;
+}
+function finishHoldSelectIndicator(): void {
+  const indicator = holdSelectIndicator.value;
+  if (!indicator) return;
+  if (holdProgressFrame) cancelAnimationFrame(holdProgressFrame);
+  holdProgressFrame = 0;
+  indicator.progress = 1;
+  if (holdIndicatorClearTimer) clearTimeout(holdIndicatorClearTimer);
+  holdIndicatorClearTimer = window.setTimeout(() => {
+    holdIndicatorClearTimer = null;
+    clearHoldSelectIndicator();
+  }, 180);
+}
 const tripPickerEl = ref<HTMLElement | null>(null);
 let tripPickerObserver: ResizeObserver | null = null;
 let lastMapPaddingBottom = 0;
@@ -2634,7 +2668,7 @@ function attachHold(instance: MapLibreMap): () => void {
   // the unrelated point behind that interactive marker.
   const surface = instance.getCanvas();
   let suppressContextUntil = 0;
-  const hold = createHoldToSelect((x, y, type) => {
+  const selectOnHold = (x: number, y: number, type: string) => {
     if (type === "touch") suppressContextUntil = Date.now() + 900; // Native contextmenu can follow the timer.
     // A long press edits the Trips planner only. In Sharing/History it would
     // create an invisible personal route under the current workspace.
@@ -2678,37 +2712,62 @@ function attachHold(instance: MapLibreMap): () => void {
       if (map.value === instance && journey.sheetOpen.value && journey.point.value === point)
         document.getElementById("map-point-route-sheet")?.focus({ preventScroll: true });
     });
+  };
+  const hold = createHoldToSelect((x, y, type) => {
+    try { selectOnHold(x, y, type); }
+    finally { finishHoldSelectIndicator(); }
   });
   const pointer = (event: PointerEvent): HoldPointer => ({ id: event.pointerId, x: event.clientX, y: event.clientY,
     button: event.button, primary: event.isPrimary, type: event.pointerType });
+  const canShowHoldProgress = (): boolean => {
+    if (!auth.user?.id || missionActive.value || mode.value !== "trips" ||
+      (auth.user.role === "user" && !missionShare.verified) ||
+      journey.navigating.value || journey.navigationPending.value) return false;
+    const isOriginActive = originPickerOpen.value || (!journey.point.value && tripStep.value === "origin");
+    return isOriginActive ? originPickMode.value === "direct" : !(tripPickerOpen.value && tripPickMode.value === "center");
+  };
   // A hold must use the same camera frame for pointerdown and unprojection.
   // Reject a hold during a flight and cancel one as soon as any pan/zoom begins,
   // even if pointer movement stayed inside the touch-jitter tolerance.
   const down = (event: PointerEvent) => {
-    if (!journey.navigating.value && !instance.isMoving()) hold.down(pointer(event));
+    if (journey.navigating.value || instance.isMoving()) return;
+    clearHoldSelectIndicator();
+    const current = pointer(event);
+    hold.down(current);
+    if (current.primary && current.button === 0 && ["mouse", "touch", "pen"].includes(current.type) && canShowHoldProgress()) {
+      holdSelectIndicator.value = { x: current.x, y: current.y, startedAt: performance.now(), progress: 0 };
+      holdProgressFrame = requestAnimationFrame(animateHoldSelectIndicator);
+    }
   };
   // Markers and map controls are siblings of the canvas. A second finger on
   // one of them must cancel a canvas hold without starting a hold of its own.
+  const cancelHold = () => { hold.cancel(); clearHoldSelectIndicator(); };
   const outsideDown = (event: PointerEvent) => {
-    if (event.target !== surface) hold.cancel();
+    if (event.target !== surface) cancelHold();
   };
-  const move = (event: PointerEvent) => hold.move(pointer(event));
-  const up = (event: PointerEvent) => hold.up(event.pointerId);
+  const move = (event: PointerEvent) => {
+    hold.move(pointer(event));
+    if (!hold.isPending()) clearHoldSelectIndicator();
+  };
+  const up = (event: PointerEvent) => {
+    hold.up(event.pointerId);
+    if (!hold.isPending()) clearHoldSelectIndicator();
+  };
   const context = (event: Event) => { if (hold.isTouchPending() || Date.now() < suppressContextUntil) event.preventDefault(); };
   surface.addEventListener("pointerdown", down);
-  instance.on("movestart", hold.cancel);
+  instance.on("movestart", cancelHold);
   window.addEventListener("pointerdown", outsideDown);
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", up);
   window.addEventListener("pointercancel", up);
-  window.addEventListener("blur", hold.cancel);
+  window.addEventListener("blur", cancelHold);
   surface.addEventListener("contextmenu", context);
   return () => {
-    hold.cancel(); surface.removeEventListener("pointerdown", down);
-    instance.off("movestart", hold.cancel);
+    cancelHold(); surface.removeEventListener("pointerdown", down);
+    instance.off("movestart", cancelHold);
     window.removeEventListener("pointerdown", outsideDown);
     window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
-    window.removeEventListener("pointercancel", up); window.removeEventListener("blur", hold.cancel);
+    window.removeEventListener("pointercancel", up); window.removeEventListener("blur", cancelHold);
     surface.removeEventListener("contextmenu", context);
   };
 }
@@ -3044,6 +3103,24 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 .user-map-view__point-picker {
   position: absolute; z-index: 9; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
   left: 50%; transform: translateX(-50%); direction: rtl;
+}
+.user-map-view__hold-progress {
+  position: fixed; z-index: 30; display: grid; place-items: center;
+  width: 46px; height: 46px; transform: translate(-50%, -50%);
+  border-radius: 50%; pointer-events: none;
+}
+.user-map-view__hold-progress::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: conic-gradient(from -90deg, rgb(var(--v-theme-primary)) 0 var(--hold-progress),
+    rgba(var(--v-theme-primary), .24) var(--hold-progress) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .4));
+}
+.user-map-view__hold-progress span {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: rgb(var(--v-theme-primary));
+  box-shadow: 0 0 0 4px rgba(var(--v-theme-primary), .2), 0 1px 4px rgba(0, 0, 0, .35);
 }
 .user-map-view__trip-search-bar { margin-bottom: .5rem; }
 .user-map-view__pick-mode-btn {
@@ -4091,10 +4168,6 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 /* On wide maps the persistent Search card otherwise covers the origin picker
    and keeps keyboard targets active while a map point is being chosen. */
 .user-map-view--picking-origin .user-map-view__search { display: none !important; }
-/* While picking an origin, signal the hold-to-select target without disabling
-   the normal map drag cursor. Dragging still pans; an unmoved hold selects. */
-:global(.user-map-view--picking-origin-direct .maplibregl-canvas-container) { cursor: crosshair !important; }
-:global(.user-map-view--picking-origin-direct .maplibregl-canvas-container:active) { cursor: grabbing !important; }
 /* A POI/destination label must not swallow an origin hold. Keep the pins visible
    as context, but let the map receive the pointer under the cursor. */
 :global(.user-map-view--picking-origin .maplibregl-marker),
