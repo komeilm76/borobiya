@@ -44,13 +44,15 @@ describe("IntlFormatterCache", () => {
     expect(normalizeIntlOptions(cyclicOptions, ["hour"])).toEqual({ hour: "numeric" });
   });
 
-  it("compares equivalent option sets without depending on key order", () => {
+  it("compares equivalent recognized options independent of insertion order", () => {
+    const optionKeys = ["hour", "minute", "second"];
     expect(intlOptionsEqual(
-      { hour: "numeric", minute: "2-digit", second: undefined },
-      { minute: "2-digit", hour: "numeric" }
+      { hour: "numeric", minute: "2-digit", second: undefined, metadata: "ignored" },
+      { minute: "2-digit", hour: "numeric" },
+      optionKeys
     )).toBe(true);
-    expect(intlOptionsEqual({ hour: "numeric" }, { hour: "2-digit" })).toBe(false);
-    expect(intlOptionsEqual({ hour: "numeric" }, { hour: "numeric", minute: "2-digit" })).toBe(false);
+    expect(intlOptionsEqual({ hour: "numeric" }, { hour: "2-digit" }, optionKeys)).toBe(false);
+    expect(intlOptionsEqual({ hour: "numeric" }, { hour: "numeric", minute: "2-digit" }, optionKeys)).toBe(false);
   });
 
   it("uses a conservative default bound and rejects invalid limits", () => {

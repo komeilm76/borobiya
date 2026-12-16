@@ -21,12 +21,10 @@ export function normalizeIntlOptions<T extends object>(
 }
 
 /** Compare option sets without allocating a normalized object or cache-key string. */
-export function intlOptionsEqual(left: object, right: object): boolean {
-  const leftEntries = Object.entries(left).filter(([, value]) => value !== undefined);
-  const rightEntries = Object.entries(right).filter(([, value]) => value !== undefined);
-  return leftEntries.length === rightEntries.length && leftEntries.every(([key, value]) =>
-    rightEntries.some(([rightKey, rightValue]) => key === rightKey && value === rightValue)
-  );
+export function intlOptionsEqual(left: object, right: object, optionKeys: readonly string[]): boolean {
+  const leftOptions = left as Record<string, unknown>;
+  const rightOptions = right as Record<string, unknown>;
+  return optionKeys.every((key) => leftOptions[key] === rightOptions[key]);
 }
 
 /** Small LRU cache for Intl formatter instances, which are comparatively expensive to construct. */

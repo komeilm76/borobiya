@@ -310,9 +310,9 @@ items below need deliberate quality/product trade-offs.
    `datetime/format-fa-number.ts` caches number formatters by locale/options
    while matching native `toLocaleString` defaults and caller-selected
    precision. Default Persian number, date-only, time-only, and full-date
-   formats use lazy singleton fast paths; date/time paths also recognize
-   caller-created option sets equivalent to those defaults. Other variants
-   share an LRU budget,
+   formats use lazy singleton fast paths. Empty or default-equivalent options
+   also reuse those instances, including caller-created date/time option sets.
+   Other variants share an LRU budget,
    so each family stays capped at 32 instances total. This prevents arbitrary
    locale/option combinations from accumulating for the app's lifetime while
    keeping defaults out of key-normalization work. Persian numeric presentation

@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import { formatFaNumber } from "./format-fa-number";
 
 describe("formatFaNumber", () => {
-  it("matches the legacy Persian number defaults", () => {
+  it("matches the legacy Persian number defaults with omitted or empty options", () => {
     for (const value of [0, 1, -12, 1234567.89, Number.NaN, Number.POSITIVE_INFINITY]) {
-      expect(formatFaNumber(value)).toBe(value.toLocaleString("fa-IR"));
+      const expected = value.toLocaleString("fa-IR");
+      expect(formatFaNumber(value)).toBe(expected);
+      expect(formatFaNumber(value, { options: {} })).toBe(expected);
     }
   });
 

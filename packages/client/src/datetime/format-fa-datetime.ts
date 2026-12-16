@@ -59,15 +59,15 @@ const DEFAULT_FULL_DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
 function formatterFor(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   const normalizedLocale = locale === "fa-IR" ? locale : canonicalizeIntlLocale(locale);
   if (normalizedLocale === "fa-IR") {
-    if (options === DEFAULT_DATE_OPTIONS || intlOptionsEqual(options, DEFAULT_DATE_OPTIONS)) {
+    if (options === DEFAULT_DATE_OPTIONS || intlOptionsEqual(options, DEFAULT_DATE_OPTIONS, DATE_TIME_FORMAT_OPTION_KEYS)) {
       defaultDateTimeFormatter ??= new Intl.DateTimeFormat("fa-IR", DEFAULT_DATE_OPTIONS);
       return defaultDateTimeFormatter;
     }
-    if (options === DEFAULT_TIME_OPTIONS || intlOptionsEqual(options, DEFAULT_TIME_OPTIONS)) {
+    if (options === DEFAULT_TIME_OPTIONS || intlOptionsEqual(options, DEFAULT_TIME_OPTIONS, DATE_TIME_FORMAT_OPTION_KEYS)) {
       defaultTimeFormatter ??= new Intl.DateTimeFormat("fa-IR", DEFAULT_TIME_OPTIONS);
       return defaultTimeFormatter;
     }
-    if (options === DEFAULT_FULL_DATE_TIME_OPTIONS || intlOptionsEqual(options, DEFAULT_FULL_DATE_TIME_OPTIONS)) {
+    if (options === DEFAULT_FULL_DATE_TIME_OPTIONS || intlOptionsEqual(options, DEFAULT_FULL_DATE_TIME_OPTIONS, DATE_TIME_FORMAT_OPTION_KEYS)) {
       defaultFullDateTimeFormatter ??= new Intl.DateTimeFormat("fa-IR", DEFAULT_FULL_DATE_TIME_OPTIONS);
       return defaultFullDateTimeFormatter;
     }

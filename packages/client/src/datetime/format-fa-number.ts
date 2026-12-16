@@ -1,5 +1,6 @@
 import {
   canonicalizeIntlLocale,
+  intlOptionsEqual,
   INTL_FORMATTER_CACHE_LIMIT,
   IntlFormatterCache,
   normalizeIntlOptions
@@ -36,6 +37,7 @@ const NUMBER_FORMAT_OPTION_KEYS = [
 ] as const;
 
 const formatterCache = new IntlFormatterCache<Intl.NumberFormat>(INTL_FORMATTER_CACHE_LIMIT - 1);
+const DEFAULT_NUMBER_OPTIONS: Intl.NumberFormatOptions = {};
 let defaultPersianFormatter: Intl.NumberFormat | undefined;
 
 function formatterFor(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
@@ -48,9 +50,12 @@ function formatterFor(locale: string, options: Intl.NumberFormatOptions): Intl.N
 export function formatFaNumber(value: number, config: FormatFaNumberOptions = {}): string {
   const locale = config.locale ?? "fa-IR";
   const normalizedLocale = locale === "fa-IR" ? locale : canonicalizeIntlLocale(locale);
-  if (normalizedLocale === "fa-IR" && config.options === undefined) {
+  if (
+    normalizedLocale === "fa-IR" &&
+    (config.options === undefined || intlOptionsEqual(config.options, DEFAULT_NUMBER_OPTIONS, NUMBER_FORMAT_OPTION_KEYS))
+  ) {
     defaultPersianFormatter ??= new Intl.NumberFormat("fa-IR");
     return defaultPersianFormatter.format(value);
   }
-  return formatterFor(normalizedLocale, config.options ?? {}).format(value);
+  return formatterFor(normalizedLocale, config.options ?? DEFAULT_NUMBER_OPTIONS).format(value);
 }
