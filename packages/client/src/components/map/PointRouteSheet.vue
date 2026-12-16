@@ -75,10 +75,10 @@
               <v-icon icon="mdi-chevron-left" aria-hidden="true" />
             </button>
             <button type="button" class="point-route__choice" :disabled="!api.routes.value.length"
-              :aria-label="`انتخاب مسیر دیگر؛ مسیر ${(api.index.value + 1).toLocaleString('fa-IR')} از ${api.routes.value.length.toLocaleString('fa-IR')}`"
+              :aria-label="`انتخاب مسیر دیگر؛ مسیر ${formatFaNumber(api.index.value + 1)} از ${formatFaNumber(api.routes.value.length)}`"
               title="انتخاب مسیر دیگر" @click="emit('choose-route')">
               <v-icon icon="mdi-routes" aria-hidden="true" />
-              <span><strong>مسیرها</strong><small>مسیر {{ (api.index.value + 1).toLocaleString('fa-IR') }} از {{ api.routes.value.length.toLocaleString('fa-IR') }}</small></span>
+              <span><strong>مسیرها</strong><small>مسیر {{ formatFaNumber(api.index.value + 1) }} از {{ formatFaNumber(api.routes.value.length) }}</small></span>
               <v-icon icon="mdi-chevron-left" aria-hidden="true" />
             </button>
           </div>
@@ -122,6 +122,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import { useShare } from "@vueuse/core";
 import { useMotion } from "@/composables/useMotion";
 import type { useReversePlace } from "@/composables/use-reverse-place";

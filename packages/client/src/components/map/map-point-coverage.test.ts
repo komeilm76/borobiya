@@ -24,7 +24,7 @@ describe("on-map labels for each user-workspace point state", () => {
 
   it("labels incident, route origin, numbered stops and the local-only GPS without stealing tap targets", () => {
     expect(mission).toContain('caption: "حادثه", onActivate:');
-    expect(mission).toContain('caption: `ایستگاه ${(index + 1).toLocaleString("fa-IR")}`');
+    expect(mission).toContain('caption: `ایستگاه ${formatFaNumber(index + 1)}`');
     expect(mission).toContain('{ caption: "مبدأ مسیر" }');
     expect(mission).toContain('positionMapPointLabels(map, [rescuerMarker, ...waypointMarkers, incidentMarker])');
     expect(userMap).toContain('gpsLabel.textContent = "GPS دستگاه"');

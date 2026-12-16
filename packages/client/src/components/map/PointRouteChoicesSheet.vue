@@ -16,7 +16,7 @@
         <button v-for="(route, index) in api.routes.value" :key="index" type="button"
           class="point-route-choices__card" :aria-pressed="index === api.index.value"
           @click="emit('choose', index)">
-          <span class="point-route-choices__name">مسیر {{ (index + 1).toLocaleString('fa-IR') }}
+          <span class="point-route-choices__name">مسیر {{ formatFaNumber(index + 1) }}
             <small v-if="index === 0">سریع‌ترین گزینهٔ دریافت‌شده</small>
             <small v-else>مسیر جایگزین</small>
           </span>
@@ -40,6 +40,7 @@
 
 <script setup lang="ts">
 import { useMotion } from "@/composables/useMotion";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import type { usePointRoute } from "@/composables/use-point-route";
 import { formatRouteDistance, formatRouteDuration } from "@/sos/route-preview";
 const sheetTransitionName = useMotion().transitionName("bb-motion-rise");

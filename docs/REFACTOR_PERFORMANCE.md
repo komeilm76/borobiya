@@ -305,9 +305,9 @@ items below need deliberate quality/product trade-offs.
    `datetime/format-fa-number.ts` caches number formatters by locale/options
    while matching native `toLocaleString` defaults and caller-selected
    precision. Dynamic map pins, companion ages, navigation telemetry, route
-   labels, elevation charts, and broadcast status reuse the number formatter
-   rather than repeatedly constructing locale formatters in update/render
-   paths.
+   labels, elevation charts, broadcast status, mission progress, and history
+   playback counters reuse the number formatter rather than repeatedly
+   constructing locale formatters in update/render paths.
 
 ## Verification performed
 

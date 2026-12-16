@@ -23,8 +23,8 @@
         <ul v-if="roles.length" class="mission-trace__legend" aria-label="راهنمای مسیرهای واقعی">
           <li v-for="role in roles" :key="role.role">
             <span class="mission-trace__dot" :class="role.role" aria-hidden="true" />
-            <strong>{{ TRACE_LABEL[role.role] }}</strong> · {{ role.count.toLocaleString('fa-IR') }} نمونه
-            <span v-if="role.gaps">· {{ role.gaps.toLocaleString('fa-IR') }} گسست / نمونهٔ کم‌دقت</span>
+            <strong>{{ TRACE_LABEL[role.role] }}</strong> · {{ formatFaNumber(role.count) }} نمونه
+            <span v-if="role.gaps">· {{ formatFaNumber(role.gaps) }} گسست / نمونهٔ کم‌دقت</span>
             <span v-if="role.segments.length">· طول بخش‌های پیوستهٔ مشاهده‌شده: {{ formatRouteDistance(role.measuredMetres) }}</span>
           </li>
         </ul>
@@ -48,6 +48,7 @@ import { accountSessionKey } from "@/composables/device-identity";
 import { useAuthStore } from "@/stores/auth";
 import { useThemeStore } from "@/stores/theme";
 import { formatRouteDistance } from "@/sos/route-preview";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import { buildMissionTraces, rescuerComparisonTrace, suggestedLine, TRACE_LABEL } from "@/mission/trace-geometry";
 
 const props = withDefaults(defineProps<{ missionId: string; showNavigation?: boolean }>(), {

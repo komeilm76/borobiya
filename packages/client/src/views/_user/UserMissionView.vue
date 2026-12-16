@@ -105,7 +105,7 @@
                   <template v-if="routing.selectedRoute.value">
                     <div class="mission-route__decision-heading">
                       <v-icon icon="mdi-map-check-outline" size="22" aria-hidden="true" />
-                      <div><strong>مسیر آماده است</strong><small>{{ transportProfiles.find(item => item.value === routing.profile.value)?.title }} · مسیر {{ (routing.selectedIndex.value + 1).toLocaleString('fa-IR') }} از {{ routing.routes.value.length.toLocaleString('fa-IR') }}</small></div>
+                      <div><strong>مسیر آماده است</strong><small>{{ transportProfiles.find(item => item.value === routing.profile.value)?.title }} · مسیر {{ formatFaNumber(routing.selectedIndex.value + 1) }} از {{ formatFaNumber(routing.routes.value.length) }}</small></div>
                     </div>
                     <div class="mission-route__metrics" aria-label="برآورد سفر">
                       <div><span>مسافت</span><strong>{{ formatRouteDistance(routing.selectedRoute.value.distance_m) }}</strong></div>
@@ -138,10 +138,10 @@
                         :aria-label="`انتخاب وسیله؛ ${transportProfiles.find(item => item.value === routing.profile.value)?.title}`"
                         @click="openTransportSection"><v-icon icon="mdi-car-multiple" aria-hidden="true" /><strong>وسیله</strong></button>
                       <button type="button" :disabled="!routing.routes.value.length || navigation.active.value"
-                        :aria-label="`انتخاب مسیر؛ ${routing.routes.value.length ? `مسیر ${(routing.selectedIndex.value + 1).toLocaleString('fa-IR')} از ${routing.routes.value.length.toLocaleString('fa-IR')}` : 'پس از دریافت مسیر'}`"
+                        :aria-label="`انتخاب مسیر؛ ${routing.routes.value.length ? `مسیر ${formatFaNumber(routing.selectedIndex.value + 1)} از ${formatFaNumber(routing.routes.value.length)}` : 'پس از دریافت مسیر'}`"
                         @click="openAlternativesSection"><v-icon icon="mdi-routes" aria-hidden="true" /><strong>مسیرها</strong></button>
                       <button type="button" :disabled="navigation.active.value"
-                        :aria-label="`ویرایش ایستگاه‌ها؛ ${routing.via.value.length.toLocaleString('fa-IR')} مورد`"
+                        :aria-label="`ویرایش ایستگاه‌ها؛ ${formatFaNumber(routing.via.value.length)} مورد`"
                         @click="openStopsSection"><v-icon icon="mdi-map-marker-plus-outline" aria-hidden="true" /><strong>ایستگاه‌ها</strong></button>
                     </div>
 
@@ -209,7 +209,7 @@
                       <li v-for="(point, index) in routing.via.value" :key="`${point.lat},${point.lon},${index}`"
                         draggable="true" @dragstart="onWaypointDrag(index, $event)" @dragover.prevent
                         @drop.prevent="onWaypointDrop(index)" @dragend="draggingWaypoint = null">
-                        <span>ایستگاه {{ (index + 1).toLocaleString('fa-IR') }}: <bdi dir="ltr">{{ point.lat.toFixed(5) }}, {{ point.lon.toFixed(5) }}</bdi></span>
+                        <span>ایستگاه {{ formatFaNumber(index + 1) }}: <bdi dir="ltr">{{ point.lat.toFixed(5) }}, {{ point.lon.toFixed(5) }}</bdi></span>
                         <div class="d-flex ga-1">
                           <v-btn icon="mdi-arrow-up" size="small" variant="text" :disabled="navigation.active.value || index === 0"
                             :aria-label="`جابه‌جایی ایستگاه ${index + 1} به قبل`" @click="routing.moveWaypoint(index, index - 1)" />
@@ -233,11 +233,11 @@
                     class="mission-route__choice" :class="{ 'mission-route__choice--selected': routing.selectedIndex.value === index }"
                     :aria-pressed="routing.selectedIndex.value === index" :disabled="navigation.active.value" @click="previewAlternative(index)">
                     <span class="mission-route__choice-heading">
-                      <strong>مسیر {{ (index + 1).toLocaleString('fa-IR') }}</strong>
+                      <strong>مسیر {{ formatFaNumber(index + 1) }}</strong>
                       <span v-if="routing.selectedIndex.value === index" class="mission-route__choice-selected">در حال پیش‌نمایش</span>
                     </span>
                     <span class="mission-route__choice-metrics">{{ formatRouteDuration(choice.duration_s) }} · {{ formatRouteDistance(choice.distance_m) }}</span>
-                    <small v-if="choice.elevation">صعود تخمینی: {{ Math.round(choice.elevation.gain_m).toLocaleString('fa-IR') }} متر · نزول تخمینی: {{ Math.round(choice.elevation.loss_m).toLocaleString('fa-IR') }} متر</small>
+                    <small v-if="choice.elevation">صعود تخمینی: {{ formatFaNumber(Math.round(choice.elevation.gain_m)) }} متر · نزول تخمینی: {{ formatFaNumber(Math.round(choice.elevation.loss_m)) }} متر</small>
                     <small v-else>ارتفاع: دادهٔ آفلاین برای تمام این مسیر موجود نیست.</small>
                     <span v-if="elevationCharts[index]" class="mission-route__elevation-chart">
                       <svg viewBox="0 0 240 80" preserveAspectRatio="none" aria-hidden="true">
@@ -433,6 +433,7 @@ import { missionMapCamera, missionRouteStop } from "@/sos/mission-map";
 import { incidentDistanceMetres } from "@/mission/incident-distance";
 import { missionRouteCue } from "@/mission/route-cue";
 import { formatRouteDistance, formatRouteDuration } from "@/sos/route-preview";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import { useMissionRouteGeometry } from "@/sos/mission-route-geometry";
 import { useRouteElevationCharts } from "@/sos/route-elevation-charts";
 import { needsOverlayRestore } from "@/map/overlay-restore";
@@ -855,7 +856,7 @@ function syncRouteMap(): void {
   if (!map || !incident || !MarkerClass) return;
   waypointMarkers = routing.via.value.map((point, index) => new MarkerClass({
     element: createMapPointElement("stop", navigation.active.value ? "باز کردن برنامهٔ مسیر" : "باز کردن فهرست ایستگاه‌ها", {
-      number: index + 1, caption: `ایستگاه ${(index + 1).toLocaleString("fa-IR")}`, onActivate: () => {
+      number: index + 1, caption: `ایستگاه ${formatFaNumber(index + 1)}`, onActivate: () => {
         openRouteWorkspace();
         if (!navigation.active.value && activeTool.value === "route") openStopsSection();
       }

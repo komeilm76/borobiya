@@ -260,6 +260,7 @@
 import { computed, nextTick, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { formatDuration } from "@/sharing/share-form";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import { historyDraftProblem, historyPanelInitiallyOpen, playbackSpeedLabel } from "@/history/playback-panel";
 import {
   formatLocalTime,
@@ -333,11 +334,11 @@ const grantOptions = computed(() =>
     label: `${grant.owner.username} · ${formatLocalTime(Date.parse(grant.from), { withDate: true })} تا ${formatLocalTime(
       Date.parse(grant.to),
       { withDate: true }
-    )} · ${grant.maxPoints ? `${grant.maxPoints.toLocaleString("fa-IR")} نقطه` : "همهٔ نقاط"}`
+    )} · ${grant.maxPoints ? `${formatFaNumber(grant.maxPoints)} نقطه` : "همهٔ نقاط"}`
   }))
 );
 
-const pointCount = computed(() => `${props.api.points.value.length.toLocaleString("fa-IR")} نقطه`);
+const pointCount = computed(() => `${formatFaNumber(props.api.points.value.length)} نقطه`);
 
 const currentTime = computed(() =>
   props.api.bounds.value ? formatLocalTime(props.api.cursorMs.value) : "—"
@@ -359,9 +360,7 @@ const statusLine = computed(() => {
   const parts = [`${pointCount.value} · ${formatDuration(span)}`];
   if (api.sampling.value.sampled) {
     parts.push(
-      `نمونه‌برداری‌شده: ${api.points.value.length.toLocaleString("fa-IR")} از ${api.totalPoints.value.toLocaleString(
-        "fa-IR"
-      )} نقطهٔ ثبت‌شده`
+      `نمونه‌برداری‌شده: ${formatFaNumber(api.points.value.length)} از ${formatFaNumber(api.totalPoints.value)} نقطهٔ ثبت‌شده`
     );
   }
   const selected = api.grants.value.find((grant) => grant.id === api.grantId.value);
