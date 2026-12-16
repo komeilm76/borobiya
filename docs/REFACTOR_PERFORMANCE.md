@@ -14,7 +14,7 @@ were moved to `junk_finded_codes/` with their history preserved by `git mv`.
 
 | Asset | Before | After |
 |---|---|---|
-| `index` JS (entry) | ~86 KiB gzip | ~79 KiB gzip |
+| `index` JS (entry) | ~86 KiB gzip | ~69.4 KiB gzip |
 | Vue vendor JS | ~44 KiB gzip | ~44 KiB gzip |
 | Vuetify JS | ~97 KiB gzip | ~97 KiB gzip |
 | Vuetify CSS (full library stylesheet) | ~64 KiB gzip | ~36 KiB gzip (per-component Sass) |
@@ -23,9 +23,9 @@ were moved to `junk_finded_codes/` with their history preserved by `git mv`.
 | MDI icon font | 394 KiB woff2 (+ eot/ttf/woff variants) | 14 KiB single subset woff2 |
 | Socket.IO client | preloaded on every page (~13 KiB gzip) | lazy, only when realtime starts |
 | Admin SOS store | bundled into the entry for everyone | separate chunk, admins only |
-| **Total initial preload** | **~808 KiB gzip** | **~216 KiB gzip** |
+| **Total initial preload** | **~808 KiB gzip** | **~205 KiB gzip** |
 
-At 400 kbps that is roughly 16 s improved to roughly 4.4 s of preload before
+At 400 kbps that is roughly 16 s improved to roughly 4.2 s of preload before
 the app is interactive; the map, routing and mission chunks stay lazy as before.
 
 ## What changed
@@ -86,6 +86,24 @@ sharing-device priority for signed-in user sessions. It previously ran for
 logged-out guests and admins, waking tabs with no work. The interval now starts
 only for an authenticated, onboarded user and is cleared when that eligibility
 ends. The startup-budget suite guards both lazy loading and heartbeat teardown.
+
+### User-only mission and proposal stores are lazy
+
+The shell previously imported the proposal inbox and both requester/rescuer
+mission-share stores for every audience. `useAppActivityStores` now loads those
+modules together only after the authenticated user, onboarding state, and
+account/session key are valid. The stores remain app-scoped in the shared Pinia
+instance, preserving GPS and mission continuity across route changes. Identity
+fences discard late imports after logout or account switching, and the global
+proposal controls wait until the inbox store is ready. Post-login assignment
+checks also dynamically import the rescuer store only for eligible user
+sessions. A focused composable test covers guest gating, logout cleanup, and a
+late completion from the previous account.
+
+The production entry fell from 271.47 KiB raw / 79.92 KiB gzip to 237.36 KiB /
+69.38 KiB gzip (34.11 KiB raw and 10.54 KiB gzip removed). The remaining
+proposal-inbox, requester-share, and rescuer-share modules are separate async
+chunks; no map or admin store behavior was moved into route-local lifetimes.
 
 ### Audience CSS follows route usage
 
@@ -288,12 +306,10 @@ items below need deliberate quality/product trade-offs.
    defer non-critical schemas behind the screens that need them, and audit
    VueUse imports for tree-shaking losses. Needs care — schema validation is
    a correctness feature, not decoration.
-4. `App.vue` still eagerly instantiates proposal-inbox, mission-share,
-   requester-share, SOS-sheet, theme and auth stores for every route. Broadcast
-   has been moved behind verified user authentication, but the remaining
-   activity stores are app-scoped for cross-route mission behavior. Further
-   deferral needs a session-safe app-level activation design and route coverage;
-   do not move them into a single view that can unmount during active GPS.
+4. User-only proposal and mission activity stores are now deferred behind the
+   verified account/session gate while remaining app-scoped. Auth, theme, and
+   the lightweight SOS-sheet state remain in the shell because their controls
+   are visible across audiences or become immediately available at sign-in.
 5. MapLibre (1,095 KiB raw chunk, ~298 KiB gzip, plus a 519 KiB worker) loads
    only when the map opens — correctly lazy, but it is the largest single
    jump in the session. Nothing to do without dropping vector-map quality;

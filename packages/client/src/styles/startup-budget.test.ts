@@ -7,6 +7,8 @@ const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
 const main = readFileSync(new URL("../main.ts", import.meta.url), "utf8");
 const nginx = readFileSync(new URL("../../../../nginx.vm.conf", import.meta.url), "utf8");
 const viteConfig = readFileSync(new URL("../../vite.config.ts", import.meta.url), "utf8");
+const activityStores = readFileSync(new URL("../composables/use-app-activity-stores.ts", import.meta.url), "utf8");
+const postLogin = readFileSync(new URL("../router/post-login.ts", import.meta.url), "utf8");
 
 describe("slow-network first load", () => {
   it("keeps map-only shell components out of public and login entry chunks", () => {
@@ -41,6 +43,18 @@ describe("slow-network first load", () => {
     const mountedHeartbeat = app.slice(app.indexOf('onMounted(() => {', app.indexOf('function runActivityHeartbeat')),
       app.indexOf('onUnmounted(() => { if (activityTimer)'));
     expect(mountedHeartbeat).not.toContain('setInterval(');
+  });
+
+  it("defers user-only mission and proposal stores until the account session is verified", () => {
+    expect(app).toContain("useAppActivityStores(auth, pinia)");
+    expect(app).not.toMatch(/import\s+\{\s*use(?:ProposalInbox|RequesterMissionShare|RescuerMissionShare)Store\s*\}\s+from/);
+    for (const store of ["proposal-inbox", "rescuer-mission-share", "requester-mission-share"]) {
+      expect(activityStores).toContain(`import("@/stores/${store}")`);
+    }
+    expect(activityStores).toContain("identity.value !== requestedIdentity");
+    expect(activityStores).toContain("flush: \"sync\"");
+    expect(postLogin).toContain('await import("@/stores/rescuer-mission-share")');
+    expect(postLogin).toContain("accountSessionKey(auth.user?.id ?? null, auth.accessToken) !== sessionKey");
   });
 
   it("shows a readable status before JavaScript and while a protected route verifies its session", () => {

@@ -15,21 +15,21 @@
 
       <nav class="top-nav" aria-label="پیمایش اصلی">
         <NetworkStatusIcon />
-        <v-menu v-if="auth.isAuthenticated && auth.user?.role === 'user' && !auth.mustCompleteSecurityQuestions" location="bottom end">
+        <v-menu v-if="auth.isAuthenticated && auth.user?.role === 'user' && !auth.mustCompleteSecurityQuestions && proposalInbox" location="bottom end">
           <template #activator="{ props: inboxProps }">
-            <v-btn v-bind="inboxProps" class="top-nav__bell-btn" icon variant="text" style="border-radius: 14px !important" aria-label="پیشنهادهای مأموریت" @click="proposalInbox.refresh()">
-              <v-badge :content="proposalInbox.total" :model-value="!proposalInbox.failed && proposalInbox.total > 0" color="error">
+            <v-btn v-bind="inboxProps" class="top-nav__bell-btn" icon variant="text" style="border-radius: 14px !important" aria-label="پیشنهادهای مأموریت" @click="proposalInbox?.refresh()">
+              <v-badge :content="proposalInbox?.total ?? 0" :model-value="!proposalInbox?.failed && (proposalInbox?.total ?? 0) > 0" color="error">
                 <v-icon icon="mdi-bell-outline" />
               </v-badge>
             </v-btn>
           </template>
           <v-list density="compact" min-width="260" aria-label="پیشنهادهای امدادگری در انتظار پاسخ">
-            <v-list-subheader>پیشنهادهای مأموریت ({{ proposalInbox.failed ? 'نامشخص' : proposalInbox.total }})</v-list-subheader>
-            <v-list-item v-if="proposalInbox.loading" title="در حال دریافت…" />
-            <v-list-item v-else-if="proposalInbox.failed" title="دریافت پیشنهادها ناموفق بود؛ فهرست قبلی ممکن است قدیمی باشد. دوباره تلاش کنید." @click="proposalInbox.refresh()" />
-            <v-list-item v-else-if="proposalInbox.total === 0" title="پیشنهاد جدیدی ندارید." />
+            <v-list-subheader>پیشنهادهای مأموریت ({{ proposalInbox?.failed ? 'نامشخص' : proposalInbox?.total ?? 0 }})</v-list-subheader>
+            <v-list-item v-if="proposalInbox?.loading" title="در حال دریافت…" />
+            <v-list-item v-else-if="proposalInbox?.failed" title="دریافت پیشنهادها ناموفق بود؛ فهرست قبلی ممکن است قدیمی باشد. دوباره تلاش کنید." @click="proposalInbox?.refresh()" />
+            <v-list-item v-else-if="proposalInbox?.total === 0" title="پیشنهاد جدیدی ندارید." />
             <v-list-item
-              v-for="proposal in proposalInbox.proposals"
+              v-for="proposal in proposalInbox?.proposals ?? []"
               :key="proposal.id"
               :title="proposal.details?.incidentTypeName ?? `درخواست امداد ${proposal.sosRequestId.slice(0, 8)}`"
               :subtitle="formatFaLocaleDateTime(proposal.createdAt)"
@@ -102,7 +102,7 @@
       @request-logout="logoutConfirmation.request()"
     />
     <MapProposalSidebar
-      v-if="route.name === 'user-map' && auth.isAuthenticated && auth.user?.role === 'user' && !auth.mustCompleteSecurityQuestions"
+      v-if="route.name === 'user-map' && auth.isAuthenticated && auth.user?.role === 'user' && !auth.mustCompleteSecurityQuestions && proposalInbox"
       :inbox="proposalInbox"
       :user-id="auth.user.id"
     />
@@ -196,10 +196,10 @@
 
     <SosTriggerButton v-if="showSosButton" @trigger="sosSheet.openSheet()" />
     <SosRequestSheet v-if="showSosButton" v-model="sosSheet.open" />
-    <v-snackbar :model-value="Boolean(missionShare.statusError || missionShare.gpsError) && (missionShare.hadActiveMission || !!proposalInbox.acceptedMissionId || route.name === 'user-mission')"
+    <v-snackbar :model-value="Boolean(missionShare?.statusError || missionShare?.gpsError) && (missionShare?.hadActiveMission || !!proposalInbox?.acceptedMissionId || route.name === 'user-mission')"
       color="warning" location="top" multi-line :timeout="-1" role="alert">
-      {{ missionShare.statusError || missionShare.gpsError }}
-      <template #actions><v-btn variant="text" :loading="missionShare.refreshing" @click="missionShare.retry()">بررسی دوباره</v-btn></template>
+      {{ missionShare?.statusError || missionShare?.gpsError }}
+      <template #actions><v-btn variant="text" :loading="missionShare?.refreshing" @click="missionShare?.retry()">بررسی دوباره</v-btn></template>
     </v-snackbar>
 
     <v-snackbar
@@ -277,9 +277,7 @@ import { useMotion } from "./composables/useMotion";
 import { accountSessionKey } from "./composables/device-identity";
 import { pinia } from "./stores";
 import type { useAdminSosStore } from "./stores/admin-sos";
-import { useProposalInboxStore } from "./stores/proposal-inbox";
-import { useRequesterMissionShareStore } from "./stores/requester-mission-share";
-import { useRescuerMissionShareStore } from "./stores/rescuer-mission-share";
+import { useAppActivityStores } from "./composables/use-app-activity-stores";
 import { mapTripSession } from "./map/trip-session";
 import type { useBroadcastStore } from "./stores/broadcast";
 import { requestJson } from "./api/http";
@@ -310,10 +308,8 @@ watch(
   },
   { flush: "post" }
 );
-const proposalInbox = useProposalInboxStore(pinia);
-const missionShare = useRescuerMissionShareStore(pinia);
-// Requester GPS is verified and app-owned too, not dependent on opening the room panel.
-const requesterShare = useRequesterMissionShareStore(pinia);
+// These user-only stores are needed across route changes, but should not enter the public/auth/admin startup graph.
+const { proposalInbox, missionShare, requesterShare, ensureLoaded: ensureActivityStores } = useAppActivityStores(auth, pinia);
 const broadcast = shallowRef<ReturnType<typeof useBroadcastStore> | null>(null);
 const sosSheet = useSosSheetStore(pinia);
 let broadcastLoad: Promise<void> | null = null;
@@ -339,17 +335,19 @@ function ensureBroadcastStore(): void {
       }
     });
 }
-watch(() => proposalInbox.acceptedMissionId, (id) => { if (id) void missionShare.refresh(); }, { flush: "sync" });
-const confirmedOfferId = ref<string | null>(null);
-watch(() => proposalInbox.acceptedMissionId, (id) => { if (!id) confirmedOfferId.value = null; }, { flush: "sync" });
-watch(() => missionShare.mission?.id, (id) => {
-  if (id && id === proposalInbox.acceptedMissionId) confirmedOfferId.value = id;
+watch(() => proposalInbox.value?.acceptedMissionId ?? null, (id) => {
+  if (id) void missionShare.value?.refresh();
 }, { flush: "sync" });
-watch(() => [missionShare.refreshing, missionShare.mission?.id, missionShare.statusError] as const,
+const confirmedOfferId = ref<string | null>(null);
+watch(() => proposalInbox.value?.acceptedMissionId ?? null, (id) => { if (!id) confirmedOfferId.value = null; }, { flush: "sync" });
+watch(() => missionShare.value?.mission?.id ?? null, (id) => {
+  if (id && id === proposalInbox.value?.acceptedMissionId) confirmedOfferId.value = id;
+}, { flush: "sync" });
+watch(() => [missionShare.value?.refreshing, missionShare.value?.mission?.id, missionShare.value?.statusError] as const,
   ([refreshing, id, error]) => {
     // Do not reopen offers after a network failure or an unverified room event.
     if (!refreshing && !id && !error && confirmedOfferId.value) {
-      proposalInbox.releaseAcceptedMission(confirmedOfferId.value);
+      proposalInbox.value?.releaseAcceptedMission(confirmedOfferId.value);
       confirmedOfferId.value = null;
     }
   }, { flush: "post" });
@@ -362,7 +360,7 @@ const showSosButton = computed(
 );
 // Only an active activity can wake the general GPS publisher. Mission membership
 // and trip duration are checked again by the server before persisting each fix.
-watch([() => Boolean(missionShare.mission || requesterShare.missions.length), broadcast],
+watch([() => Boolean(missionShare.value?.mission || requesterShare.value?.missions.length), broadcast],
   ([active, store]) => store?.setAutomatic("mission", active), { immediate: true, flush: "sync" });
 watch([() => mapTripSession.navigating.value, broadcast],
   ([active, store]) => store?.setAutomatic("navigation", active), { immediate: true, flush: "sync" });
@@ -385,6 +383,7 @@ watch([heartbeatEligible, () => accountSessionKey(auth.user?.id ?? null, auth.ac
 function runActivityHeartbeat(): void {
   if (mapTripSession.navigating.value) void syncTripLease(true);
   if (heartbeatEligible.value) {
+    ensureActivityStores();
     ensureBroadcastStore();
     void broadcast.value?.refreshPriority().then(() => broadcast.value?.retryAutomatic());
   }
@@ -446,7 +445,7 @@ const mapNavItems = computed(() => {
     : navItems.value;
   if (route.name !== "user-map") return items;
   return items.filter((item) => {
-    if (item.to === "/_user/mission-history" && (mapTripSession.navigating.value || missionShare.mission || proposalInbox.acceptedMissionId)) return false;
+    if (item.to === "/_user/mission-history" && (mapTripSession.navigating.value || missionShare.value?.mission || proposalInbox.value?.acceptedMissionId)) return false;
     return true;
   });
 });
