@@ -9,6 +9,7 @@
     'user-map-view--mission-docked': mode === 'missions' && !!missionWorkspace?.hasDockedToolSheet,
     'user-map-view--route-preview': mode === 'trips' && journey.sheetOpen.value && !!journey.point.value && !originPickerOpen,
     'user-map-view--picking-origin': originPickerOpen,
+    'user-map-view--picking-origin-direct': originPickerOpen && originPickMode === 'direct',
     'user-map-view--navigating': isPhone && journey.navigating.value && !journey.sheetOpen.value }"
     aria-label="نقشهٔ تعاملی همراهان" @keydown.esc="onOriginPickerEscape">
     <MapCanvas
@@ -4090,9 +4091,12 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 /* On wide maps the persistent Search card otherwise covers the origin picker
    and keeps keyboard targets active while a map point is being chosen. */
 .user-map-view--picking-origin .user-map-view__search { display: none !important; }
-/* While picking an origin, a POI/destination label must not swallow a direct
-   map tap. Keep the pins visible as context, but let the map receive the pixel
-   under the finger; the stationary mode still requires explicit confirmation. */
+/* While picking an origin, signal the hold-to-select target without disabling
+   the normal map drag cursor. Dragging still pans; an unmoved hold selects. */
+:global(.user-map-view--picking-origin-direct .maplibregl-canvas-container) { cursor: crosshair !important; }
+:global(.user-map-view--picking-origin-direct .maplibregl-canvas-container:active) { cursor: grabbing !important; }
+/* A POI/destination label must not swallow an origin hold. Keep the pins visible
+   as context, but let the map receive the pointer under the cursor. */
 :global(.user-map-view--picking-origin .maplibregl-marker),
 :global(.user-map-view--picking-origin .maplibregl-marker *) { pointer-events: none !important; }
 
