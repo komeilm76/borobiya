@@ -102,7 +102,7 @@ defineEmits<{
 .point-picker__method[aria-pressed="true"] { border-color: var(--bb-color-outline, rgba(var(--v-theme-on-surface), .18));
   background: rgb(var(--v-theme-surface)); color: rgb(var(--v-theme-primary)); box-shadow: 0 1px 4px rgba(0, 0, 0, .13); }
 .point-picker__guide { display: flex; align-items: flex-start; gap: .55rem; padding-top: .65rem; }
-.point-picker__guide p { margin: 0; min-width: 0; }
+.point-picker__guide p { margin: 0; min-width: 0; color: var(--bb-color-muted); font-size: .8rem; line-height: 1.45; }
 .point-picker__step { flex: none; border-radius: 6px; padding: .06rem .35rem; background: rgba(var(--v-theme-primary), .12);
   color: rgb(var(--v-theme-primary)); font-size: .8rem; font-weight: 800; }
 .point-picker__center { margin-top: .6rem; padding-top: .55rem; border-top: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .18)); }

@@ -116,7 +116,8 @@ describe("two explicit, switchable map point selection modes", () => {
   it("retains trip long-press, but never selects a center-mode gesture without confirmation or mission clearance", () => {
     expect(trips).toContain('journey.select({ lat: location.lat, lon: location.lng });');
     expect(trips).toContain('tripPickerOpen.value && tripPickMode.value === "center") return;');
-    expect(trips).toContain('if (originPickerOpen.value) { chooseOrigin({ lat: location.lat, lon: location.lng }); return; }');
+    expect(trips).toContain('if (isOriginActive) {\n      if (originPickMode.value !== "direct") return;');
+    expect(trips).toContain('chooseOrigin({ lat: location.lat, lon: location.lng });');
     expect(trips).toContain('function confirmTripCenter(): void {');
     expect(trips).toContain('journey.select(point);');
     expect(trips).toContain('missionActive.value || journey.navigating.value || journey.navigationPending.value ||');

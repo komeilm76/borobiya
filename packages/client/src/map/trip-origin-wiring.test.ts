@@ -20,9 +20,11 @@ describe("manual travel origin map picker", () => {
     expect(map).toContain('@choose-origin="openOriginPicker" @choose-destination="openDestinationPicker" @use-gps-origin="useGpsOrigin"');
     expect(map).toContain('journey.setManualOrigin(selected)');
     expect(map).toContain('journey.setManualOrigin(null)');
-    expect(map).toContain('if (originPickerOpen.value) { chooseOrigin({ lat: location.lat, lon: location.lng }); return; }');
-    expect(map).toContain('instance.on("click", onOriginMapClick)');
-    expect(map).toContain('instance.off("click", onOriginMapClick)');
+    expect(map).toContain('if (isOriginActive) {\n      if (originPickMode.value !== "direct") return;');
+    expect(map).toContain('chooseOrigin({ lat: location.lat, lon: location.lng });');
+    expect(map).toContain('direct-hint="برای انتخاب مبدأ، انگشت یا دکمهٔ چپ ماوس را روی نقطهٔ دلخواه نقشه نگه دارید."');
+    expect(map).toContain('direct-hint="برای انتخاب مقصد، انگشت یا دکمهٔ چپ ماوس را روی نقطهٔ دلخواه نقشه نگه دارید."');
+    expect(map).not.toContain('onOriginMapClick');
     // Vue evaluates watched sources during setup, so journey must exist first.
     expect(map.indexOf('watch(() => journey.sheetOpen.value, (open) => {'))
       .toBeGreaterThan(map.indexOf('const journey = usePointRoute('));

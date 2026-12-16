@@ -157,13 +157,13 @@
         </v-card>
       </v-dialog>
       <MapPointPickerControls v-if="tripStep === 'origin'" overlay place="مبدأ سفر" :mode="originPickMode" :preview="originCenterPreview"
-        :error="originPickError" direct-label="لمس نقشه"
-        direct-hint="برای تعیین مبدأ، نقطهٔ دلخواه را روی نقشه لمس کنید."
+        :error="originPickError" direct-label="نگه‌داشتن روی نقشه"
+        direct-hint="برای انتخاب مبدأ، انگشت یا دکمهٔ چپ ماوس را روی نقطهٔ دلخواه نقشه نگه دارید."
         confirm-id="map-origin-picker-confirm"
         @mode="setOriginPickMode" @confirm="confirmOriginCenter" />
       <MapPointPickerControls v-else overlay place="مقصد سفر"
         :mode="tripPickMode" :preview="tripCenterPreview" :error="tripPickError"
-        direct-label="لمس طولانی" direct-hint="برای تعیین مقصد، نقطهٔ دلخواه را روی نقشه نگه دارید."
+        direct-label="نگه‌داشتن روی نقشه" direct-hint="برای انتخاب مقصد، انگشت یا دکمهٔ چپ ماوس را روی نقطهٔ دلخواه نقشه نگه دارید."
         confirm-id="map-trip-picker-confirm" cancel-id="map-trip-picker-cancel"
         @mode="setTripPickMode" @confirm="confirmTripCenter" @cancel="backToOriginStep" />
     </div>
@@ -480,7 +480,7 @@ import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useIsPhone } from "@/composables/useMediaQuery";
 import { useMotion, useReducedMotion } from "@/composables/useMotion";
 import { VDialog } from "vuetify/components";
-import type { Map as MapLibreMap, MapMovementEvent, MapMouseEvent, Marker } from "maplibre-gl";
+import type { Map as MapLibreMap, MapMovementEvent, Marker } from "maplibre-gl";
 import MapCanvas from "@/components/map/MapCanvas.vue";
 import MapCenterPin from "@/components/map/MapCenterPin.vue";
 import MapPointPickerControls from "@/components/map/MapPointPickerControls.vue";
@@ -880,13 +880,6 @@ function confirmOriginCenter(): void {
   const point = originCenterPreview.value ?? centerPinPoint(map.value);
   if (!point) { originPickError.value = "نقشه را متوقف کنید و محل معتبر زیر پین را دوباره تأیید کنید."; return; }
   chooseOrigin(point);
-}
-function onOriginMapClick(event: MapMouseEvent): void {
-  const isOriginActive = originPickerOpen.value || (mode.value === "trips" && !journey.point.value && tripStep.value === "origin");
-  if (!isOriginActive || originPickMode.value !== "direct") return;
-  const target = event.originalEvent.target;
-  if (target instanceof Element && target.closest(".maplibregl-marker, .maplibregl-ctrl")) return;
-  chooseOrigin({ lat: event.lngLat.lat, lon: event.lngLat.lng });
 }
 function useGpsOrigin(): void {
   if (!journey.point.value || !journey.sheetOpen.value || originPickerOpen.value ||
@@ -2555,11 +2548,18 @@ function attachHold(instance: MapLibreMap): () => void {
     if (!auth.user?.id || missionActive.value || mode.value !== "trips" ||
       (auth.user.role === "user" && !missionShare.verified) ||
       journey.navigating.value || journey.navigationPending.value || map.value !== instance) return;
-    if (originPickerOpen.value && originPickMode.value === "center" ||
-        tripPickerOpen.value && tripPickMode.value === "center") return;
+    const isOriginActive = originPickerOpen.value ||
+      (mode.value === "trips" && !journey.point.value && tripStep.value === "origin");
+    if (isOriginActive) {
+      if (originPickMode.value !== "direct") return;
+      const rect = canvas.getBoundingClientRect();
+      const location = instance.unproject([x - rect.left, y - rect.top]);
+      chooseOrigin({ lat: location.lat, lon: location.lng });
+      return;
+    }
+    if (tripPickerOpen.value && tripPickMode.value === "center") return;
     const rect = canvas.getBoundingClientRect();
     const location = instance.unproject([x - rect.left, y - rect.top]);
-    if (originPickerOpen.value) { chooseOrigin({ lat: location.lat, lon: location.lng }); return; }
     const bounds = instance.getMaxBounds();
     if (bounds && !bounds.contains(location)) return;
     if (isPhone.value && activeTool.value) closeTool(false);
@@ -2773,7 +2773,6 @@ function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
     userControlledCamera.value = false; // A gesture on the old instance cannot control the new one.
     map.value?.off("click", ROUTE_ALT_LAYER, onAlternativeRouteClick);
     detachHold?.(); detachHold = null;
-    map.value?.off("click", onOriginMapClick);
     ownMarkerMotion.reset(); ownMarker?.remove(); ownMarker = null;
     destinationMarker?.remove(); destinationMarker = null;
     routeOriginMarker?.remove(); routeOriginMarker = null;
@@ -2807,7 +2806,6 @@ function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
   instance.on("move", onMapMoving);
   instance.on("moveend", onMapMoveEnd);
   instance.on("resize", onMapResize);
-  instance.on("click", onOriginMapClick);
   paintLive();
   paintPlayback();
   paintPointRoute();
@@ -2886,7 +2884,6 @@ onBeforeUnmount(() => {
     instance.off("move", onMapMoving);
     instance.off("moveend", onMapMoveEnd);
     instance.off("resize", onMapResize);
-    instance.off("click", onOriginMapClick);
     for (const op of planPlaybackRemoval(mapState(instance), playbackStyle.value)) applyOp(instance, op);
     for (const op of planOverlayRemoval(mapState(instance), liveStyle.value)) applyOp(instance, op);
   }
