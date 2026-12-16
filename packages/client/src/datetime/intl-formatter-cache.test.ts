@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { canonicalizeIntlLocale, INTL_FORMATTER_CACHE_LIMIT, IntlFormatterCache } from "./intl-formatter-cache";
+import {
+  canonicalizeIntlLocale,
+  INTL_FORMATTER_CACHE_LIMIT,
+  IntlFormatterCache,
+  normalizeIntlOptions
+} from "./intl-formatter-cache";
 
 describe("IntlFormatterCache", () => {
   it("bounds entries and evicts the least-recently-used formatter", () => {
@@ -21,6 +26,16 @@ describe("IntlFormatterCache", () => {
   it("canonicalizes locale identifiers before they become cache keys", () => {
     expect(canonicalizeIntlLocale("en-us")).toBe("en-US");
     expect(canonicalizeIntlLocale("fa-ir-u-ca-persian")).toBe("fa-IR-u-ca-persian");
+  });
+
+  it("normalizes equivalent option objects independently of insertion order and undefined values", () => {
+    expect(normalizeIntlOptions({ minute: "2-digit", hour: "numeric", second: undefined })).toEqual({
+      hour: "numeric",
+      minute: "2-digit"
+    });
+    expect(normalizeIntlOptions({ hour: "numeric", minute: "2-digit" })).toEqual(
+      normalizeIntlOptions({ minute: "2-digit", hour: "numeric" })
+    );
   });
 
   it("uses a conservative default bound and rejects invalid limits", () => {

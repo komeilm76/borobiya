@@ -300,7 +300,9 @@ items below need deliberate quality/product trade-offs.
    listed for completeness.
 6. Persian date/time and number presentation use bounded, shared Intl
    formatter caches. Locale identifiers are canonicalized so equivalent BCP-47
-   casing/aliases share entries. `datetime/format-fa-datetime.ts` caches
+   casing/aliases share entries; option keys are sorted deterministically and
+   undefined properties are omitted so equivalent option objects reuse entries.
+   `datetime/format-fa-datetime.ts` caches
    date/time formatters by locale/options, preserves caller-selected calendar,
    time-zone and date/time style, and gives each UI an explicit invalid-data
    fallback.

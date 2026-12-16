@@ -6,6 +6,14 @@ export function canonicalizeIntlLocale(locale: string): string {
   return canonicalLocale ?? locale;
 }
 
+/** Make equivalent Intl option objects share a deterministic cache key. */
+export function normalizeIntlOptions<T extends object>(options: T): T {
+  const entries = Object.entries(options)
+    .filter(([, value]) => value !== undefined)
+    .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
+  return Object.fromEntries(entries) as T;
+}
+
 /** Small LRU cache for Intl formatter instances, which are comparatively expensive to construct. */
 export class IntlFormatterCache<T> {
   readonly #entries = new Map<string, T>();

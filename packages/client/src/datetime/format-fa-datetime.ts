@@ -1,4 +1,9 @@
-import { canonicalizeIntlLocale, INTL_FORMATTER_CACHE_LIMIT, IntlFormatterCache } from "./intl-formatter-cache";
+import {
+  canonicalizeIntlLocale,
+  INTL_FORMATTER_CACHE_LIMIT,
+  IntlFormatterCache,
+  normalizeIntlOptions
+} from "./intl-formatter-cache";
 
 export interface FormatFaDateTimeOptions {
   /** Intl options are intentionally caller-owned: date-only and local-time labels have different contracts. */
@@ -43,9 +48,7 @@ function formatterFor(locale: string, options: Intl.DateTimeFormatOptions): Intl
       return defaultFullDateTimeFormatter;
     }
   }
-  const normalizedOptions = Object.fromEntries(
-    Object.entries(options).sort(([left], [right]) => left.localeCompare(right))
-  ) as Intl.DateTimeFormatOptions;
+  const normalizedOptions = normalizeIntlOptions(options);
   const key = JSON.stringify([normalizedLocale, normalizedOptions]);
   return formatterCache.getOrCreate(key, () => new Intl.DateTimeFormat(normalizedLocale, normalizedOptions));
 }

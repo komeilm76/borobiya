@@ -1,4 +1,9 @@
-import { canonicalizeIntlLocale, INTL_FORMATTER_CACHE_LIMIT, IntlFormatterCache } from "./intl-formatter-cache";
+import {
+  canonicalizeIntlLocale,
+  INTL_FORMATTER_CACHE_LIMIT,
+  IntlFormatterCache,
+  normalizeIntlOptions
+} from "./intl-formatter-cache";
 
 export interface FormatFaNumberOptions {
   /** Caller-owned Intl options preserve each label's precision and grouping contract. */
@@ -10,9 +15,7 @@ const formatterCache = new IntlFormatterCache<Intl.NumberFormat>(INTL_FORMATTER_
 let defaultPersianFormatter: Intl.NumberFormat | undefined;
 
 function formatterFor(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
-  const normalizedOptions = Object.fromEntries(
-    Object.entries(options).sort(([left], [right]) => left.localeCompare(right))
-  ) as Intl.NumberFormatOptions;
+  const normalizedOptions = normalizeIntlOptions(options);
   const key = JSON.stringify([locale, normalizedOptions]);
   return formatterCache.getOrCreate(key, () => new Intl.NumberFormat(locale, normalizedOptions));
 }
