@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canonicalizeIntlLocale,
+  intlOptionsEqual,
   INTL_FORMATTER_CACHE_LIMIT,
   IntlFormatterCache,
   normalizeIntlOptions
@@ -36,6 +37,15 @@ describe("IntlFormatterCache", () => {
     expect(normalizeIntlOptions({ hour: "numeric", minute: "2-digit" })).toEqual(
       normalizeIntlOptions({ minute: "2-digit", hour: "numeric" })
     );
+  });
+
+  it("compares equivalent option sets without depending on key order", () => {
+    expect(intlOptionsEqual(
+      { hour: "numeric", minute: "2-digit", second: undefined },
+      { minute: "2-digit", hour: "numeric" }
+    )).toBe(true);
+    expect(intlOptionsEqual({ hour: "numeric" }, { hour: "2-digit" })).toBe(false);
+    expect(intlOptionsEqual({ hour: "numeric" }, { hour: "numeric", minute: "2-digit" })).toBe(false);
   });
 
   it("uses a conservative default bound and rejects invalid limits", () => {
