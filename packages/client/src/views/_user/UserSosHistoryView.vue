@@ -18,7 +18,7 @@
       </v-alert>
       <div class="history__toolbar">
         <div><h2>درخواست‌های ثبت‌شده</h2>
-          <p v-if="history.listVerified.value">{{ history.total.value.toLocaleString('fa-IR') }} درخواست</p>
+          <p v-if="history.listVerified.value">{{ formatFaNumber(history.total.value) }} درخواست</p>
           <p v-else>{{ history.loading.value ? 'در حال بررسی شمار درخواست‌ها…' : 'شمار درخواست‌ها تأیید نشده است' }}</p>
         </div>
         <v-btn color="primary" variant="tonal" rounded="lg" prepend-icon="mdi-refresh"
@@ -57,7 +57,7 @@
           <div v-if="history.listVerified.value && history.totalPages.value > 1" class="history__pages">
             <v-btn variant="text" icon="mdi-chevron-right" aria-label="صفحهٔ قبل" :disabled="history.page.value <= 1 || history.loading.value"
               @click="history.load(history.page.value - 1)" />
-            <span>صفحهٔ {{ history.page.value.toLocaleString('fa-IR') }} از {{ history.totalPages.value.toLocaleString('fa-IR') }}</span>
+            <span>صفحهٔ {{ formatFaNumber(history.page.value) }} از {{ formatFaNumber(history.totalPages.value) }}</span>
             <v-btn variant="text" icon="mdi-chevron-left" aria-label="صفحهٔ بعد"
               :disabled="history.page.value >= history.totalPages.value || history.loading.value"
               @click="history.load(history.page.value + 1)" />
@@ -143,6 +143,7 @@ import { getSosPhotoSrc } from "@/api/admin-sos";
 import { useSosHistory } from "@/composables/use-sos-history";
 import { useAuthStore } from "@/stores/auth";
 import { formatFaLocaleDateTime } from "@/datetime/format-fa-datetime";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 
 const auth = useAuthStore();
 const route = useRoute();

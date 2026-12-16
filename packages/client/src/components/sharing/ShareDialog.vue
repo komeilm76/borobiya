@@ -70,7 +70,7 @@
                 <h3 id="share-recipients-title">انتخاب همراهان</h3>
                 <p>فقط افراد انتخاب‌شده به موقعیت شما دسترسی خواهند داشت.</p>
               </div>
-              <span class="share-dialog__count" aria-live="polite">{{ recipients.length.toLocaleString('fa-IR') }} / {{ maxTargets.toLocaleString('fa-IR') }}</span>
+              <span class="share-dialog__count" aria-live="polite">{{ formatFaNumber(recipients.length) }} / {{ formatFaNumber(maxTargets) }}</span>
             </div>
             <div class="share-dialog__field">
               <v-text-field
@@ -156,12 +156,12 @@
                     <div class="share-dialog__result-meta">
                       <span v-if="candidate.category">{{ candidate.category }}</span>
                       <span v-if="candidate.avgRating !== null" class="share-dialog__result-rating">
-                        <v-icon icon="mdi-star" size="14" aria-hidden="true" />{{ candidate.avgRating.toLocaleString('fa-IR') }}
+                        <v-icon icon="mdi-star" size="14" aria-hidden="true" />{{ formatFaNumber(candidate.avgRating) }}
                       </span>
                       <span class="share-dialog__result-presence" :class="{ 'share-dialog__result-presence--online': candidate.isOnline }">
                         <span class="share-dialog__result-dot" aria-hidden="true" />{{ candidate.isOnline ? 'آنلاین' : 'آفلاین' }}
                       </span>
-                      <span v-if="candidate.distance !== null">{{ candidate.distance.toLocaleString('fa-IR') }} کیلومتر</span>
+                      <span v-if="candidate.distance !== null">{{ formatFaNumber(candidate.distance) }} کیلومتر</span>
                     </div>
                   </div>
                   <v-btn
@@ -465,6 +465,7 @@ import { createLocationHistoryShare, createLocationShare } from "@/api/location"
 import { historyWindowFromInputs, isoToLocalInput } from "@/history/playback";
 import { historyWindowPreview } from "@/sharing/history-window-presentation";
 import { avatarInitial } from "@/live/avatar-initial";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import { durationRange, minutesForScaleValue, scaleForPreset, scaleValueForMinutes, type DurationScale } from "@/sharing/duration-slider";
 import HistoryDateTimeField from "@/components/sharing/HistoryDateTimeField.vue";
 import { useTargetSearch } from "@/composables/use-target-search";

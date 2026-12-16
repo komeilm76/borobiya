@@ -169,7 +169,7 @@
           <v-card-title class="d-flex flex-wrap align-center justify-space-between ga-2 text-subtitle-1 font-weight-bold">
             <span class="admin-dispatch__card-heading"><span class="admin-dispatch__section-number" aria-hidden="true">۰۱</span><span>صف درخواست‌های اضطراری</span></span>
             <v-chip id="dispatch-chip-08" v-if="adminSos.queueVerified" size="small" variant="tonal">
-              {{ adminSos.visibleRequests.length.toLocaleString('fa-IR') }} مورد در این نما
+              {{ formatFaNumber(adminSos.visibleRequests.length) }} مورد در این نما
             </v-chip>
             <v-chip id="dispatch-chip-09" v-else color="warning" size="small" variant="tonal">فهرست نامطمئن</v-chip>
           </v-card-title>
@@ -484,7 +484,7 @@
                 <span class="dispatch-map-choices__heading-icon" aria-hidden="true"><v-icon icon="mdi-map-marker-multiple-outline" size="19" /></span>
                 <div class="dispatch-map-choices__heading-copy">
                   <strong id="dispatch-map-choices-heading">نقاط این مکان</strong>
-                  <span>{{ mapPointChoices.length.toLocaleString('fa-IR') }} مورد هم‌پوشان</span>
+                  <span>{{ formatFaNumber(mapPointChoices.length) }} مورد هم‌پوشان</span>
                 </div>
                 <button id="dispatch-button-01" type="button" class="dispatch-map-choices__close"
                   aria-label="بستن فهرست نقاط" @click="closeMapPointChoices">
@@ -653,7 +653,7 @@
               </div>
             </dl>
             <p v-if="adminSos.selectedRequestProposals.length > 0" class="admin-dispatch__proposal-note">
-              {{ adminSos.selectedRequestProposals.length.toLocaleString('fa-IR') }} پیشنهاد در این نشست ارسال شد؛ وضعیت پذیرش آن‌ها در این بخش تأیید نمی‌شود.
+              {{ formatFaNumber(adminSos.selectedRequestProposals.length) }} پیشنهاد در این نشست ارسال شد؛ وضعیت پذیرش آن‌ها در این بخش تأیید نمی‌شود.
             </p>
           </v-card-text>
           <v-dialog id="dispatch-dialog-01" v-model="photoDialogOpen" max-width="min(94vw, 60rem)" aria-label="تصویر کامل پیوست حادثه">
@@ -710,7 +710,7 @@
         <v-skeleton-loader id="dispatch-loading-01" v-if="adminSos.selectedRequest && missionLoading && !requestMissions.length" type="article" class="mb-3"
           role="status" aria-label="در حال دریافت مأموریت‌های این درخواست" />
         <details id="dispatch-details-04" v-else-if="requestMissions.length" :key="adminSos.selectedRequest?.id" class="mb-3 pa-3 dispatch-mission-timeline">
-          <summary>خط زمانی <span>{{ requestMissions.length.toLocaleString('fa-IR') }} مأموریت</span></summary>
+          <summary>خط زمانی <span>{{ formatFaNumber(requestMissions.length) }} مأموریت</span></summary>
           <label for="dispatch-mission-timeline" class="d-block text-caption font-weight-bold mb-2">انتخاب مأموریت</label>
           <select id="dispatch-mission-timeline" v-model="timelineMissionId" class="mission-timeline-select">
             <option v-for="mission in requestMissions" :key="mission.id" :value="mission.id">
@@ -726,7 +726,7 @@
         <section id="dispatch-section-01" v-if="activeMissions.length" class="admin-dispatch__followup mb-3">
           <button id="dispatch-button-04" type="button" class="admin-dispatch__followup-toggle" :aria-expanded="showLivePanel"
             @click="showLivePanel = !showLivePanel">
-            موقعیت زنده و اعضای مأموریت <span>{{ activeMissions.length.toLocaleString('fa-IR') }} مأموریت فعال</span>
+            موقعیت زنده و اعضای مأموریت <span>{{ formatFaNumber(activeMissions.length) }} مأموریت فعال</span>
             <v-icon :icon="showLivePanel ? 'mdi-chevron-up' : 'mdi-chevron-down'" aria-hidden="true" />
           </button>
           <template v-if="showLivePanel">
@@ -807,6 +807,7 @@ import { useMediaQuery } from "@vueuse/core";
 import { useRoute } from "vue-router";
 import { useMotion } from "@/composables/useMotion";
 import { formatFaDateTime, formatFaLocaleDateTime } from "@/datetime/format-fa-datetime";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent, Marker as MapLibreMarker } from "maplibre-gl";
 import type { GeocodeResult, IncidentType, Severity, SosRequestRecord, UserProfile } from "@shared/index";
 import { listSosIncidentTypes } from "@/api/sos";
@@ -2281,8 +2282,8 @@ function onMapReady(map: MapLibreMap, MarkerClass: typeof import("maplibre-gl").
         const clusterId = props.cluster_id as number;
         choices.set(`cluster-${clusterId}`, { kind: "cluster", id: String(clusterId), clusterId,
           coordinates: feature.geometry.coordinates as [number, number],
-          title: `${Number(props.point_count).toLocaleString("fa-IR")} امدادگر نزدیک`,
-          label: `${Number(props.point_count).toLocaleString("fa-IR")} امدادگر نزدیک · بزرگ‌نمایی` });
+          title: `${formatFaNumber(Number(props.point_count))} امدادگر نزدیک`,
+          label: `${formatFaNumber(Number(props.point_count))} امدادگر نزدیک · بزرگ‌نمایی` });
       }
     }
     const found = [...choices.values()];

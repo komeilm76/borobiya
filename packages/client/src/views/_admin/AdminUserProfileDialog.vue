@@ -56,7 +56,7 @@
                 <div><dt>میانگین امتیاز</dt><dd>
                   <template v-if="profile.avgRating !== null">
                     <v-icon icon="mdi-star" size="18" color="warning" aria-hidden="true" />
-                    {{ profile.avgRating.toLocaleString('fa-IR') }} از ۵
+                    {{ formatFaNumber(profile.avgRating) }} از ۵
                   </template>
                   <span v-else class="admin-profile__muted">هنوز امتیازی ثبت نشده</span>
                 </dd></div>
@@ -108,6 +108,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { formatFaDateTime } from "@/datetime/format-fa-datetime";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import { useIsPhone } from "@/composables/useMediaQuery";
 import { getAdminUser, type AdminUserDetail } from "@/api/admin-users";
 import { friendlyErrorMessage } from "@/api/error-message";

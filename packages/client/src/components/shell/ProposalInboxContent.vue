@@ -8,9 +8,9 @@
           <p>جزئیات را بررسی کنید؛ پذیرش یک مأموریت، پیشنهادهای دیگر را می‌بندد.</p>
         </div>
         <div class="offers__stat" aria-live="polite"
-          :aria-label="compactMap ? (inbox.failed || (inbox.loading && !inbox.proposals.length) ? 'تعداد پیشنهادها تأیید نشده' : `${inbox.total.toLocaleString('fa-IR')} پیشنهاد در انتظار`) : undefined">
+          :aria-label="compactMap ? (inbox.failed || (inbox.loading && !inbox.proposals.length) ? 'تعداد پیشنهادها تأیید نشده' : `${formatFaNumber(inbox.total)} پیشنهاد در انتظار`) : undefined">
           <v-icon icon="mdi-bell-ring-outline" size="27" />
-          <span class="offers__stat-number">{{ inbox.failed || (inbox.loading && !inbox.proposals.length) ? '؟' : inbox.total.toLocaleString('fa-IR') }}</span>
+          <span class="offers__stat-number">{{ inbox.failed || (inbox.loading && !inbox.proposals.length) ? '؟' : formatFaNumber(inbox.total) }}</span>
           <span>{{ inbox.failed ? 'تعداد تأیید نشده' : inbox.loading && !inbox.proposals.length ? 'در حال دریافت' : 'پیشنهاد در انتظار' }}</span>
         </div>
         <v-btn v-if="compactMap" class="offers__map-refresh" icon="mdi-refresh" variant="tonal" color="primary"
@@ -101,7 +101,7 @@
           <div v-if="inbox.totalPages > 1" class="offers__pages" aria-label="صفحه‌بندی پیشنهادها">
             <v-btn :disabled="inbox.page <= 1" icon="mdi-chevron-right" variant="text" aria-label="صفحهٔ قبل"
               @click="inbox.setPage(inbox.page - 1)" />
-            <span>صفحهٔ {{ inbox.page.toLocaleString('fa-IR') }} از {{ inbox.totalPages.toLocaleString('fa-IR') }}</span>
+            <span>صفحهٔ {{ formatFaNumber(inbox.page) }} از {{ formatFaNumber(inbox.totalPages) }}</span>
             <v-btn :disabled="inbox.page >= inbox.totalPages" icon="mdi-chevron-left" variant="text" aria-label="صفحهٔ بعد"
               @click="inbox.setPage(inbox.page + 1)" />
           </div>
@@ -264,6 +264,7 @@ import { getSosPhotoSrc } from "@/api/admin-sos";
 import { mapTripSession } from "@/map/trip-session";
 import { proposalDistance, proposalSeverity, proposalTime } from "@/sos/proposal-presentation";
 import { formatFaTime } from "@/datetime/format-fa-datetime";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import { sosPriorityStyle } from "@/sos/severity-palette";
 import { useAuthStore } from "@/stores/auth";
 import { useProposalInboxStore } from "@/stores/proposal-inbox";

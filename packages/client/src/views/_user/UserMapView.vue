@@ -231,7 +231,7 @@
       class="user-map-view__nearby-results" role="dialog" aria-modal="false" aria-labelledby="map-nearby-title"
       tabindex="-1" @keydown.esc.stop.prevent="closeNearbyResults(true)">
       <header class="user-map-view__nearby-header">
-        <h2 id="map-nearby-title">{{ nearbyPlaces.length.toLocaleString('fa-IR') }} مکان نزدیک</h2>
+        <h2 id="map-nearby-title">{{ formatFaNumber(nearbyPlaces.length) }} مکان نزدیک</h2>
         <button type="button" aria-label="بستن فهرست مکان‌های نزدیک" @click="closeNearbyResults(true)">✕</button>
       </header>
       <ul class="user-map-view__nearby-list" aria-label="مکان‌های نزدیک">
@@ -1821,7 +1821,7 @@ function syncResultMarkers(): void {
       } else marker.setLngLat([place.lon, place.lat]);
       const button = marker.getElement();
       const canZoom = nextClusterZoom(instance.getZoom(), instance.getMaxZoom()) !== null;
-      button.setAttribute("aria-label", `${group.length.toLocaleString("fa-IR")} نتیجهٔ نزدیک؛ ${canZoom ? "بزرگ‌نمایی روی مکان‌ها" : "نمایش فهرست مکان‌ها"}`);
+      button.setAttribute("aria-label", `${formatFaNumber(group.length)} نتیجهٔ نزدیک؛ ${canZoom ? "بزرگ‌نمایی روی مکان‌ها" : "نمایش فهرست مکان‌ها"}`);
       if (canZoom) {
         button.removeAttribute("aria-haspopup");
         button.removeAttribute("aria-controls");
@@ -1830,7 +1830,7 @@ function syncResultMarkers(): void {
         button.setAttribute("aria-controls", "map-nearby-results");
       }
       const count = button.querySelector<HTMLElement>(".user-map-view__result-cluster__count");
-      if (count) count.textContent = `+${group.length.toLocaleString("fa-IR")}`;
+      if (count) count.textContent = `+${formatFaNumber(group.length)}`;
       button.style.setProperty("--result-color", clusterAppearance(group).color);
       continue;
     }

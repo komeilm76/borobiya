@@ -37,6 +37,7 @@
 import { computed, onMounted } from "vue";
 import DevicePriorityPanel from "@/components/settings/DevicePriorityPanel.vue";
 import { useDeviceSettings } from "@/composables/use-device-settings";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import { useAuthStore } from "@/stores/auth";
 
 /**
@@ -51,7 +52,7 @@ const settings = useDeviceSettings({
   includeShares: false
 });
 
-const deviceCount = computed(() => `${settings.devices.value.length.toLocaleString("fa-IR")} نشست`);
+const deviceCount = computed(() => `${formatFaNumber(settings.devices.value.length)} نشست`);
 
 onMounted(() => {
   void settings.refresh();

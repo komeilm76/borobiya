@@ -19,7 +19,7 @@
         >
           <v-badge
             :model-value="inbox.failed || inbox.total > 0"
-            :content="inbox.total > 99 ? '99+' : inbox.total.toLocaleString('fa-IR')"
+            :content="inbox.total > 99 ? '99+' : formatFaNumber(inbox.total)"
             :dot="inbox.failed"
             :color="inbox.failed ? 'warning' : 'error'"
             aria-hidden="true"
@@ -36,7 +36,7 @@
           <span class="map-proposal__eyebrow">میز امدادگر</span>
           <h2 id="map-proposal-title">پیشنهادهای مأموریت</h2>
           <span class="map-proposal__header-count" aria-live="polite">
-            {{ inbox.failed ? 'تعداد نامشخص' : `${inbox.total.toLocaleString('fa-IR')} پیشنهاد در انتظار` }}
+            {{ inbox.failed ? 'تعداد نامشخص' : `${formatFaNumber(inbox.total)} پیشنهاد در انتظار` }}
           </span>
         </div>
         <div class="map-proposal__header-actions">
@@ -93,7 +93,7 @@
         <nav v-if="inbox.totalPages > 1" class="map-proposal__pages" aria-label="صفحه‌بندی پیشنهادها">
           <v-btn icon="mdi-chevron-right" variant="text" aria-label="صفحهٔ قبل"
             :disabled="inbox.page <= 1 || inbox.loading" @click="inbox.setPage(inbox.page - 1)" />
-          <span>صفحهٔ {{ inbox.page.toLocaleString('fa-IR') }} از {{ inbox.totalPages.toLocaleString('fa-IR') }}</span>
+          <span>صفحهٔ {{ formatFaNumber(inbox.page) }} از {{ formatFaNumber(inbox.totalPages) }}</span>
           <v-btn icon="mdi-chevron-left" variant="text" aria-label="صفحهٔ بعد"
             :disabled="inbox.page >= inbox.totalPages || inbox.loading" @click="inbox.setPage(inbox.page + 1)" />
         </nav>
@@ -128,6 +128,7 @@
 import { computed, defineAsyncComponent, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { proposalSeverity, proposalTime } from "@/sos/proposal-presentation";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import { sosPriorityStyle } from "@/sos/severity-palette";
 import { proposalEntryIntent } from "@/map/workspace-tab-query";
 import type { useProposalInboxStore } from "@/stores/proposal-inbox";
@@ -159,7 +160,7 @@ function restoreBellFocus(): void {
 const bellLabel = computed(() => props.inbox.failed
   ? "پیشنهادهای مأموریت؛ به‌روزرسانی ناموفق"
   : props.inbox.total
-    ? `پیشنهادهای مأموریت؛ ${props.inbox.total.toLocaleString('fa-IR')} پیشنهاد در انتظار`
+    ? `پیشنهادهای مأموریت؛ ${formatFaNumber(props.inbox.total)} پیشنهاد در انتظار`
     : "پیشنهادهای مأموریت؛ بدون پیشنهاد جدید");
 
 // The store fences late reads on account changes. Hide both overlays immediately

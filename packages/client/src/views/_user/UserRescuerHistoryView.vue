@@ -8,7 +8,7 @@
       </header>
       <div class="history__toolbar">
         <div><h2>مأموریت‌های من</h2>
-          <p v-if="history.listVerified.value">{{ history.total.value.toLocaleString('fa-IR') }} مأموریت</p>
+          <p v-if="history.listVerified.value">{{ formatFaNumber(history.total.value) }} مأموریت</p>
           <p v-else>{{ history.loading.value ? 'در حال بررسی شمار مأموریت‌ها…' : 'شمار مأموریت‌ها تأیید نشده است' }}</p>
         </div>
         <v-btn color="primary" variant="tonal" prepend-icon="mdi-refresh" :loading="history.loading.value"
@@ -54,7 +54,7 @@
           <div v-if="history.listVerified.value && history.totalPages.value > 1" class="history__pages">
             <v-btn icon="mdi-chevron-right" aria-label="صفحهٔ قبل" variant="text"
               :disabled="history.page.value <= 1 || history.loading.value" @click="history.load(history.page.value - 1)" />
-            <span>صفحهٔ {{ history.page.value.toLocaleString('fa-IR') }} از {{ history.totalPages.value.toLocaleString('fa-IR') }}</span>
+            <span>صفحهٔ {{ formatFaNumber(history.page.value) }} از {{ formatFaNumber(history.totalPages.value) }}</span>
             <v-btn icon="mdi-chevron-left" aria-label="صفحهٔ بعد" variant="text"
               :disabled="history.page.value >= history.totalPages.value || history.loading.value" @click="history.load(history.page.value + 1)" />
           </div>
@@ -93,6 +93,7 @@ import { useRescuerHistory } from "@/composables/use-rescuer-history";
 import MissionTimelinePanel from "@/components/mission/MissionTimelinePanel.vue";
 import { statusLabel } from "@/mission/timeline-presentation";
 import { formatFaLocaleDateTime } from "@/datetime/format-fa-datetime";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import { stars } from "@/mission/rating-presentation";
 
 const auth = useAuthStore();

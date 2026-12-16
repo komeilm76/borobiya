@@ -304,10 +304,11 @@ items below need deliberate quality/product trade-offs.
    date/time style, and gives each UI an explicit invalid-data fallback.
    `datetime/format-fa-number.ts` caches number formatters by locale/options
    while matching native `toLocaleString` defaults and caller-selected
-   precision. Dynamic map pins, companion ages, navigation telemetry, route
-   labels, elevation charts, broadcast status, mission progress, and history
-   playback counters reuse the number formatter rather than repeatedly
-   constructing locale formatters in update/render paths.
+   precision. Persian numeric presentation across map pins, companion details,
+   navigation, route and elevation labels, broadcast status, mission progress,
+   history playback, sharing, proposal inboxes, admin counts, and user history
+   now uses the shared formatter instead of repeatedly constructing locale
+   formatters in update/render paths.
 
 ## Verification performed
 

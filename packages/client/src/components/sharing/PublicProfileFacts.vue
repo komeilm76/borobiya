@@ -2,13 +2,14 @@
   <dl class="public-profile-facts">
     <div v-if="showUsername"><dt>نام کاربری</dt><dd dir="auto">{{ profile.username }}</dd></div>
     <div v-if="profile.category"><dt>دسته‌بندی</dt><dd>{{ profile.category }}</dd></div>
-    <div v-if="profile.avgRating !== null"><dt>میانگین امتیاز</dt><dd>{{ profile.avgRating.toLocaleString('fa-IR') }} از ۵</dd></div>
+    <div v-if="profile.avgRating !== null"><dt>میانگین امتیاز</dt><dd>{{ formatFaNumber(profile.avgRating) }} از ۵</dd></div>
     <div><dt>وضعیت حساب</dt><dd>{{ profile.isOnline ? 'آنلاین' : 'آفلاین' }}</dd></div>
   </dl>
 </template>
 
 <script setup lang="ts">
 import type { UserSearchResult } from "@shared/index";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 withDefaults(defineProps<{ profile: UserSearchResult; showUsername?: boolean }>(), { showUsername: true });
 </script>
 
