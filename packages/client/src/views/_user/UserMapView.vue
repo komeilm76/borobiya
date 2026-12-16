@@ -20,7 +20,7 @@
       @ready="onMapReady"
       @coverage-changed="onMapCoverageChanged"
     />
-    <MapCenterPin v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && !journey.point.value && !activeTool && globalPickMode === 'center'"
+    <MapCenterPin v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && (!journey.point.value || originPickerOpen) && !activeTool && globalPickMode === 'center'"
       :marker-class="workspaceMarker" :moving="mapMoving" />
     <v-btn
       class="user-map-view__pick-mode-btn"
@@ -164,7 +164,7 @@
       </v-dialog>
       <MapPointPickerControls v-if="tripStep === 'origin'" overlay place="مبدأ سفر" :mode="originPickMode" :preview="originCenterPreview"
         :error="originPickError" direct-label="نگه‌داشتن روی نقشه"
-        direct-hint="برای انتخاب مبدأ، انگشت یا دکمهٔ چپ ماوس را روی نقطهٔ دلخواه نقشه نگه دارید."
+        direct-hint="برای انتخاب مبدأ، روی نقطهٔ دلخواه نقشه بزنید یا انگشت یا دکمهٔ چپ ماوس را روی آن نگه دارید."
         confirm-id="map-origin-picker-confirm"
         @mode="setOriginPickMode" @confirm="confirmOriginCenter" />
       <MapPointPickerControls v-else overlay place="مقصد سفر"
@@ -656,7 +656,7 @@ function openOriginPicker(): void {
     routeDeleteConfirmOpen.value || routeChoicesOpen.value || transportChoicesOpen.value ||
     (auth.user.role === "user" && !missionShare.verified)) return;
   closeNearbyResults();
-  if (activeTool.value === "search") closeTool(false);
+  if (activeTool.value) closeTool(false);
   map.value.stop(); // Do not confirm a camera still moving after fitting a route.
   // Keep the destination and its route state while the origin picker is open;
   // selecting a new start will recalculate the same trip rather than asking for the end again.
@@ -666,6 +666,10 @@ function openOriginPicker(): void {
   originPickError.value = null;
   originCenterPreview.value = originPickMode.value === "center" ? centerPinPoint(map.value) : null;
   userControlledCamera.value = true;
+}
+function onOriginMapClick(event: { lngLat: { lat: number; lng: number } }): void {
+  if (!originPickerOpen.value || originPickMode.value !== "direct") return;
+  chooseOrigin({ lat: event.lngLat.lat, lon: event.lngLat.lng });
 }
 function setOriginPickMode(pickMode: MapPickMode): void {
   if (!originPickerOpen.value && !(mode.value === "trips" && !journey.point.value && tripStep.value === "origin")) return;
@@ -2556,7 +2560,7 @@ function syncDestinationMarker(): void {
 }
 function syncRouteOriginMarker(): void {
   const instance = map.value, origin = journey.manualOrigin.value ?? journey.plannedFrom.value;
-  if (!instance || !markerConstructor || !origin || !journey.point.value || mode.value === "missions" || missionActive.value || (!journey.manualOrigin.value && (!journey.selectedRoute.value || !journey.routesVisible.value)) ||
+  if (!instance || !markerConstructor || !origin || !journey.point.value || originPickerOpen.value || mode.value === "missions" || missionActive.value || (!journey.manualOrigin.value && (!journey.selectedRoute.value || !journey.routesVisible.value)) ||
     journey.navigating.value || journey.navigationPending.value || journey.replanning.value || journey.rerouteWaitingForFix.value) {
     routeOriginMarker?.remove(); routeOriginMarker = null; schedulePointSpread(); return;
   }
@@ -2764,6 +2768,7 @@ function fitPointRoute(): void {
   userControlledCamera.value = true;
 }
 watch([routeChoicesOpen, transportChoicesOpen], async () => { await nextTick(); fitPointRoute(); });
+watch(() => originPickerOpen.value, syncRouteOriginMarker, { flush: "sync" });
 watch(() => journey.manualOrigin.value, () => {
   // The manual and GPS pins have different captions; rebuild when the source changes.
   routeOriginMarker?.remove(); routeOriginMarker = null;
@@ -2864,6 +2869,7 @@ function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
     fittedFor = null; // The new MapLibre instance has not received this track's camera fit.
     userControlledCamera.value = false; // A gesture on the old instance cannot control the new one.
     map.value?.off("click", ROUTE_ALT_LAYER, onAlternativeRouteClick);
+    map.value?.off("click", onOriginMapClick);
     detachHold?.(); detachHold = null;
     ownMarkerMotion.reset(); ownMarker?.remove(); ownMarker = null;
     destinationMarker?.remove(); destinationMarker = null;
@@ -2902,6 +2908,7 @@ function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
   paintPlayback();
   paintPointRoute();
   instance.on("click", ROUTE_ALT_LAYER, onAlternativeRouteClick);
+  instance.on("click", onOriginMapClick);
   syncOwnMarker();
   syncDestinationMarker();
   syncRouteOriginMarker();

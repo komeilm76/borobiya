@@ -11,10 +11,16 @@ describe("editing a trip origin", () => {
 
     expect(openOrigin).toContain("originPickerOpen.value = true;");
     expect(openOrigin).not.toContain("journey.point.value = null");
+    expect(view).toContain("(!journey.point.value || originPickerOpen) && !activeTool && globalPickMode === 'center'");
+    expect(view).toContain("function onOriginMapClick(event:");
+    expect(view).toContain("instance.on(\"click\", onOriginMapClick);");
     expect(view).toContain("(!journey.point.value || originPickerOpen)");
     expect(chooseOrigin).toContain("journey.setManualOrigin(selected)");
     expect(hold).toContain("const isOriginActive = originPickerOpen.value ||");
     expect(hold).toContain("if (originPickMode.value !== \"direct\") return;");
     expect(hold).toContain("chooseOrigin({ lat: location.lat, lon: location.lng });");
+    const syncOriginMarker = view.slice(view.indexOf("function syncRouteOriginMarker()"), view.indexOf("function paintPointRoute()"));
+    expect(syncOriginMarker).toContain("originPickerOpen.value");
+    expect(view).toContain("watch(() => originPickerOpen.value, syncRouteOriginMarker, { flush: \"sync\" });");
   });
 });
