@@ -661,6 +661,7 @@ function openOriginPicker(): void {
   // Keep the destination and its route state while the origin picker is open;
   // selecting a new start will recalculate the same trip rather than asking for the end again.
   tripStep.value = "origin";
+  originPickerOpen.value = true;
   tripPickerOpen.value = true;
   originPickError.value = null;
   originCenterPreview.value = originPickMode.value === "center" ? centerPinPoint(map.value) : null;
