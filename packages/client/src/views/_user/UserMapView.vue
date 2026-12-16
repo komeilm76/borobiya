@@ -95,12 +95,68 @@
           </v-menu>
         </v-chip>
       </div>
-      <div v-if="savedTrips.length" class="user-map-view__saved-trips" role="list" aria-label="سفرهای ذخیره‌شده">
-        <v-chip v-for="trip in savedTrips" :key="trip.id" size="small" variant="tonal" color="secondary"
-          rounded="lg" prepend-icon="mdi-map-marker-path" @click="chooseSavedTrip(trip)">
-          {{ trip.originLabel }} ← {{ trip.destinationLabel }}
-        </v-chip>
-      </div>
+      <section v-if="savedTrips.length" class="user-map-view__saved-trips user-map-view__saved-trips--desktop"
+        aria-label="سفرهای ذخیره‌شده">
+        <h3 class="user-map-view__saved-trips-title">سفرهای نشانک‌شده</h3>
+        <div class="user-map-view__saved-trips-list" role="list">
+          <SavedTripBookmarkCard v-for="trip in savedTrips" :key="trip.id" :trip="trip"
+            @select="chooseSavedTrip" @edit="openSavedTripEditor" @delete="requestDeleteSavedTrip" />
+        </div>
+      </section>
+      <section v-if="savedTrips.length" class="user-map-view__saved-trips user-map-view__saved-trips--mobile"
+        aria-label="سفرهای ذخیره‌شده">
+        <h3 class="user-map-view__saved-trips-title">سفرهای نشانک‌شده</h3>
+        <div class="user-map-view__saved-trips-list" role="list">
+          <SavedTripBookmarkCard v-for="trip in savedTrips.slice(0, 2)" :key="trip.id" :trip="trip"
+            @select="chooseSavedTrip" @edit="openSavedTripEditor" @delete="requestDeleteSavedTrip" />
+        </div>
+        <v-btn v-if="savedTrips.length > 2" class="user-map-view__saved-trips-more" variant="tonal" color="primary"
+          rounded="lg" prepend-icon="mdi-chevron-down" @click="savedTripsDialogOpen = true">
+          نمایش همهٔ سفرها ({{ savedTrips.length }})
+        </v-btn>
+      </section>
+      <v-dialog v-model="savedTripsDialogOpen" class="user-map-view__saved-trips-dialog" max-width="560" scrollable>
+        <v-card class="user-map-view__saved-trips-modal" rounded="xl" dir="rtl">
+          <v-card-title class="user-map-view__saved-trips-modal-title">
+            <span>سفرهای نشانک‌شده</span>
+            <v-btn icon="mdi-close" variant="text" aria-label="بستن فهرست سفرها" @click="savedTripsDialogOpen = false" />
+          </v-card-title>
+          <v-card-text class="user-map-view__saved-trips-modal-list">
+            <div class="user-map-view__saved-trips-list" role="list" aria-label="همهٔ سفرهای نشانک‌شده">
+              <SavedTripBookmarkCard v-for="trip in savedTrips" :key="trip.id" :trip="trip"
+                @select="chooseSavedTripFromModal" @edit="openSavedTripEditor" @delete="requestDeleteSavedTrip" />
+            </div>
+          </v-card-text>
+        </v-card>
+      </v-dialog>
+      <v-dialog v-model="editSavedTripDialogOpen" max-width="440" dir="rtl">
+        <v-card rounded="xl" class="pa-4">
+          <v-card-title class="text-subtitle-1 font-weight-bold px-0 pt-0">ویرایش نام سفر نشانک‌شده</v-card-title>
+          <v-card-text class="px-0 py-2 d-grid ga-3">
+            <v-text-field v-model="editSavedTripOriginLabel" label="نام مبدأ" density="compact" variant="outlined"
+              rounded="lg" hide-details maxlength="80" />
+            <v-text-field v-model="editSavedTripDestinationLabel" label="نام مقصد" density="compact" variant="outlined"
+              rounded="lg" hide-details maxlength="80" />
+          </v-card-text>
+          <v-card-actions class="px-0 pb-0 justify-end">
+            <v-btn variant="text" rounded="lg" @click="cancelEditSavedTrip">لغو</v-btn>
+            <v-btn color="primary" variant="flat" rounded="lg" :disabled="!editSavedTripOriginLabel.trim() || !editSavedTripDestinationLabel.trim()"
+              @click="saveEditedTrip">ثبت</v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
+      <v-dialog v-model="deleteSavedTripDialogOpen" max-width="380" dir="rtl">
+        <v-card rounded="xl" class="pa-4">
+          <v-card-title class="text-subtitle-1 font-weight-bold px-0 pt-0">حذف سفر از نشانک‌ها</v-card-title>
+          <v-card-text class="px-0 py-2">
+            سفر «{{ pendingDeleteSavedTrip?.originLabel }} ← {{ pendingDeleteSavedTrip?.destinationLabel }}» از فهرست حذف شود؟
+          </v-card-text>
+          <v-card-actions class="px-0 pb-0 justify-end">
+            <v-btn variant="text" rounded="lg" @click="cancelDeleteSavedTrip">لغو</v-btn>
+            <v-btn color="error" variant="flat" rounded="lg" @click="confirmDeleteSavedTrip">حذف</v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
       <v-dialog v-model="savePlaceFormOpen" max-width="400" dir="rtl">
         <v-card rounded="xl" class="pa-4">
           <v-card-title class="text-subtitle-1 font-weight-bold px-0 pt-0">
@@ -497,6 +553,7 @@ import type { Map as MapLibreMap, MapMovementEvent, Marker } from "maplibre-gl";
 import MapCanvas from "@/components/map/MapCanvas.vue";
 import MapCenterPin from "@/components/map/MapCenterPin.vue";
 import MapPointPickerControls from "@/components/map/MapPointPickerControls.vue";
+import SavedTripBookmarkCard from "@/components/map/SavedTripBookmarkCard.vue";
 import { centerPinPoint, globalPickMode, type MapPickMode, type PickedMapPoint } from "@/map/center-pin";
 const UserMissionView = defineAsyncComponent(() => import("./UserMissionView.vue"));
 import { mapModeAvailability, type MapMode } from "@/map/map-mode-policy";
@@ -835,6 +892,13 @@ function loadSavedPlaces(): SavedPlace[] {
 }
 const savedPlaces = ref<SavedPlace[]>(loadSavedPlaces());
 const savedTrips = ref<SavedTrip[]>(loadSavedTrips());
+const savedTripsDialogOpen = ref(false);
+const editSavedTripDialogOpen = ref(false);
+const editingSavedTripId = ref<string | null>(null);
+const editSavedTripOriginLabel = ref("");
+const editSavedTripDestinationLabel = ref("");
+const deleteSavedTripDialogOpen = ref(false);
+const pendingDeleteSavedTrip = ref<SavedTrip | null>(null);
 function persistSavedPlaces(): void {
   try {
     localStorage.setItem(savedPlacesStorageKey(), JSON.stringify(savedPlaces.value));
@@ -849,9 +913,54 @@ function persistSavedTrips(): void {
     // ignore storage quota errors
   }
 }
+function openSavedTripEditor(trip: SavedTrip): void {
+  editingSavedTripId.value = trip.id;
+  editSavedTripOriginLabel.value = trip.originLabel;
+  editSavedTripDestinationLabel.value = trip.destinationLabel;
+  editSavedTripDialogOpen.value = true;
+}
+function cancelEditSavedTrip(): void {
+  editSavedTripDialogOpen.value = false;
+  editingSavedTripId.value = null;
+  editSavedTripOriginLabel.value = "";
+  editSavedTripDestinationLabel.value = "";
+}
+function saveEditedTrip(): void {
+  const trip = savedTrips.value.find((item) => item.id === editingSavedTripId.value);
+  const originLabel = editSavedTripOriginLabel.value.trim();
+  const destinationLabel = editSavedTripDestinationLabel.value.trim();
+  if (!trip || !originLabel || !destinationLabel) return;
+  trip.originLabel = originLabel;
+  trip.destinationLabel = destinationLabel;
+  persistSavedTrips();
+  cancelEditSavedTrip();
+}
+function requestDeleteSavedTrip(trip: SavedTrip): void {
+  pendingDeleteSavedTrip.value = trip;
+  deleteSavedTripDialogOpen.value = true;
+}
+function cancelDeleteSavedTrip(): void {
+  deleteSavedTripDialogOpen.value = false;
+  pendingDeleteSavedTrip.value = null;
+}
+function confirmDeleteSavedTrip(): void {
+  const id = pendingDeleteSavedTrip.value?.id;
+  if (id) {
+    savedTrips.value = savedTrips.value.filter((trip) => trip.id !== id);
+    persistSavedTrips();
+  }
+  cancelDeleteSavedTrip();
+}
+function chooseSavedTripFromModal(trip: SavedTrip): void {
+  savedTripsDialogOpen.value = false;
+  chooseSavedTrip(trip);
+}
 watch(() => auth.user?.id, () => {
   savedPlaces.value = loadSavedPlaces();
   savedTrips.value = loadSavedTrips();
+  savedTripsDialogOpen.value = false;
+  cancelEditSavedTrip();
+  cancelDeleteSavedTrip();
 });
 const savePlaceFormOpen = ref(false);
 const savePlaceLabel = ref("");
@@ -3133,12 +3242,35 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   z-index: 12;
   box-shadow: var(--bb-shadow-overlay);
 }
-.user-map-view__saved-places, .user-map-view__saved-trips { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: .35rem; margin-bottom: .5rem; padding-bottom: .25rem; -webkit-overflow-scrolling: touch; }
+.user-map-view__saved-places { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: .35rem; margin-bottom: .5rem; padding-bottom: .25rem; -webkit-overflow-scrolling: touch; }
 @media (pointer: coarse) {
-  .user-map-view__saved-places, .user-map-view__saved-trips { scrollbar-width: none; padding-bottom: 0; }
-  .user-map-view__saved-places::-webkit-scrollbar, .user-map-view__saved-trips::-webkit-scrollbar { display: none; }
+  .user-map-view__saved-places { scrollbar-width: none; padding-bottom: 0; }
+  .user-map-view__saved-places::-webkit-scrollbar { display: none; }
 }
-.user-map-view__saved-places > *, .user-map-view__saved-trips > * { flex: 0 0 auto; white-space: nowrap; }
+.user-map-view__saved-places > * { flex: 0 0 auto; white-space: nowrap; }
+.user-map-view__saved-trips { margin-bottom: .55rem; }
+.user-map-view__saved-trips--desktop { display: none; }
+.user-map-view__saved-trips-title { margin: 0 0 .35rem; color: rgb(var(--v-theme-on-surface)); font-size: .8rem; font-weight: 800; }
+.user-map-view__saved-trips-list { display: grid; gap: .4rem; min-width: 0; }
+.user-map-view__saved-trips-more { width: 100%; min-height: 38px; margin-top: .4rem; font-size: .8rem; }
+.user-map-view__saved-trips-modal { display: flex; flex-direction: column; min-height: 0; }
+.user-map-view__saved-trips-modal-title { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.user-map-view__saved-trips-modal-list { overflow-y: auto; overscroll-behavior: contain; }
+.user-map-view__saved-trips-modal-list .user-map-view__saved-trips-list { gap: .55rem; }
+:global(.user-map-view__saved-trips-dialog.v-dialog > .v-overlay__content) {
+  width: min(560px, calc(100vw - 1rem)); max-width: calc(100vw - 1rem); margin: .5rem auto;
+}
+:global(.user-map-view__saved-trips-dialog.v-dialog > .v-overlay__content > .v-card) { max-height: calc(100dvh - 1rem); }
+@media (min-width: 600px) {
+  .user-map-view__saved-trips--mobile { display: none; }
+  .user-map-view__saved-trips--desktop { display: grid; }
+  .user-map-view__saved-trips--desktop .user-map-view__saved-trips-list {
+    max-height: 17.5rem; overflow-y: auto; overscroll-behavior: contain; padding: .05rem .15rem .15rem .05rem;
+    scrollbar-width: thin;
+  }
+  .user-map-view__point-picker--open { max-height: min(72dvh, 34rem); }
+  :global(.user-map-view__saved-trips-dialog.v-dialog > .v-overlay__content) { width: 560px; max-width: min(560px, calc(100vw - 3rem)); }
+}
 .user-map-view__save-place-form { display: flex; align-items: center; gap: .35rem; margin-bottom: .5rem; }
 .user-map-view__point-picker--open {
   left: 50%; transform: translateX(-50%);

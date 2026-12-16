@@ -323,17 +323,17 @@ describe("hold-to-select destination and map navigation", () => {
     // A second touch on one of those buttons must still revoke the first hold.
     expect(hold).toContain('surface.addEventListener("pointerdown", down)');
     expect(hold).toContain('const outsideDown = (event: PointerEvent) => {');
-    expect(hold).toContain('if (event.target !== surface) hold.cancel();');
+    expect(hold).toContain('if (event.target !== surface) cancelHold();');
     expect(hold).toContain('window.addEventListener("pointerdown", outsideDown)');
     expect(hold).toContain('window.removeEventListener("pointerdown", outsideDown)');
   });
 
   it("cancels a pending hand-picked point if the camera starts moving or is already animating", () => {
     const hold = body("attachHold");
-    expect(hold).toContain('!journey.navigating.value && !instance.isMoving()');
-    expect(hold).toContain('instance.on("movestart", hold.cancel)');
-    expect(hold).toContain('instance.off("movestart", hold.cancel)');
-    expect(hold.indexOf('instance.on("movestart", hold.cancel)'))
+    expect(hold).toContain('if (journey.navigating.value || instance.isMoving()) return;');
+    expect(hold).toContain('instance.on("movestart", cancelHold)');
+    expect(hold).toContain('instance.off("movestart", cancelHold)');
+    expect(hold.indexOf('instance.on("movestart", cancelHold)'))
       .toBeLessThan(hold.indexOf('return () => {'));
   });
 
@@ -347,7 +347,7 @@ describe("hold-to-select destination and map navigation", () => {
     expect(hold).toContain('instance.getCanvasContainer()');
     expect(hold).toContain('surface.addEventListener("pointerdown", down)');
     expect(hold).toContain('window.addEventListener("pointercancel", up)');
-    expect(hold).toContain('window.addEventListener("blur", hold.cancel)');
+    expect(hold).toContain('window.addEventListener("blur", cancelHold)');
     expect(hold).toContain('instance.unproject([x - rect.left, y - rect.top])');
     expect(hold).toContain('bounds.contains(location)');
     expect(hold).toContain('journey.select({ lat: location.lat, lon: location.lng })');
