@@ -299,9 +299,11 @@ items below need deliberate quality/product trade-offs.
    jump in the session. Nothing to do without dropping vector-map quality;
    listed for completeness.
 6. Persian date/time and number presentation use bounded, shared Intl
-   formatter caches. `datetime/format-fa-datetime.ts` caches date/time
-   formatters by locale/options, preserves caller-selected calendar, time-zone
-   and date/time style, and gives each UI an explicit invalid-data fallback.
+   formatter caches. Locale identifiers are canonicalized so equivalent BCP-47
+   casing/aliases share entries. `datetime/format-fa-datetime.ts` caches
+   date/time formatters by locale/options, preserves caller-selected calendar,
+   time-zone and date/time style, and gives each UI an explicit invalid-data
+   fallback.
    `datetime/format-fa-number.ts` caches number formatters by locale/options
    while matching native `toLocaleString` defaults and caller-selected
    precision. Default Persian number, date-only, time-only, and full-date

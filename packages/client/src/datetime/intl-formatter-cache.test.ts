@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INTL_FORMATTER_CACHE_LIMIT, IntlFormatterCache } from "./intl-formatter-cache";
+import { canonicalizeIntlLocale, INTL_FORMATTER_CACHE_LIMIT, IntlFormatterCache } from "./intl-formatter-cache";
 
 describe("IntlFormatterCache", () => {
   it("bounds entries and evicts the least-recently-used formatter", () => {
@@ -16,6 +16,11 @@ describe("IntlFormatterCache", () => {
     expect(cache.getOrCreate("fa-IR|default", create("unused"))).toBe("fa-1");
     expect(cache.getOrCreate("en-US|default", create("en-again"))).toBe("en-again-4");
     expect(cache.size).toBe(2);
+  });
+
+  it("canonicalizes locale identifiers before they become cache keys", () => {
+    expect(canonicalizeIntlLocale("en-us")).toBe("en-US");
+    expect(canonicalizeIntlLocale("fa-ir-u-ca-persian")).toBe("fa-IR-u-ca-persian");
   });
 
   it("uses a conservative default bound and rejects invalid limits", () => {

@@ -1,5 +1,11 @@
 export const INTL_FORMATTER_CACHE_LIMIT = 32;
 
+/** Normalize BCP-47 casing/aliases so equivalent locales share a formatter-cache entry. */
+export function canonicalizeIntlLocale(locale: string): string {
+  const [canonicalLocale] = Intl.getCanonicalLocales(locale);
+  return canonicalLocale ?? locale;
+}
+
 /** Small LRU cache for Intl formatter instances, which are comparatively expensive to construct. */
 export class IntlFormatterCache<T> {
   readonly #entries = new Map<string, T>();

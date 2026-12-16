@@ -1,4 +1,4 @@
-import { INTL_FORMATTER_CACHE_LIMIT, IntlFormatterCache } from "./intl-formatter-cache";
+import { canonicalizeIntlLocale, INTL_FORMATTER_CACHE_LIMIT, IntlFormatterCache } from "./intl-formatter-cache";
 
 export interface FormatFaDateTimeOptions {
   /** Intl options are intentionally caller-owned: date-only and local-time labels have different contracts. */
@@ -28,7 +28,8 @@ const DEFAULT_FULL_DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
 };
 
 function formatterFor(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  if (locale === "fa-IR") {
+  const normalizedLocale = locale === "fa-IR" ? locale : canonicalizeIntlLocale(locale);
+  if (normalizedLocale === "fa-IR") {
     if (options === DEFAULT_DATE_OPTIONS) {
       defaultDateTimeFormatter ??= new Intl.DateTimeFormat("fa-IR", DEFAULT_DATE_OPTIONS);
       return defaultDateTimeFormatter;
@@ -45,8 +46,8 @@ function formatterFor(locale: string, options: Intl.DateTimeFormatOptions): Intl
   const normalizedOptions = Object.fromEntries(
     Object.entries(options).sort(([left], [right]) => left.localeCompare(right))
   ) as Intl.DateTimeFormatOptions;
-  const key = JSON.stringify([locale, normalizedOptions]);
-  return formatterCache.getOrCreate(key, () => new Intl.DateTimeFormat(locale, normalizedOptions));
+  const key = JSON.stringify([normalizedLocale, normalizedOptions]);
+  return formatterCache.getOrCreate(key, () => new Intl.DateTimeFormat(normalizedLocale, normalizedOptions));
 }
 
 /** Format an instant with a cached Persian-first Intl formatter and explicit invalid-data fallback. */
