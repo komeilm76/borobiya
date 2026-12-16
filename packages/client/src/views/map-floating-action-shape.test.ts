@@ -20,19 +20,23 @@ describe("floating map action shape", () => {
     expect(read("../App.vue")).not.toContain("app-general-share");
 
     const user = css("./_user/UserMapView.vue");
-    expect(rule(user, ".user-map-view__recenter, .user-map-view__share")).toContain(radius);
-    expect(rule(user, ".user-map-view__search-action")).toContain(radius);
+    expect(rule(user, ".user-map-view__recenter, .user-map-view__share")).not.toContain("border-radius:");
+    expect(rule(user, ".user-map-view__search-action")).not.toContain("border-radius:");
 
     const mission = css("./_user/UserMissionView.vue");
     for (const selector of [".mission-desk__legend-action", ".mission-desk__info-action"]) {
       const anchored = mission.indexOf(`${selector} { position: absolute;`);
       expect(anchored).toBeGreaterThan(-1);
-      expect(mission.slice(anchored, mission.indexOf("}", anchored))).toContain(radius);
+      expect(mission.slice(anchored, mission.indexOf("}", anchored))).not.toContain("border-radius:");
     }
-    expect(rule(mission, ".mission-desk__map-focus :deep(.v-btn)")).toContain(radius);
+    expect(rule(mission, ".mission-desk__map-focus :deep(.v-btn)")).not.toContain("border-radius:");
 
     const admin = css("./_admin/AdminDispatchView.vue");
-    expect(rule(admin, ".admin-dispatch__legend-toggle")).toContain(radius);
+    expect(rule(admin, ".admin-dispatch__legend-toggle")).not.toContain("border-radius:");
+    expect(rule(shell, ".v-btn.v-btn--icon:not(.rounded-circle):not(.rounded-pill)")).toContain("var(--bb-map-action-radius, var(--bb-radius-control, 14px)) !important");
+    for (const source of [user, mission, admin]) {
+      expect(source).not.toMatch(/(?:user-map-view__recenter|user-map-view__share|user-map-view__search-action|mission-desk__legend-action|mission-desk__info-action|mission-desk__map-focus|admin-dispatch__legend-toggle)[^{}]*\{[^{}]*border-radius:/s);
+    }
 
     const canvas = css("../components/map/MapCanvas.vue");
     for (const selector of [

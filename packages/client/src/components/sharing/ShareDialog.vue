@@ -937,8 +937,8 @@ onBeforeUnmount(() => { invalidateSubmission(); cancelPending(); });
 }
 .share-dialog__filter-switch :deep(.v-btn.share-dialog__filter-choice) {
   min-width: 0; min-height: 44px; height: auto;
-  padding-inline: var(--bb-form-dialog-buttonInline); border-radius: 12px;
-  color: var(--bb-color-text); font-size: var(--bb-form-dialog-buttonFont);
+  padding-inline: var(--bb-form-dialog-buttonInline);
+  font-size: var(--bb-form-dialog-buttonFont);
   font-weight: var(--bb-weight-bold); letter-spacing: normal;
 }
 .share-dialog__filter-switch :deep(.v-btn__content) { display: flex; align-items: center; gap: var(--bb-rhythm-r035); white-space: nowrap; }
@@ -963,7 +963,7 @@ onBeforeUnmount(() => { invalidateSubmission(); cancelPending(); });
 }
 .share-dialog__kind-switch :deep(.v-btn.share-dialog__kind-option) {
   min-width: 0; height: auto; min-height: 68px; padding: var(--bb-rhythm-r050) var(--bb-rhythm-r065);
-  border-radius: 12px; letter-spacing: normal; text-align: start; justify-content: flex-start;
+  letter-spacing: normal; text-align: start; justify-content: flex-start;
 }
 .share-dialog__kind-option :deep(.v-btn__content) {
   display: flex; align-items: center; gap: var(--bb-rhythm-r060); width: 100%; white-space: normal;

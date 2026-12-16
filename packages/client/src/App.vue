@@ -17,7 +17,7 @@
         <NetworkStatusIcon />
         <v-menu v-if="auth.isAuthenticated && auth.user?.role === 'user' && !auth.mustCompleteSecurityQuestions && proposalInbox" location="bottom end">
           <template #activator="{ props: inboxProps }">
-            <v-btn v-bind="inboxProps" class="top-nav__bell-btn" icon variant="text" style="border-radius: 14px !important" aria-label="پیشنهادهای مأموریت" @click="proposalInbox?.refresh()">
+            <v-btn v-bind="inboxProps" class="top-nav__bell-btn" icon variant="text" aria-label="پیشنهادهای مأموریت" @click="proposalInbox?.refresh()">
               <v-badge :content="proposalInbox?.total ?? 0" :model-value="!proposalInbox?.failed && (proposalInbox?.total ?? 0) > 0" color="error">
                 <v-icon icon="mdi-bell-outline" />
               </v-badge>
@@ -505,7 +505,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-:global(.top-nav__bell-btn.v-btn--icon) { border-radius: 14px !important; }
 .app-route-pending { display: grid; align-content: center; gap: .35rem;
   min-height: min(65vh, 32rem); padding: 2rem; text-align: center;
   color: var(--bb-color-text); }
@@ -531,7 +530,7 @@ onMounted(async () => {
 :global(.admin-sos-toast__message small) { color: var(--bb-color-muted); font-size: var(--bb-shell-font-toastSmall); line-height: 1.35; overflow-wrap: anywhere; }
 :global(.admin-sos-toast__wrapper .v-snackbar__actions) { gap: .15rem; margin: 0; padding: .35rem .4rem; }
 :global(.admin-sos-toast__wrapper .v-snackbar__actions .v-btn) {
-  min-width: 38px; min-height: 38px; height: 38px; border-radius: var(--bb-shell-radius-toastAction);
+  min-width: 38px; min-height: 38px; height: 38px;
   font-family: var(--bb-font-family); font-size: var(--bb-shell-font-toastSmall); letter-spacing: normal;
 }
 :global(.admin-sos-toast__wrapper .v-snackbar__actions .v-btn:focus-visible) {

@@ -324,7 +324,7 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
   padding: .65rem .85rem calc(.65rem + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid rgba(var(--v-theme-on-surface), .12); background: rgb(var(--v-theme-surface)); }
 .point-route__actions :deep(.v-btn) { flex: 1 1 8rem; min-height: 46px; height: auto;
-  border-radius: 14px !important; font-weight: 800; }
+  font-weight: 800; }
 .point-route__actions--plan :deep(.v-btn) { padding-inline: .5rem; }
 .point-route__actions--plan :deep(.point-route__start) { flex: 1 0 auto; }
 .point-route__actions--plan :deep(.point-route__cancel) { flex: 0 0 auto; }
@@ -337,8 +337,7 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
 .point-route__delete-confirm :deep(.v-card-title) { white-space: normal; overflow-wrap: anywhere; }
 .point-route__delete-confirm :deep(.v-card-text) { overflow-y: auto; overflow-wrap: anywhere; line-height: 1.65; }
 .point-route__delete-confirm :deep(.v-card-actions) { flex-wrap: wrap; gap: .4rem; padding: .5rem .75rem calc(.75rem + env(safe-area-inset-bottom, 0px)); }
-.point-route__delete-confirm :deep(.v-card-actions .v-btn) { min-height: 44px;
-  border-radius: .75rem !important; }
+.point-route__delete-confirm :deep(.v-card-actions .v-btn) { min-height: 44px; }
 @media (max-width: 1023px) {
   section.point-route-shell { left: calc(.75rem + env(safe-area-inset-left, 0px)); right: auto;
     width: min(30rem, calc(100vw - 7.5rem)); }

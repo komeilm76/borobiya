@@ -127,10 +127,10 @@ function ageText(minutes: number): string {
 .device-priority__meta { margin: 0.2rem 0 0; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem;
   color: var(--bb-color-supporting-text); font-size: 0.82rem; line-height: 1.5; }
 .device-priority__meta bdi { overflow-wrap: anywhere; }
-.device-priority__session > .v-btn { flex: none; min-height: 44px; border-radius: var(--bb-radius-button, 12px); }
+.device-priority__session > .v-btn { flex: none; min-height: 44px; }
 .device-priority__confirm p { margin: 0 0 0.5rem; line-height: 1.7; overflow-wrap: anywhere; }
 .device-priority__confirm :deep(.v-alert .v-btn) { display: flex; min-height: 44px; margin-top: 0.5rem; }
-.device-priority__confirm-actions :deep(.v-btn) { border-radius: var(--bb-radius-button, 12px); }
+
 :global(:root.dark .device-priority__card) { border-color: var(--bb-color-outline); background: var(--bb-color-surface); }
 :global(:root.dark .device-priority__header h2), :global(:root.dark .device-priority__name) { color: var(--bb-color-text); }
 :global(:root.dark .device-priority__kicker), :global(:root.dark .device-priority__hint),

@@ -1159,7 +1159,7 @@ onBeforeUnmount(() => {
 .mission-route__navigation--choice-actions { flex: none; margin-top: .45rem; padding-top: .6rem;
   border-top: 1px solid var(--bb-color-outline); }
 .mission-route__navigation--choice-actions :deep(.v-btn) { flex: 1 1 8rem; min-height: 46px; height: auto;
-  border-radius: 14px !important; font-weight: 800; }
+  font-weight: 800; }
 .mission-route__navigation--choice-actions :deep(.v-btn__content) { white-space: normal; text-align: center; }
 .mission-route__elevation-note { flex: none; line-height: 1.45; }
 .mission-route__choice small { font-size: .82rem; line-height: 1.45; color: var(--bb-color-muted); }
@@ -1338,21 +1338,14 @@ onBeforeUnmount(() => {
   }
 }
 .mission-desk--embedded .mission-desk__guidance { top: calc(9rem + env(safe-area-inset-top, 0px)); }
-/* A tonal error is translucent over green map tiles and its red copy loses
-   contrast. Use an opaque theme surface and normal readable foreground. */
+/* Keep positioning and elevation local; shared error-alert tokens own its
+   contrast, surface and semantic icon colors across every route. */
 .mission-desk__load-alert {
   pointer-events: auto;
-  background: rgb(var(--v-theme-surface)) !important;
-  color: rgb(var(--v-theme-on-surface)) !important;
   border: 2px solid rgb(var(--v-theme-error));
   box-shadow: var(--bb-shadow-overlay);
 }
-.mission-desk__load-alert :deep(.v-alert__underlay) { display: none; }
-.mission-desk__load-alert :deep(.v-alert__prepend) { color: rgb(var(--v-theme-error)); }
-.mission-desk__load-alert :deep(.v-btn) {
-  min-height: 44px; color: rgb(var(--v-theme-on-surface));
-  background: var(--bb-color-inset);
-}
+.mission-desk__load-alert :deep(.v-btn) { min-height: 44px; }
 .mission-desk--embedded :deep(.live-panel--fullscreen) { background: transparent; pointer-events: none; }
 .mission-desk--embedded :deep(.live-panel__map) { pointer-events: none; }
 .mission-desk--embedded :deep(.live-panel__members),
@@ -1547,7 +1540,6 @@ onBeforeUnmount(() => {
   top: calc(9.75rem + env(safe-area-inset-top, 0px));
   left: 50%; right: auto; transform: translateX(-50%);
   pointer-events: auto; border: 1px solid rgb(var(--v-theme-error));
-  color: rgb(var(--v-theme-on-surface)); background: rgb(var(--v-theme-surface));
   box-shadow: var(--bb-shadow-overlay);
 }
 .mission-desk__guidance {
@@ -1582,7 +1574,7 @@ onBeforeUnmount(() => {
 .mission-desk__planned-distance { color: var(--bb-color-muted); }
 .mission-desk__guidance-actions { display: flex; align-items: center; gap: .35rem; }
 .mission-desk__guidance--active :deep(.v-btn) { min-width: 44px; min-height: 44px; height: auto;
-  border-radius: 14px !important; font-weight: 800; }
+  font-weight: 800; }
 .mission-desk__guidance--active :deep(.v-btn:focus-visible) { outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
 @media (min-width: 600px) and (max-height: 700px) {
   /* A zoomed/landscape desktop still needs a clear lane above the stage dock. */
@@ -1627,7 +1619,6 @@ onBeforeUnmount(() => {
   bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
   width: 48px; min-width: 48px; height: 48px;
   border: 1px solid rgba(var(--v-theme-on-surface), .1);
-  border-radius: var(--bb-map-action-radius, 50%);
   box-shadow: var(--bb-shadow-overlay); }
 .mission-desk__legend-action:focus-visible { outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
 .mission-desk__info-action { position: absolute; z-index: 10;
@@ -1635,7 +1626,6 @@ onBeforeUnmount(() => {
   bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
   width: 48px; min-width: 48px; height: 48px;
   border: 1px solid rgba(var(--v-theme-on-surface), .1);
-  border-radius: var(--bb-map-action-radius, 50%);
   box-shadow: var(--bb-shadow-overlay); }
 .mission-desk__info-action:focus-visible { outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
 .mission-desk__map-focus {
@@ -1647,7 +1637,7 @@ onBeforeUnmount(() => {
 .mission-desk__map-focus :deep(.v-btn) {
   width: 48px; min-width: 48px; height: 48px;
   border: 1px solid var(--bb-color-outline);
-  border-radius: var(--bb-map-action-radius, 50%); box-shadow: var(--bb-shadow-overlay);
+  box-shadow: var(--bb-shadow-overlay);
 }
 .mission-desk__map-focus :deep(.v-btn:focus-visible) { outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
 @media (min-width: 600px) {

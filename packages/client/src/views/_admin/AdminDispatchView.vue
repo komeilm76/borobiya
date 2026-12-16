@@ -2489,7 +2489,7 @@ async function confirmDeleteSos(): Promise<void> {
 /* Match Map Search's outlined 44px fields and the Travel action rhythm.
    Emergency dispatch remains the sole error-coloured primary action. */
 .admin-dispatch :deep(.v-btn) { min-width: 44px; min-height: 44px; height: auto;
-  border-radius: 14px !important; font-family: var(--bb-font-family); font-weight: 700; letter-spacing: normal; }
+  font-family: var(--bb-font-family); font-weight: 700; letter-spacing: normal; }
 .admin-dispatch :deep(.v-btn:focus-visible) {
   outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
 .admin-dispatch :deep(.v-field), .admin-dispatch :deep(.v-field__input),
@@ -2642,7 +2642,7 @@ async function confirmDeleteSos(): Promise<void> {
 .admin-dispatch__photo-dialog-heading > span { display: inline-flex; align-items: center; gap: .5rem; min-width: 0; }
 .admin-dispatch__photo-dialog-heading > span .v-icon { color: var(--bb-color-primary); }
 .admin-dispatch__photo-dialog :deep(.v-btn), .admin-dispatch__confirmation :deep(.v-btn) {
-  min-height: 44px; min-width: 44px; border-radius: 14px; font-family: var(--bb-font-family); font-weight: 800; letter-spacing: normal; }
+  min-height: 44px; min-width: 44px; font-family: var(--bb-font-family); font-weight: 800; letter-spacing: normal; }
 .admin-dispatch__photo-dialog :deep(.v-btn:focus-visible), .admin-dispatch__confirmation :deep(.v-btn:focus-visible) {
   outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
 .admin-dispatch__confirmation :deep(.v-card-title) { font-family: var(--bb-font-family); font-weight: 800; }
@@ -2764,7 +2764,6 @@ async function confirmDeleteSos(): Promise<void> {
   position: absolute; z-index: 5; right: 1.125rem;
   bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
   width: 44px; height: 44px; min-width: 44px; min-height: 44px;
-  border-radius: var(--bb-map-action-radius, 1rem);
   box-shadow: var(--bb-shadow-overlay);
 }
 .admin-dispatch__legend-toggle:focus-visible {
@@ -3627,10 +3626,10 @@ async function confirmDeleteSos(): Promise<void> {
 .admin-dispatch__eyebrow span { padding-inline: .2rem; opacity: .6; }
 .admin-dispatch__toolbar { gap: .45rem; }
 .admin-dispatch__toolbar-actions { gap: .2rem; }
-/* The responder refresh uses the same quiet surface and shape as queue refresh. */
+/* The responder refresh uses the same quiet surface as queue refresh; its shape comes from the shared button tokens. */
 #dispatch-sidebar .admin-dispatch__toolbar-actions :deep(.v-btn),
 #dispatch-sidebar .admin-dispatch__responders :deep(.admin-dispatch__reload) {
-  border-radius: .7rem; background: var(--bb-color-inset);
+  background: var(--bb-color-inset);
 }
 #dispatch-sidebar .admin-dispatch__content {
   display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0;

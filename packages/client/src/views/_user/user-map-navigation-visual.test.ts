@@ -69,12 +69,11 @@ describe("map navigation card visual language (nonmounted)", () => {
     expect(transport).toContain('تأیید وسیلهٔ انتخابی');
   });
 
-  it("gives real action buttons the same rounded-rectangle shape and tactile size as the other widgets", () => {
-    for (const [source, selector] of [[point, ".point-route__actions"],
-      [routes, ".point-route-choices__footer"],
-      [transport, ".point-transport-choices__footer"],
-      [map, ".user-map-view__journey-actions"]] as const) {
-      expect(source).toMatch(new RegExp(`${selector.replaceAll('.', '\\.')}[^\\n]*:deep\\(\\.v-btn\\)\\s*\\{[^}]*border-radius: 14px !important;`));
+  it("uses the shared shape token for actions instead of per-widget Vuetify overrides", () => {
+    expect(common).toContain("var(--bb-radius-button, 12px) !important");
+    expect(common).toContain("var(--bb-radius-button-compact, 8px) !important");
+    for (const source of [point, routes, transport, map]) {
+      expect(source).not.toMatch(/:deep\(\.v-btn[^)]*\)[^{]*\{[^}]*border-radius:/s);
     }
     expect(point).toContain('variant="text" color="primary" rounded="lg" @click="backToPoint"');
     expect(point).toContain('class="point-route__start" color="primary" variant="flat" rounded="lg"');

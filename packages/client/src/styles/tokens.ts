@@ -177,7 +177,7 @@ export const shellLayout = {
 } as const;
 
 export const shellRadii = { brand: 15, symbol: 34, pill: 999, noteIcon: 12, focus: 2,
-  profileChip: 10.4, profileTheme: 12, toastAction: 11.2 } as const;
+  profileChip: 10.4, profileTheme: 12 } as const;
 
 // Guest entry chrome and sharing feedback have different semantic foregrounds
 // from the signed-in shell. Keep light/dark pairs here so all consuming routes

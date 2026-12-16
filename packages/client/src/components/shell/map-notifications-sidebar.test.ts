@@ -72,6 +72,10 @@ describe("map-only proposal notifications", () => {
     expect(map).toContain('inset-block-start: calc(5rem + env(safe-area-inset-top, 0px))'); // Left search.
     expect(map).toMatch(/\.user-map-view__playback\s*\{[^}]*inset-block-start: calc\(5rem/); // Right history.
     expect(sidebar).toContain('right: calc(0.75rem + env(safe-area-inset-right, 0px));');
+    const launcher = css.split(".map-proposal__bell {")[1]?.split("}")[0] ?? "";
+    expect(launcher).not.toMatch(/border-radius|(?<!-)\bcolor\s*:/);
+    expect(app).not.toContain('style="border-radius: 14px !important"');
+    expect(app).not.toContain('.top-nav__bell-btn.v-btn--icon) { border-radius:');
     const menu = readFileSync(new URL("./MapSidebar.vue", import.meta.url), "utf8");
     expect(menu).toContain('<NetworkStatusIcon class="map-sidebar__network" />');
     expect(menu).toContain('position: absolute; top: -3px; right: -3px; pointer-events: none;');

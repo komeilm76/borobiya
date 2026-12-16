@@ -44,7 +44,7 @@ describe("cards, actions and fields across the app", () => {
     expect(css).not.toMatch(/\.v-card\s*\{[^}]*box-shadow:/); // Never elevate modal and inset cards universally.
     expect(css).toContain('.v-card.bb-surface-card {\n  box-shadow: var(--bb-shadow-surface) !important;');
     expect(css).toContain('.v-card.bb-floating-card {\n  box-shadow: var(--bb-shadow-overlay) !important;');
-    expect(css).toContain(':not(.v-btn--icon):not(.v-btn--tile):not([class*="rounded-"])');
+    expect(css).toContain('.v-btn:is(:not([class*="rounded-"]), .rounded-lg):not(.v-btn--icon):not(.v-btn--tile)');
     expect(css).toContain('border-radius: var(--bb-radius-nested, 16px);');
   });
 
@@ -52,7 +52,7 @@ describe("cards, actions and fields across the app", () => {
     expect(css).toContain(':is(.app-shell, .v-overlay-container) button { font-family: inherit; }');
     expect(css).toContain(':is(.app-shell, .v-overlay-container) .v-btn {\n  font-family: var(--bb-font-family');
     expect(css).toContain('letter-spacing: normal; text-indent: 0; text-transform: none;');
-    expect(css).toContain(':is(.app-shell, .v-overlay-container) .v-field--variant-outlined:not([class*="rounded-"])');
+    expect(css).toContain(':is(.app-shell, .v-overlay-container) .v-field--variant-outlined:is(:not([class*="rounded-"]), .rounded-lg)');
     expect(css).toContain(':not(.v-field--focused):not(.v-field--error):not(.v-field--disabled) .v-field__outline {\n  color: var(--bb-color-outline);\n  --v-field-border-opacity: 1;');
     expect(css).toContain('.v-field-label {\n  color: var(--bb-color-muted); opacity: 1;');
     expect(css).toContain('color: CanvasText;'); // OS high-contrast mode.

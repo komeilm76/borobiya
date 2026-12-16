@@ -8,6 +8,7 @@ const rating = readFileSync(new URL("./MissionRatingPanel.vue", import.meta.url)
 const timeline = readFileSync(new URL("./MissionTimelinePanel.vue", import.meta.url), "utf8");
 const missionView = readFileSync(new URL("./MissionMapCards.vue", import.meta.url), "utf8");
 const missionPage = readFileSync(new URL("../../views/_user/UserMissionView.vue", import.meta.url), "utf8");
+const sharedStyles = readFileSync(new URL("../../styles/tailwind.css", import.meta.url), "utf8");
 
 function luminance(hex: string): number {
   const channel = (i: number) => {
@@ -64,11 +65,15 @@ describe("mission member and rating controls contrast", () => {
       expect(contrast(palettes[theme].error, palettes[theme].surface)).toBeGreaterThanOrEqual(3);
     }
     expect(missionPage).toContain('class="mission-desk__load-alert mt-6" role="alert"');
-    expect(missionPage).toContain('background: rgb(var(--v-theme-surface)) !important;');
-    expect(missionPage).toContain('color: rgb(var(--v-theme-on-surface)) !important;');
     expect(missionPage).toContain('border: 2px solid rgb(var(--v-theme-error));');
-    expect(missionPage).toContain('.mission-desk__load-alert :deep(.v-alert__underlay) { display: none; }');
-    expect(missionPage).toContain('min-height: 44px; color: rgb(var(--v-theme-on-surface));');
+    expect(missionPage).not.toContain('mission-desk__load-alert :deep(.v-alert__underlay)');
+    expect(missionPage).not.toContain('mission-desk__load-alert :deep(.v-alert__prepend)');
+    expect(missionPage).not.toContain('background: rgb(var(--v-theme-surface)) !important;');
+    expect(missionPage).not.toContain('color: rgb(var(--v-theme-on-surface)) !important;');
+    expect(missionPage).toContain('mission-desk__load-alert :deep(.v-btn) { min-height: 44px; }');
+    expect(sharedStyles).toContain('.v-alert.v-alert--variant-tonal.text-error {');
+    expect(sharedStyles).toContain('color: var(--bb-color-text) !important;');
+    expect(sharedStyles).toContain('background: var(--bb-shell-alertFill);');
   });
 
   it("keeps star controls, saved stars and their borders distinguishable in both themes", () => {
