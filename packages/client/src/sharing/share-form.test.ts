@@ -337,6 +337,7 @@ describe("duration wording", () => {
     expect(formatDuration(390, en)).toBe("6 h 30 min");
     expect(formatDuration(10080, en)).toBe("1 wk");
     expect(formatDuration(390, { ...en, numberLocale: "fa-IR" })).toBe("۶ h ۳۰ min");
+    expect(formatDuration(1000 * 1440, { ...en, numberLocale: "en-US" })).toBe("1,000 d");
   });
 
   it("labels every preset chip by the rule rather than as a raw minute count", () => {
