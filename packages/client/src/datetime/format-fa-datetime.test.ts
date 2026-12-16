@@ -37,6 +37,8 @@ describe("formatFaDateTime", () => {
   it("uses the requested fallback for invalid input without constructing an invalid date", () => {
     expect(formatFaDateTime("not an ISO date")).toBe("—");
     expect(formatFaDateTime(Number.NaN, { fallback: "زمان نامشخص" })).toBe("زمان نامشخص");
+    expect(formatFaDateTime(Number.MAX_VALUE, { fallback: "خارج از بازه" })).toBe("خارج از بازه");
+    expect(formatFaDateTime(-Number.MAX_VALUE, { fallback: "خارج از بازه" })).toBe("خارج از بازه");
     expect(formatFaDateTime(null, { fallback: "" })).toBe("");
   });
 });

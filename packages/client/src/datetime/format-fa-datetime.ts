@@ -68,7 +68,9 @@ export function formatFaDateTime(
         ? Date.parse(value)
         : Number.NaN;
   if (!Number.isFinite(timestamp)) return fallback;
-  return formatterFor(config.locale ?? "fa-IR", config.options ?? DEFAULT_DATE_OPTIONS).format(new Date(timestamp));
+  const date = new Date(timestamp);
+  if (!Number.isFinite(date.getTime())) return fallback;
+  return formatterFor(config.locale ?? "fa-IR", config.options ?? DEFAULT_DATE_OPTIONS).format(date);
 }
 
 /** Format only a time, preserving Date#toLocaleTimeString defaults via the shared formatter cache. */

@@ -305,7 +305,7 @@ items below need deliberate quality/product trade-offs.
    `datetime/format-fa-datetime.ts` caches
    date/time formatters by locale/options, preserves caller-selected calendar,
    time-zone and date/time style, and gives each UI an explicit invalid-data
-   fallback.
+   fallback, including finite timestamps outside JavaScript's valid Date range.
    `datetime/format-fa-number.ts` caches number formatters by locale/options
    while matching native `toLocaleString` defaults and caller-selected
    precision. Default Persian number, date-only, time-only, and full-date
