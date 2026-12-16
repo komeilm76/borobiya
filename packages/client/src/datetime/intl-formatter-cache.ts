@@ -7,10 +7,16 @@ export function canonicalizeIntlLocale(locale: string): string {
 }
 
 /** Make equivalent Intl option objects share a deterministic cache key. */
-export function normalizeIntlOptions<T extends object>(options: T): T {
-  const entries = Object.entries(options)
-    .filter(([, value]) => value !== undefined)
-    .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
+export function normalizeIntlOptions<T extends object>(
+  options: T,
+  optionKeys: readonly string[]
+): T {
+  const entries: [string, unknown][] = [];
+  for (const key of optionKeys) {
+    const value = (options as Record<string, unknown>)[key];
+    if (value !== undefined) entries.push([key, value]);
+  }
+  entries.sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
   return Object.fromEntries(entries) as T;
 }
 

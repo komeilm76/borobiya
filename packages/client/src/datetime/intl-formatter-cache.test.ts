@@ -30,13 +30,18 @@ describe("IntlFormatterCache", () => {
   });
 
   it("normalizes equivalent option objects independently of insertion order and undefined values", () => {
-    expect(normalizeIntlOptions({ minute: "2-digit", hour: "numeric", second: undefined })).toEqual({
+    const optionKeys = ["hour", "minute", "second"] as const;
+    expect(normalizeIntlOptions({ minute: "2-digit", hour: "numeric", second: undefined }, optionKeys)).toEqual({
       hour: "numeric",
       minute: "2-digit"
     });
-    expect(normalizeIntlOptions({ hour: "numeric", minute: "2-digit" })).toEqual(
-      normalizeIntlOptions({ minute: "2-digit", hour: "numeric" })
+    expect(normalizeIntlOptions({ hour: "numeric", minute: "2-digit" }, optionKeys)).toEqual(
+      normalizeIntlOptions({ minute: "2-digit", hour: "numeric" }, optionKeys)
     );
+
+    const cyclicOptions: { hour: string; metadata?: unknown } = { hour: "numeric" };
+    cyclicOptions.metadata = cyclicOptions;
+    expect(normalizeIntlOptions(cyclicOptions, ["hour"])).toEqual({ hour: "numeric" });
   });
 
   it("compares equivalent option sets without depending on key order", () => {

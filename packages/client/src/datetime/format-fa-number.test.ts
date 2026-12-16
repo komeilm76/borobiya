@@ -14,4 +14,12 @@ describe("formatFaNumber", () => {
       expect(formatFaNumber(value, { options })).toBe(value.toLocaleString("fa-IR", options));
     }
   });
+
+  it("ignores unrelated cyclic properties just like Intl.NumberFormat", () => {
+    const options = { maximumFractionDigits: 0 } as Intl.NumberFormatOptions & { metadata?: unknown };
+    options.metadata = options;
+    expect(formatFaNumber(1234.56, { options })).toBe(
+      new Intl.NumberFormat("fa-IR", options).format(1234.56)
+    );
+  });
 });

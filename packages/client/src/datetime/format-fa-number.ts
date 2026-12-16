@@ -11,11 +11,35 @@ export interface FormatFaNumberOptions {
   locale?: string;
 }
 
+const NUMBER_FORMAT_OPTION_KEYS = [
+  "localeMatcher",
+  "numberingSystem",
+  "style",
+  "currency",
+  "currencyDisplay",
+  "currencySign",
+  "unit",
+  "unitDisplay",
+  "useGrouping",
+  "minimumIntegerDigits",
+  "minimumFractionDigits",
+  "maximumFractionDigits",
+  "minimumSignificantDigits",
+  "maximumSignificantDigits",
+  "roundingPriority",
+  "roundingIncrement",
+  "roundingMode",
+  "trailingZeroDisplay",
+  "notation",
+  "compactDisplay",
+  "signDisplay"
+] as const;
+
 const formatterCache = new IntlFormatterCache<Intl.NumberFormat>(INTL_FORMATTER_CACHE_LIMIT - 1);
 let defaultPersianFormatter: Intl.NumberFormat | undefined;
 
 function formatterFor(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
-  const normalizedOptions = normalizeIntlOptions(options);
+  const normalizedOptions = normalizeIntlOptions(options, NUMBER_FORMAT_OPTION_KEYS);
   const key = JSON.stringify([locale, normalizedOptions]);
   return formatterCache.getOrCreate(key, () => new Intl.NumberFormat(locale, normalizedOptions));
 }

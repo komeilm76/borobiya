@@ -26,6 +26,15 @@ describe("formatFaDateTime", () => {
     );
   });
 
+  it("ignores unrelated cyclic properties just like Intl.DateTimeFormat", () => {
+    const value = new Date("2026-12-15T12:34:56.000Z");
+    const options = { dateStyle: "medium" } as Intl.DateTimeFormatOptions & { metadata?: unknown };
+    options.metadata = options;
+    expect(formatFaDateTime(value, { options })).toBe(
+      new Intl.DateTimeFormat("fa-IR", options).format(value)
+    );
+  });
+
   it("keeps the Gregorian calendar option available to date pickers", () => {
     const value = new Date("2026-12-15T12:34:56.000Z");
     const options = { year: "numeric", month: "2-digit", day: "2-digit" } as const;

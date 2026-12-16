@@ -14,6 +14,29 @@ export interface FormatFaDateTimeOptions {
   fallback?: string;
 }
 
+const DATE_TIME_FORMAT_OPTION_KEYS = [
+  "localeMatcher",
+  "calendar",
+  "numberingSystem",
+  "dateStyle",
+  "timeStyle",
+  "hour12",
+  "hourCycle",
+  "timeZone",
+  "formatMatcher",
+  "weekday",
+  "era",
+  "year",
+  "month",
+  "day",
+  "dayPeriod",
+  "hour",
+  "minute",
+  "second",
+  "fractionalSecondDigits",
+  "timeZoneName"
+] as const;
+
 const formatterCache = new IntlFormatterCache<Intl.DateTimeFormat>(INTL_FORMATTER_CACHE_LIMIT - 3);
 const DEFAULT_DATE_OPTIONS: Intl.DateTimeFormatOptions = {};
 let defaultDateTimeFormatter: Intl.DateTimeFormat | undefined;
@@ -49,7 +72,7 @@ function formatterFor(locale: string, options: Intl.DateTimeFormatOptions): Intl
       return defaultFullDateTimeFormatter;
     }
   }
-  const normalizedOptions = normalizeIntlOptions(options);
+  const normalizedOptions = normalizeIntlOptions(options, DATE_TIME_FORMAT_OPTION_KEYS);
   const key = JSON.stringify([normalizedLocale, normalizedOptions]);
   return formatterCache.getOrCreate(key, () => new Intl.DateTimeFormat(normalizedLocale, normalizedOptions));
 }
