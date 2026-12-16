@@ -164,7 +164,7 @@
       </v-dialog>
       <MapPointPickerControls v-if="tripStep === 'origin'" overlay place="مبدأ سفر" :mode="originPickMode" :preview="originCenterPreview"
         :error="originPickError" direct-label="نگه‌داشتن روی نقشه"
-        direct-hint="برای انتخاب مبدأ، روی نقطهٔ دلخواه نقشه بزنید یا انگشت یا دکمهٔ چپ ماوس را روی آن نگه دارید."
+        direct-hint="برای انتخاب مبدأ، انگشت یا دکمهٔ چپ ماوس را روی نقطهٔ دلخواه نقشه نگه دارید."
         confirm-id="map-origin-picker-confirm"
         @mode="setOriginPickMode" @confirm="confirmOriginCenter" />
       <MapPointPickerControls v-else overlay place="مقصد سفر"
@@ -666,10 +666,6 @@ function openOriginPicker(): void {
   originPickError.value = null;
   originCenterPreview.value = originPickMode.value === "center" ? centerPinPoint(map.value) : null;
   userControlledCamera.value = true;
-}
-function onOriginMapClick(event: { lngLat: { lat: number; lng: number } }): void {
-  if (!originPickerOpen.value || originPickMode.value !== "direct") return;
-  chooseOrigin({ lat: event.lngLat.lat, lon: event.lngLat.lng });
 }
 function setOriginPickMode(pickMode: MapPickMode): void {
   if (!originPickerOpen.value && !(mode.value === "trips" && !journey.point.value && tripStep.value === "origin")) return;
@@ -2869,7 +2865,6 @@ function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
     fittedFor = null; // The new MapLibre instance has not received this track's camera fit.
     userControlledCamera.value = false; // A gesture on the old instance cannot control the new one.
     map.value?.off("click", ROUTE_ALT_LAYER, onAlternativeRouteClick);
-    map.value?.off("click", onOriginMapClick);
     detachHold?.(); detachHold = null;
     ownMarkerMotion.reset(); ownMarker?.remove(); ownMarker = null;
     destinationMarker?.remove(); destinationMarker = null;
@@ -2908,7 +2903,6 @@ function onMapReady(instance: MapLibreMap, MarkerClass: typeof Marker): void {
   paintPlayback();
   paintPointRoute();
   instance.on("click", ROUTE_ALT_LAYER, onAlternativeRouteClick);
-  instance.on("click", onOriginMapClick);
   syncOwnMarker();
   syncDestinationMarker();
   syncRouteOriginMarker();
