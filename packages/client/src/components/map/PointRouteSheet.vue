@@ -267,7 +267,7 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
   width: min(36rem, calc(100vw - 34rem)); max-width: 100%; }
 .point-route { pointer-events: auto; display: flex; flex-direction: column; max-height: min(70dvh, 36rem); overflow: hidden; }
 .point-route__header { display: flex; flex: 0 0 auto; align-items: center; gap: .35rem;
-  min-height: 54px; padding: .5rem .85rem; border-bottom: 1px solid rgba(var(--v-theme-on-surface), .12); }
+  min-height: 54px; padding: .65rem .85rem; border-bottom: 1px solid rgba(var(--v-theme-on-surface), .12); }
 .point-route__place-icon { display: grid; place-items: center; flex: 0 0 42px; height: 42px;
   border-radius: 14px; color: var(--result-color, rgb(var(--v-theme-primary)));
   background: color-mix(in srgb, var(--result-color, rgb(var(--v-theme-primary))) 13%, transparent); }

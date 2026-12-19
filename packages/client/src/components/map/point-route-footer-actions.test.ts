@@ -18,7 +18,7 @@ describe("selected trip footer actions", () => {
   });
 
   it("gives the header more outer padding while preserving the footer spacing", () => {
-    expect(sheet).toContain("min-height: 54px; padding: .5rem .85rem;");
+    expect(sheet).toContain("min-height: 54px; padding: .65rem .85rem;");
     expect(sheet).toContain("min-height: 70px; padding: .65rem .85rem;");
     expect(sheet).toContain("padding: .65rem .85rem calc(.65rem + env(safe-area-inset-bottom, 0px))");
   });
