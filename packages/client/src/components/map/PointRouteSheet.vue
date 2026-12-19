@@ -60,14 +60,14 @@
           <div class="point-route__actions point-route__actions--initial">
             <v-btn class="point-route__send" icon="mdi-share-variant" variant="tonal" color="primary"
               :disabled="sharePending" aria-label="ارسال مقصد سفر" title="ارسال مقصد سفر" @click="sendPoint" />
-            <v-btn id="point-route-remove-button" class="point-route__remove" icon="mdi-close" color="error" variant="tonal"
-              aria-label="لغو سفر و حذف مقصد" title="لغو سفر" @click="requestDelete" />
             <v-btn class="point-route__bookmark" :icon="tripBookmarked ? 'mdi-bookmark-outline' : 'mdi-bookmark-plus-outline'"
               variant="tonal" color="primary" :disabled="!canBookmarkTrip || tripBookmarked"
               :aria-label="tripBookmarked ? 'این سفر در فهرست ذخیره‌شده‌هاست' : 'ذخیرهٔ این سفر در نشانک‌ها'"
               :title="tripBookmarked ? 'این سفر ذخیره شده است' : 'ذخیرهٔ این سفر'"
               :aria-pressed="tripBookmarked" @click="emit('bookmark-trip')" />
             <v-btn class="point-route__travel" color="primary" variant="flat" rounded="lg" prepend-icon="mdi-navigation-variant" @click="showPlan">سفر</v-btn>
+            <v-btn id="point-route-remove-button" class="point-route__remove" icon="mdi-close" color="error" variant="tonal"
+              aria-label="لغو سفر و حذف مقصد" title="لغو سفر" @click="requestDelete" />
           </div>
         </template>
 
