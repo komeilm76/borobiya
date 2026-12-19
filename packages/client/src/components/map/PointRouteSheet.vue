@@ -267,11 +267,11 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
   width: min(36rem, calc(100vw - 34rem)); max-width: 100%; }
 .point-route { pointer-events: auto; display: flex; flex-direction: column; max-height: min(70dvh, 36rem); overflow: hidden; }
 .point-route__header { display: flex; flex: 0 0 auto; align-items: center; gap: .35rem;
-  min-height: 54px; padding: .25rem .6rem; border-bottom: 1px solid rgba(var(--v-theme-on-surface), .12); }
+  min-height: 54px; padding: .5rem .85rem; border-bottom: 1px solid rgba(var(--v-theme-on-surface), .12); }
 .point-route__place-icon { display: grid; place-items: center; flex: 0 0 42px; height: 42px;
   border-radius: 14px; color: var(--result-color, rgb(var(--v-theme-primary)));
   background: color-mix(in srgb, var(--result-color, rgb(var(--v-theme-primary))) 13%, transparent); }
-.point-route-shell--search-place .point-route__header { min-height: 70px; padding-inline: .85rem; }
+.point-route-shell--search-place .point-route__header { min-height: 70px; padding: .65rem .85rem; }
 .point-route-shell--search-place .point-route__headings strong { font-size: 1.12rem; }
 .point-route__headings { display: grid; flex: 1; min-width: 0; line-height: 1.3; }
 .point-route__headings small { font-size: .8rem; color: rgb(var(--v-theme-primary)); }
@@ -282,7 +282,7 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
   border-bottom: 1px solid rgba(var(--v-theme-on-surface), .1); }
 /* A connected A-to-B rail reads as a trip, not two unrelated address form fields. */
 .point-route__endpoint { position: relative; display: grid; grid-template-columns: 12px 4.25rem minmax(0, 1fr) auto; align-items: center;
-  gap: .55rem; min-width: 0; min-height: 34px; align-items: center; }
+  column-gap: .35rem; row-gap: .55rem; min-width: 0; min-height: 34px; }
 .point-route__endpoint::before { content: ''; width: 11px; height: 11px; border: 2px solid rgb(var(--v-theme-primary));
   border-radius: 50%; background: rgb(var(--v-theme-surface)); }
 .point-route__endpoint:last-child::before { border-color: rgb(var(--v-theme-error)); background: rgb(var(--v-theme-error)); }
@@ -292,8 +292,8 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
 .point-route__endpoint-name { font-weight: 800; font-size: .82rem; }
 /* Full origin/destination details remain readable on narrow phones; the
    containing trip card scrolls when either address grows beyond the viewport. */
-.point-route__endpoint-address { display: block; min-width: 0; white-space: normal;
-  overflow-wrap: anywhere; text-align: start; font-size: .82rem; line-height: 1.5; }
+.point-route__endpoint-address { display: block; justify-self: end; width: max-content; max-width: 100%;
+  min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: start; font-size: .82rem; line-height: 1.5; }
 .point-route__origin-actions { display: flex; flex-wrap: wrap; gap: .35rem; padding: .4rem .85rem; }
 .point-route__origin-actions button { display: inline-flex; align-items: center; justify-content: center; gap: .3rem;
   min-height: 44px; padding: .4rem .7rem; border: 1px solid rgba(var(--v-theme-primary), .4);

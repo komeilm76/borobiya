@@ -84,8 +84,11 @@ describe("progressive trip planning and editing", () => {
     const start = styles.indexOf(selector);
     expect(start).toBeGreaterThan(-1);
     const address = styles.slice(start, styles.indexOf('}', start));
+    expect(address).toContain('justify-self: end; width: max-content; max-width: 100%;');
     expect(address).toContain('min-width: 0; white-space: normal;');
     expect(address).toContain('overflow-wrap: anywhere;');
+    const endpoint = styles.slice(styles.indexOf('.point-route__endpoint[data-v-route-panel] {'));
+    expect(endpoint).toContain('column-gap: .35rem;');
     expect(address).toContain('font-size: .82rem; line-height: 1.5;');
     expect(address).not.toMatch(/text-overflow|overflow:\s*hidden|white-space:\s*nowrap|line-clamp/);
     expect(styles).toMatch(/\.point-route__content\[data-v-route-panel\]\s*\{[^}]*overflow-y: auto;[^}]*overscroll-behavior: contain;[^}]*min-height: 0;/);
