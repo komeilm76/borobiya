@@ -18,9 +18,15 @@ describe("map place search handoff", () => {
     expect(view).toContain('v-show="!isPhone || activeTool === \'search\'"'); // Persistent tablet/desktop widget.
     expect(view).toContain('<PointRouteSheet v-show="mode === \'trips\' && !missionActive" ref="pointSheetRef" :api="journey"');
     expect(view).toContain(':choices-open="routeChoicesOpen || transportChoicesOpen" :picking-origin="originPickerOpen"');
-    expect(view).toContain(':can-choose-origin="!!map && !!auth.user?.id && (auth.user?.role !== \'user\' || missionShare.verified)" :show-search="false"');
+    expect(view).toContain(':show-search="true" :search-term="placeSearch.term.value"');
+    expect(view).toContain('@search-update="placeSearch.update" @search-submit="placeSearch.run()"');
     expect(view).toContain('<PointRouteChoicesSheet :api="journey" :open="routeChoicesOpen && mode === \'trips\' && !missionActive" :show-search="false"');
-    expect(point).toContain('<v-btn v-if="showSearch" icon="mdi-magnify"');
+    expect(point).toContain('<v-text-field v-if="showSearch" class="point-route__search point-route__search--mobile"');
+    expect(point).toContain('<v-btn v-if="showSearch" class="point-route__search--desktop" icon="mdi-magnify"');
+    expect(point).toContain('@click="emit(\'search\')"');
+    expect(view).toContain('@search="openRouteSearch"');
+    expect(point).toContain("@media (max-width: 599px)");
+    expect(point).toContain('@keydown.enter.prevent="emit(\'search-submit\')"');
     expect(choices).toContain('<v-btn v-if="showSearch" icon="mdi-magnify"');
     expect(view).toContain('v-if="isPhone" id="map-tool-search" class="user-map-view__search-action"');
     expect(view).not.toContain('map-navigation-search-toggle');
@@ -88,7 +94,8 @@ describe("map place search handoff", () => {
     expect(view).not.toContain('openSelectedPlaceDetail');
     expect(view).not.toContain('can-show-place-details');
     const sheet = readFileSync(new URL("../../components/map/PointRouteSheet.vue", import.meta.url), "utf8");
-    expect(sheet).toContain('مقصد انتخاب‌شده');
+    expect(sheet).not.toContain('مقصد انتخاب‌شده');
+    expect(sheet).toContain('class="point-route__endpoint-address" dir="auto" :title="destinationAddress">{{ destinationAddress }}</bdi>');
     expect(sheet).not.toContain('point-route-info');
     expect(sheet).not.toContain('<v-bottom-sheet');
     expect(sheet).not.toContain("emit('details')");
@@ -102,7 +109,7 @@ describe("map place search handoff", () => {
   it("keeps the route pin distinct from search results and accessible after list refresh", () => {
     expect(view).toContain('const selectedSearchPlace = computed(');
     expect(view).toContain('matchesSelectedSearchDestination(\n  selectedSearchPlace.value, journey.knownPlace.value, journey.point.value)');
-    expect(view).toContain(':search-place="isSelectedSearchDestination ? journey.knownPlace.value : null"');
+    expect(view).not.toContain(':search-place="isSelectedSearchDestination ? journey.knownPlace.value : null"');
     expect(body('syncSelectedPlaceMarker')).toContain('isSelectedSearchDestination.value ? null : selectedSearchPlace.value');
     expect(body('syncSelectedPlaceMarker')).toContain('openSelectedPlaceRoute()');
     expect(body('openSelectedPlaceRoute')).toContain('selectPlace(selectedSearchPlace.value, true)');

@@ -394,10 +394,11 @@
     </div>
     <PointRouteSheet v-show="mode === 'trips' && !missionActive" ref="pointSheetRef" :api="journey" :reverse="reverse" :origin-reverse="originReverse" :own-position="own.position.value"
       :choices-open="routeChoicesOpen || transportChoicesOpen" :picking-origin="originPickerOpen"
-      :can-choose-origin="!!map && !!auth.user?.id && (auth.user?.role !== 'user' || missionShare.verified)" :show-search="false"
-      :search-place="isSelectedSearchDestination ? journey.knownPlace.value : null" :trip-bookmarked="tripBookmarked"
+      :can-choose-origin="!!map && !!auth.user?.id && (auth.user?.role !== 'user' || missionShare.verified)"
+      :show-search="true" :search-term="placeSearch.term.value" :trip-bookmarked="tripBookmarked"
       :can-bookmark-trip="!!bookmarkOrigin && !!journey.point.value" v-model:confirm-delete-open="routeDeleteConfirmOpen"
-      @start="startPointNavigation" @search="openRouteSearch" @choose-route="openRouteChoices" @choose-transport="openTransportChoices"
+      @start="startPointNavigation" @search="openRouteSearch" @search-update="placeSearch.update" @search-submit="placeSearch.run()"
+      @choose-route="openRouteChoices" @choose-transport="openTransportChoices"
       @choose-origin="openOriginPicker" @choose-destination="openDestinationPicker" @use-gps-origin="useGpsOrigin"
       @bookmark-trip="bookmarkCurrentTrip"
       @dismiss="clearPointRoute" @layout-change="onPointRouteLayoutChange" />

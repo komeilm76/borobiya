@@ -95,15 +95,16 @@ describe("show all current POIs on the map", () => {
     expect(css.code).toContain('outline: 3px solid');
   });
 
-  it("passes only the matching selected result to the existing route card, without invented place data", () => {
+  it("keeps the complete destination in the endpoint content and replaces the duplicate header title with search", () => {
     const card = readFileSync(new URL("../../components/map/PointRouteSheet.vue", import.meta.url), "utf8");
-    expect(view).toContain(':search-place="isSelectedSearchDestination ? journey.knownPlace.value : null"');
-    expect(view).toContain('matchesSelectedSearchDestination(\n  selectedSearchPlace.value, journey.knownPlace.value, journey.point.value)');
-    expect(view).not.toContain('selected.name === place.name && selected.address === place.address');
-    expect(card).toContain("resultAppearance(searchPlace).icon");
-    expect(card).toContain("resultAppearance(searchPlace).label");
-    expect(card).toContain("{{ api.title.value }}");
+    expect(view).not.toContain(':search-place="isSelectedSearchDestination ? journey.knownPlace.value : null"');
+    expect(view).toContain(':search-term="placeSearch.term.value"');
+    expect(view).toContain('@search-update="placeSearch.update"');
+    expect(card).toContain('aria-label="جست‌وجوی مقصد یا مکان"');
     expect(card).toContain("{{ destinationAddress }}");
+    const header = card.slice(card.indexOf('<header class="point-route__header">'), card.indexOf("</header>"));
+    expect(header).toContain("point-route__search");
+    expect(header).not.toContain("api.title.value");
     expect(card).toContain("@click=\"sendPoint\"");
     expect(card).toContain("@click=\"showPlan\"");
     expect(card).not.toContain("rating");

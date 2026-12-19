@@ -64,7 +64,7 @@ describe("progressive trip planning and editing", () => {
     expect(sheet).toContain('انصراف');
     expect(sheet).not.toContain('جزئیات و وسیلهٔ حرکت');
     expect(sheet).not.toContain('زمان و مسافت، برآورد آخرین موقعیت GPS هستند و ترافیک زنده یا رسیدن قطعی را نشان نمی‌دهند.');
-    expect(map).toContain('@search="openRouteSearch" @choose-route="openRouteChoices"');
+    expect(map).toContain('@search-update="placeSearch.update" @search-submit="placeSearch.run()"');
     const styles = css(sheet, "PointRouteSheet.vue");
     expect(styles).toContain('section.point-route-shell[data-v-route-panel] { position: fixed; z-index: 7');
     expect(styles).toContain('left: 0; right: 0; bottom: 0; width: auto;');
@@ -142,7 +142,10 @@ describe("progressive trip planning and editing", () => {
   });
 
   it("preserves search, Back, GPS warnings and arrival while changing steps", () => {
-    expect(sheet).toContain('icon="mdi-magnify" variant="text" aria-label="جست‌وجوی مکان"');
+    expect(sheet).toContain('class="point-route__search point-route__search--mobile" :model-value="searchTerm"');
+    expect(sheet).toContain('@keydown.enter.prevent="emit(\'search-submit\')"');
+    expect(map).toContain(':search-term="placeSearch.term.value"');
+    expect(map).toContain('@search-update="placeSearch.update" @search-submit="placeSearch.run()"');
     expect(map).toContain('function openRouteSearch(): void { void selectTool("search"); }');
     expect(map).toContain('aria-controls="map-search-panel"');
     expect(map.match(/<PlaceSearchPanel :api="placeSearch"/g)).toHaveLength(1);
@@ -178,7 +181,7 @@ describe("progressive trip planning and editing", () => {
     expect(shell).not.toContain('user-map-view__route-choices-toggle');
     expect(app).toContain('<SosTriggerButton v-if="showSosButton"');
     expect(sheet).toContain('title="انتخاب مسیر دیگر" @click="emit(\'choose-route\')"');
-    expect(map).toContain('@search="openRouteSearch" @choose-route="openRouteChoices"');
+    expect(map).toContain('@search-update="placeSearch.update" @search-submit="placeSearch.run()"');
     const phone = shell.slice(shell.indexOf('@media (max-width: 599px) {', shell.indexOf('/* Tablet panels still scroll')));
     expect(phone).toContain('inset-block-end: calc(4.25rem + env(safe-area-inset-bottom, 0px))');
     expect(phone).toContain('inset-block-end: calc(var(--bb-map-navigation-sheet-height, 15rem) + 4rem)');

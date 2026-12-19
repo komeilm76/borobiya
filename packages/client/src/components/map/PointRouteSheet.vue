@@ -2,17 +2,18 @@
   <!-- The same nonmodal point -> travel flow on phones, tablets and desktops. -->
   <Transition :name="sheetTransitionName">
   <section v-if="api.point.value && api.sheetOpen.value && !choicesOpen && !pickingOrigin"
-    class="point-route-shell" :class="{ 'point-route-shell--expanded': step === 'plan', 'point-route-shell--search-place': !!searchPlace && step === 'point' }"
+    class="point-route-shell" :class="{ 'point-route-shell--expanded': step === 'plan' }"
     role="region" aria-label="مقصد و برنامه‌ریزی سفر" @keydown.esc.stop.prevent="onEscape">
     <v-card id="map-point-route-sheet" class="point-route bb-floating-card bb-map-navigation-card bb-motion-rise" elevation="3" rounded="xl" dir="rtl" tabindex="-1">
       <header class="point-route__header">
-        <span class="point-route__place-icon" :style="searchPlace && step === 'point' ? { '--result-color': resultAppearance(searchPlace).color } : undefined">
-          <v-icon :icon="searchPlace && step === 'point' ? resultAppearance(searchPlace).icon : 'mdi-map-marker'" size="23" aria-hidden="true" />
-        </span>
-        <div class="point-route__headings"><small>{{ step === 'plan' ? 'برنامه‌ریزی سفر' : searchPlace ? resultAppearance(searchPlace).label : 'مقصد انتخاب‌شده' }}</small>
-          <strong :title="api.title.value">{{ api.title.value }}</strong></div>
-        <v-btn v-if="showSearch" icon="mdi-magnify" variant="text" aria-label="جست‌وجوی مکان" title="جست‌وجوی مکان"
-          @click="emit('search')" />
+        <v-text-field v-if="showSearch" class="point-route__search point-route__search--mobile" :model-value="searchTerm"
+          placeholder="جست‌وجوی نام مکان یا خیابان" aria-label="جست‌وجوی مقصد یا مکان"
+          prepend-inner-icon="mdi-magnify" density="compact" variant="outlined" rounded="lg"
+          hide-details clearable autocomplete="off" maxlength="200"
+          @update:model-value="emit('search-update', String($event ?? ''))"
+          @keydown.enter.prevent="emit('search-submit')" />
+        <v-btn v-if="showSearch" class="point-route__search--desktop" icon="mdi-magnify" variant="text"
+          aria-label="جست‌وجوی مکان" title="جست‌وجوی مکان" @click="emit('search')" />
       </header>
 
       <div class="point-route__content">
@@ -138,8 +139,6 @@ import type { usePointRoute } from "@/composables/use-point-route";
 import type { OwnMapFix } from "@/composables/use-own-map-position";
 import { createShareAttemptFence, selectedPointShare } from "@/map/selected-point-share";
 import { transportLabel } from "@/map/transport-options";
-import { resultAppearance } from "@/map/search-result-presentation";
-import type { GeocodeResult } from "@shared/index";
 const sheetTransitionName = useMotion().transitionName("bb-motion-rise");
 const props = defineProps<{
   api: ReturnType<typeof usePointRoute>;
@@ -152,9 +151,9 @@ const props = defineProps<{
   tripBookmarked?: boolean;
   canBookmarkTrip?: boolean;
   showSearch: boolean;
-  searchPlace?: GeocodeResult | null;
+  searchTerm: string;
 }>();
-const emit = defineEmits<{ start: []; dismiss: []; search: []; 'choose-route': []; 'choose-transport': []; 'choose-origin': []; 'choose-destination': []; 'use-gps-origin': []; 'bookmark-trip': []; 'layout-change': [] }>();
+const emit = defineEmits<{ start: []; dismiss: []; search: []; 'search-update': [value: string]; 'search-submit': []; 'choose-route': []; 'choose-transport': []; 'choose-origin': []; 'choose-destination': []; 'use-gps-origin': []; 'bookmark-trip': []; 'layout-change': [] }>();
 const confirmDeleteOpen = defineModel<boolean>("confirmDeleteOpen", { default: false });
 const step = ref<"point" | "plan">("point");
 const shareFeedback = ref("");
@@ -268,15 +267,13 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
 .point-route { pointer-events: auto; display: flex; flex-direction: column; max-height: min(70dvh, 36rem); overflow: hidden; }
 .point-route__header { display: flex; flex: 0 0 auto; align-items: center; gap: .35rem;
   min-height: 54px; padding: .65rem .85rem; border-bottom: 1px solid rgba(var(--v-theme-on-surface), .12); }
-.point-route__place-icon { display: grid; place-items: center; flex: 0 0 42px; height: 42px;
-  border-radius: 14px; color: var(--result-color, rgb(var(--v-theme-primary)));
-  background: color-mix(in srgb, var(--result-color, rgb(var(--v-theme-primary))) 13%, transparent); }
-.point-route-shell--search-place .point-route__header { min-height: 70px; padding: .65rem .85rem; }
-.point-route-shell--search-place .point-route__headings strong { font-size: 1.12rem; }
-.point-route__headings { display: grid; flex: 1; min-width: 0; line-height: 1.3; }
-.point-route__headings small { font-size: .8rem; color: rgb(var(--v-theme-primary)); }
-.point-route__headings strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; }
-.point-route__header :deep(.v-btn) { flex: 0 0 auto; min-width: 44px; height: 44px; }
+.point-route__search--mobile { display: none; flex: 1 1 auto; min-width: 0; }
+.point-route__search--desktop { display: inline-flex; flex: 0 0 auto; min-width: 44px; height: 44px; }
+.point-route__search--mobile :deep(.v-input) { width: 100%; min-width: 0; }
+.point-route__search :deep(.v-field) { min-height: 44px; }
+.point-route__search :deep(.v-field__input) { min-height: 44px; padding-block: .45rem; }
+.point-route__search :deep(.v-field__prepend-inner),
+.point-route__search :deep(.v-field__append-inner) { align-items: center; }
 .point-route__content { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
 .point-route__endpoints { display: grid; gap: .3rem; padding: .7rem .85rem;
   border-bottom: 1px solid rgba(var(--v-theme-on-surface), .1); }
@@ -359,6 +356,8 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
 }
 @media (max-width: 599px) {
   section.point-route-shell { left: 0; right: 0; bottom: 0; width: auto; }
+  .point-route__search--mobile { display: block; }
+  .point-route__search--desktop { display: none; }
   /* Match active guidance: the dock reaches the bottom edge, while two 48px
      action rows and the workspace tabs remain above its measured top. */
   .point-route.bb-map-navigation-card { border-radius: var(--bb-radius-card, 24px) var(--bb-radius-card, 24px) 0 0 !important;
