@@ -37,6 +37,7 @@ describe("progressive trip planning and editing", () => {
     expect(map).toContain("function chooseSavedTrip(trip: SavedTrip): void");
     expect(map).toContain('aria-label="سفرهای ذخیره‌شده"');
   });
+
   it("uses one nonmodal responsive sheet for point and travel, with full-size controls", () => {
     expect(sheet).toContain('<section v-if="api.point.value && api.sheetOpen.value && !choicesOpen && !pickingOrigin"');
     expect(sheet).toContain('role="region" aria-label="مقصد و برنامه‌ریزی سفر"');
@@ -53,7 +54,7 @@ describe("progressive trip planning and editing", () => {
     expect(sheet).toContain('step.value = "point"');
     expect(sheet).toContain('props.api.routesVisible.value = false');
     expect(sheet).toContain('props.api.routesVisible.value = true');
-    expect(sheet).toContain('ارسال</v-btn>');
+    expect(sheet).toContain('class="point-route__send" icon="mdi-share-variant"');
     expect(sheet).toContain('سفر</v-btn>');
     expect(sheet).toContain('انتخاب وسیلهٔ دیگر');
     expect(sheet).toContain('انتخاب مسیر دیگر');

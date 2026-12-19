@@ -13,8 +13,6 @@
           <strong :title="api.title.value">{{ api.title.value }}</strong></div>
         <v-btn v-if="showSearch" icon="mdi-magnify" variant="text" aria-label="جست‌وجوی مکان" title="جست‌وجوی مکان"
           @click="emit('search')" />
-        <v-btn id="point-route-remove-button" icon="mdi-close" color="error" variant="text"
-          aria-label="حذف مقصد و مسیر" title="حذف مقصد و مسیر" @click="requestDelete" />
       </header>
 
       <div class="point-route__content">
@@ -60,13 +58,16 @@
             <textarea :value="shareFallback" readonly dir="ltr" @focus="selectShareFallback" />
           </label>
           <div class="point-route__actions point-route__actions--initial">
-            <v-btn variant="tonal" color="primary" rounded="lg" prepend-icon="mdi-share-variant" :disabled="sharePending" @click="sendPoint">ارسال</v-btn>
-            <v-btn color="primary" variant="flat" rounded="lg" prepend-icon="mdi-navigation-variant" @click="showPlan">سفر</v-btn>
+            <v-btn class="point-route__send" icon="mdi-share-variant" variant="tonal" color="primary"
+              :disabled="sharePending" aria-label="ارسال مقصد سفر" title="ارسال مقصد سفر" @click="sendPoint" />
             <v-btn class="point-route__bookmark" :icon="tripBookmarked ? 'mdi-bookmark-outline' : 'mdi-bookmark-plus-outline'"
               variant="tonal" color="primary" :disabled="!canBookmarkTrip || tripBookmarked"
               :aria-label="tripBookmarked ? 'این سفر در فهرست ذخیره‌شده‌هاست' : 'ذخیرهٔ این سفر در نشانک‌ها'"
               :title="tripBookmarked ? 'این سفر ذخیره شده است' : 'ذخیرهٔ این سفر'"
               :aria-pressed="tripBookmarked" @click="emit('bookmark-trip')" />
+            <v-btn class="point-route__travel" color="primary" variant="flat" rounded="lg" prepend-icon="mdi-navigation-variant" @click="showPlan">سفر</v-btn>
+            <v-btn id="point-route-remove-button" class="point-route__remove" icon="mdi-close" color="error" variant="tonal"
+              aria-label="لغو سفر و حذف مقصد" title="لغو سفر" @click="requestDelete" />
           </div>
         </template>
 
@@ -97,6 +98,8 @@
             <v-btn class="point-route__start" color="primary" variant="flat" rounded="lg" prepend-icon="mdi-navigation-variant"
               :disabled="!api.point.value" @click="emit('start')">{{ !ownPosition ? 'شروع و انتظار برای GPS' : api.manualOrigin.value ? 'شروع راهبری از GPS' : 'شروع سفر' }}</v-btn>
             <v-btn variant="text" color="primary" rounded="lg" @click="backToPoint" class="point-route__cancel">انصراف</v-btn>
+            <v-btn id="point-route-remove-button" class="point-route__remove" icon="mdi-close" color="error" variant="tonal"
+              aria-label="لغو سفر و حذف مقصد" title="لغو سفر" @click="requestDelete" />
             <v-btn v-if="api.error.value || (!api.routes.value.length && !api.loading.value)"
               class="point-route__retry" icon="mdi-refresh" variant="tonal" color="primary" rounded="lg"
               aria-label="محاسبهٔ دوبارهٔ مسیر" title="محاسبهٔ دوبارهٔ مسیر" :disabled="api.loading.value"
@@ -335,8 +338,12 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
 .point-route__actions--plan :deep(.v-btn) { padding-inline: .5rem; }
 .point-route__actions--plan :deep(.point-route__start) { flex: 1 0 auto; }
 .point-route__actions--plan :deep(.point-route__cancel) { flex: 0 0 auto; }
+.point-route__actions--initial :deep(.point-route__send),
+.point-route__actions--initial :deep(.point-route__bookmark),
+.point-route__actions--initial :deep(.point-route__remove),
 .point-route__actions--plan :deep(.point-route__retry),
-.point-route__actions--initial :deep(.point-route__bookmark) { flex: 0 0 46px; min-width: 46px; padding-inline: 0; }
+.point-route__actions--plan :deep(.point-route__remove) { flex: 0 0 46px; min-width: 46px; padding-inline: 0; }
+.point-route__actions--initial :deep(.point-route__travel) { flex: 1 1 8rem; }
 /* Prefer moving a complete touch target to another row over splitting its label. */
 .point-route__actions :deep(.v-btn__content) { white-space: nowrap; text-align: center; }
 .point-route__header :deep(.v-btn:focus-visible), .point-route button:focus-visible, .point-route textarea:focus-visible {

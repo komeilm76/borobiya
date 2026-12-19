@@ -64,7 +64,7 @@ describe("map navigation card visual language (nonmounted)", () => {
     expect(map).toContain('.user-map-view__search-dialog .place-search__content) {\n    flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto;');
     expect(map).toContain('بازگشت به برنامهٔ سفر');
     expect(map).toContain('توقف و پایان سفر');
-    expect(point).toContain('aria-label="حذف مقصد و مسیر"');
+    expect(point).toContain('aria-label="لغو سفر و حذف مقصد"');
     expect(routes).toContain('بازگشت بدون تغییر');
     expect(transport).toContain('تأیید وسیلهٔ انتخابی');
   });

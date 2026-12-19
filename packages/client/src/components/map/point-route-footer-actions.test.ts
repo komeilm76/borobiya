@@ -1,0 +1,25 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const sheet = readFileSync(new URL("./PointRouteSheet.vue", import.meta.url), "utf8");
+
+describe("selected trip footer actions", () => {
+  it("uses an icon-only send action and keeps the bookmark immediately beside it", () => {
+    const actions = sheet.slice(sheet.indexOf('<div class="point-route__actions point-route__actions--initial">'), sheet.indexOf("</div>", sheet.indexOf('<div class="point-route__actions point-route__actions--initial">')));
+    expect(actions).toContain('class="point-route__send" icon="mdi-share-variant"');
+    expect(actions).toContain('aria-label="ارسال مقصد سفر"');
+    expect(actions.indexOf("point-route__send")).toBeLessThan(actions.indexOf("point-route__bookmark"));
+    expect(actions.indexOf("point-route__bookmark")).toBeLessThan(actions.indexOf("point-route__travel"));
+    expect(actions).toContain('class="point-route__travel"');
+    expect(actions).toContain('class="point-route__remove" icon="mdi-close"');
+  });
+
+  it("moves the confirmed cancel action from the header into both footer states", () => {
+    const header = sheet.slice(sheet.indexOf("<header class=\"point-route__header\">"), sheet.indexOf("</header>"));
+    expect(header).not.toContain("point-route-remove-button");
+    expect(sheet.match(/id="point-route-remove-button"/g)).toHaveLength(2);
+    expect(sheet).toContain('@click="requestDelete"');
+    expect(sheet).toContain('<v-dialog v-model="confirmDeleteOpen"');
+    expect(sheet).toContain("class=\"point-route__actions point-route__actions--plan\"");
+  });
+});
