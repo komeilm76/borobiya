@@ -8,9 +8,11 @@ describe("selected trip footer actions", () => {
     const actions = sheet.slice(sheet.indexOf('<div class="point-route__actions point-route__actions--initial">'), sheet.indexOf("</div>", sheet.indexOf('<div class="point-route__actions point-route__actions--initial">')));
     expect(actions).toContain('class="point-route__send" icon="mdi-share-variant"');
     expect(actions).toContain('aria-label="ارسال مقصد سفر"');
+    // The footer is RTL, so its first DOM action sits at the right edge.
+    // Close is rightmost and Send is immediately beside it to the left.
+    expect(actions.indexOf("point-route__remove")).toBeLessThan(actions.indexOf("point-route__send"));
     expect(actions.indexOf("point-route__send")).toBeLessThan(actions.indexOf("point-route__bookmark"));
     expect(actions.indexOf("point-route__bookmark")).toBeLessThan(actions.indexOf("point-route__travel"));
-    expect(actions.indexOf("point-route__travel")).toBeLessThan(actions.indexOf("point-route__remove"));
     expect(actions).toContain('class="point-route__travel"');
     expect(actions).toContain('class="point-route__remove" icon="mdi-close"');
   });
