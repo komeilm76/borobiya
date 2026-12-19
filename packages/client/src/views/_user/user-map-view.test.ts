@@ -438,7 +438,9 @@ describe("hold-to-select destination and map navigation", () => {
   it("presents selected-point sharing, travel planning and accessible guidance without a guessed speed limit", () => {
     const sheet = readFileSync(new URL("../../components/map/PointRouteSheet.vue", import.meta.url), "utf8");
     const transport = readFileSync(new URL("../../components/map/PointTransportChoicesSheet.vue", import.meta.url), "utf8");
-    for (const label of ["مقصد انتخاب‌شده", "زمان تقریبی سفر", "مسافت", "ارسال", "سفر", "شروع سفر", "انتخاب وسیلهٔ دیگر", "انتخاب مسیر دیگر", "حذف مقصد"]) expect(sheet).toContain(label);
+    for (const label of ["زمان تقریبی سفر", "مسافت", "ارسال", "سفر", "شروع سفر", "انتخاب وسیلهٔ دیگر", "انتخاب مسیر دیگر", "حذف مقصد"]) expect(sheet).toContain(label);
+    const header = sheet.slice(sheet.indexOf('<header class="point-route__header">'), sheet.indexOf("</header>"));
+    expect(header).not.toContain("مقصد انتخاب‌شده");
     expect(transport).toContain("transportOptions");
     expect(sheet).toContain('api.address.value');
     expect(sheet).toContain('useShare()');
