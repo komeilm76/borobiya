@@ -49,11 +49,12 @@ describe("map place search handoff", () => {
     const panel = readFileSync(new URL("../../components/map/PlaceSearchPanel.vue", import.meta.url), "utf8");
     expect(view).toContain('class="user-map-view__trip-sheet-handle"');
     expect(view).not.toContain('user-map-view__trip-search-close');
-    expect(view).toContain('class="user-map-view__trip-search-back" @click="closeTripPickerSearch"');
+    expect(view).toContain('class="user-map-view__trip-search-back"');
+    expect(view).toContain('@click="tripPickerSavedTripsActive ? closeTripPickerSavedTrips() : closeTripPickerSearch()"');
     expect(view).toContain('margin-top: 1rem; /* Keep the outlined field clear of the persistent menu and mission-inbox launchers. */');
     expect(view).toContain('tripPickerSheetExpanded.value = !tripPickerSheetExpanded.value');
     expect(view).toContain('tripPickerSearchActive.value = true');
-    expect(view).toContain('v-show="!isPhone || !tripPickerSearchActive"');
+    expect(view).toContain('v-show="!tripPickerSavedTripsActive && (!isPhone || !tripPickerSearchActive)"');
     expect(view).toContain('height: 100dvh; max-height: 100dvh; border-radius: 0;');
     expect(view).toContain('tripPickerObserver = new ResizeObserver(update)');
     expect(view).toContain('map.value?.setPadding({ top: 0, right: 0, bottom: nextPadding, left: 0 })');

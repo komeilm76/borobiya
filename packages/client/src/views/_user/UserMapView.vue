@@ -42,7 +42,8 @@
       ref="tripPickerEl"
       class="user-map-view__point-picker user-map-view__point-picker--open" role="group"
       :class="{ 'user-map-view__point-picker--expanded': tripPickerSheetExpanded,
-        'user-map-view__point-picker--searching': tripPickerSearchActive }"
+        'user-map-view__point-picker--searching': tripPickerSearchActive,
+        'user-map-view__point-picker--saved-trips': tripPickerSavedTripsActive }"
       :aria-label="tripStep === 'origin' ? 'انتخاب مبدأ سفر روی نقشه' : 'انتخاب مقصد سفر روی نقشه'">
       <div v-if="isPhone" class="user-map-view__trip-sheet-header">
         <button type="button" class="user-map-view__trip-sheet-handle"
@@ -50,14 +51,15 @@
           :aria-expanded="tripPickerSheetExpanded" @click="toggleTripPickerSheet">
           <span aria-hidden="true" />
         </button>
-        <span v-if="!tripPickerSearchActive" class="user-map-view__trip-sheet-title">
+        <span v-if="!tripPickerSearchActive && !tripPickerSavedTripsActive" class="user-map-view__trip-sheet-title">
           {{ tripPickerSheetExpanded ? 'برگهٔ سفر' : 'انتخاب سفر' }}
         </span>
-        <button v-else type="button" class="user-map-view__trip-search-back" @click="closeTripPickerSearch">
+        <button v-else type="button" class="user-map-view__trip-search-back"
+          @click="tripPickerSavedTripsActive ? closeTripPickerSavedTrips() : closeTripPickerSearch()">
           بازگشت به سفر
         </button>
       </div>
-      <div v-if="isPhone" class="user-map-view__trip-search-row">
+      <div v-if="isPhone && !tripPickerSavedTripsActive" class="user-map-view__trip-search-row">
         <PlaceSearchPanel class="user-map-view__trip-search-panel"
           :api="placeSearch" :ready="!!map" :compact="true" :results-visible="tripPickerSearchActive"
           :distance-origin="searchDistanceOrigin" :distance-caption="searchDistanceCaption" :trip-actions="true"
@@ -65,8 +67,13 @@
           @set-origin="chooseSearchPlaceAsOrigin" @set-destination="chooseSearchPlaceAsDestination"
           @share-place="shareSearchPlace" />
       </div>
-      <p v-if="placeShareFeedback" class="user-map-view__trip-share-feedback" role="status">{{ placeShareFeedback }}</p>
-      <div v-show="!isPhone || !tripPickerSearchActive" class="user-map-view__point-picker-content">
+      <p v-if="placeShareFeedback && !tripPickerSavedTripsActive" class="user-map-view__trip-share-feedback" role="status">{{ placeShareFeedback }}</p>
+      <div v-if="tripPickerSavedTripsActive" class="user-map-view__saved-trips-full-list" role="list"
+        aria-label="همهٔ سفرهای نشانک‌شده">
+        <SavedTripBookmarkCard v-for="trip in savedTrips" :key="trip.id" :trip="trip"
+          @select="chooseSavedTripFromFullList" @edit="openSavedTripEditor" @delete="requestDeleteSavedTrip" />
+      </div>
+      <div v-show="!tripPickerSavedTripsActive && (!isPhone || !tripPickerSearchActive)" class="user-map-view__point-picker-content">
       <div class="user-map-view__saved-places" role="list" aria-label="نقاط ذخیره‌شده">
         <v-chip
           size="small"
@@ -117,29 +124,24 @@
       <section v-if="savedTrips.length" class="user-map-view__saved-trips user-map-view__saved-trips--mobile"
         aria-label="سفرهای ذخیره‌شده">
         <h3 class="user-map-view__saved-trips-title">سفرهای نشانک‌شده</h3>
-        <div class="user-map-view__saved-trips-list" role="list">
-          <SavedTripBookmarkCard v-for="trip in savedTrips.slice(0, 2)" :key="trip.id" :trip="trip"
-            @select="chooseSavedTrip" @edit="openSavedTripEditor" @delete="requestDeleteSavedTrip" />
+        <div class="user-map-view__saved-trips-list user-map-view__saved-trips-list--mobile" role="list"
+          :class="{ 'user-map-view__saved-trips-list--expanded': savedTripsInlineExpanded }">
+          <SavedTripBookmarkCard v-for="trip in savedTrips.slice(0, savedTripsInlineExpanded ? savedTrips.length : 2)"
+            :key="trip.id" :trip="trip" @select="chooseSavedTrip" @edit="openSavedTripEditor"
+            @delete="requestDeleteSavedTrip" />
         </div>
-        <v-btn v-if="savedTrips.length > 2" class="user-map-view__saved-trips-more" variant="tonal" color="primary"
-          rounded="lg" prepend-icon="mdi-chevron-down" @click="savedTripsDialogOpen = true">
-          نمایش همهٔ سفرها ({{ savedTrips.length }})
-        </v-btn>
+        <div v-if="savedTrips.length > 2" class="user-map-view__saved-trips-actions">
+          <v-btn class="user-map-view__saved-trips-more" variant="text" color="primary" rounded="lg"
+            :prepend-icon="savedTripsInlineExpanded ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+            @click="savedTripsInlineExpanded = !savedTripsInlineExpanded">
+            {{ savedTripsInlineExpanded ? 'نمایش کمتر' : 'نمایش سفرهای بیشتر' }}
+          </v-btn>
+          <v-btn class="user-map-view__saved-trips-all" variant="tonal" color="primary" rounded="lg"
+            prepend-icon="mdi-chevron-down" @click="openAllSavedTrips">
+            نمایش همهٔ سفرها ({{ savedTrips.length }})
+          </v-btn>
+        </div>
       </section>
-      <v-dialog v-model="savedTripsDialogOpen" class="user-map-view__saved-trips-dialog" max-width="560" scrollable>
-        <v-card class="user-map-view__saved-trips-modal" rounded="xl" dir="rtl">
-          <v-card-title class="user-map-view__saved-trips-modal-title">
-            <span>سفرهای نشانک‌شده</span>
-            <v-btn icon="mdi-close" variant="text" aria-label="بستن فهرست سفرها" @click="savedTripsDialogOpen = false" />
-          </v-card-title>
-          <v-card-text class="user-map-view__saved-trips-modal-list">
-            <div class="user-map-view__saved-trips-list" role="list" aria-label="همهٔ سفرهای نشانک‌شده">
-              <SavedTripBookmarkCard v-for="trip in savedTrips" :key="trip.id" :trip="trip"
-                @select="chooseSavedTripFromModal" @edit="openSavedTripEditor" @delete="requestDeleteSavedTrip" />
-            </div>
-          </v-card-text>
-        </v-card>
-      </v-dialog>
       <v-dialog v-model="editSavedTripDialogOpen" max-width="440" dir="rtl">
         <v-card rounded="xl" class="pa-4">
           <v-card-title class="text-subtitle-1 font-weight-bold px-0 pt-0">ویرایش نام سفر نشانک‌شده</v-card-title>
@@ -711,6 +713,7 @@ watch(tripPickerEl, (el) => {
   if (!el) {
     tripPickerSheetExpanded.value = false;
     tripPickerSearchActive.value = false;
+    tripPickerSavedTripsActive.value = false;
     placeShareFeedback.value = "";
     document.documentElement.style.removeProperty("--bb-map-trip-picker-height");
     if (lastMapPaddingBottom !== 0) {
@@ -901,7 +904,7 @@ function loadSavedPlaces(): SavedPlace[] {
 }
 const savedPlaces = ref<SavedPlace[]>(loadSavedPlaces());
 const savedTrips = ref<SavedTrip[]>(loadSavedTrips());
-const savedTripsDialogOpen = ref(false);
+const savedTripsInlineExpanded = ref(false);
 const editSavedTripDialogOpen = ref(false);
 const editingSavedTripId = ref<string | null>(null);
 const editSavedTripOriginLabel = ref("");
@@ -960,14 +963,15 @@ function confirmDeleteSavedTrip(): void {
   }
   cancelDeleteSavedTrip();
 }
-function chooseSavedTripFromModal(trip: SavedTrip): void {
-  savedTripsDialogOpen.value = false;
+function chooseSavedTripFromFullList(trip: SavedTrip): void {
+  closeTripPickerSavedTrips();
   chooseSavedTrip(trip);
 }
 watch(() => auth.user?.id, () => {
   savedPlaces.value = loadSavedPlaces();
   savedTrips.value = loadSavedTrips();
-  savedTripsDialogOpen.value = false;
+  savedTripsInlineExpanded.value = false;
+  closeTripPickerSavedTrips();
   cancelEditSavedTrip();
   cancelDeleteSavedTrip();
 });
@@ -1097,13 +1101,25 @@ function useGpsOrigin(): void {
 const tripPickerOpen = ref(false);
 const tripPickerSheetExpanded = ref(false);
 const tripPickerSearchActive = ref(false);
+const tripPickerSavedTripsActive = ref(false);
 const placeShareFeedback = ref("");
 function openTripPickerSearch(): void {
   tripPickerSearchActive.value = true;
+  tripPickerSavedTripsActive.value = false;
   tripPickerSheetExpanded.value = true;
 }
 function closeTripPickerSearch(): void {
   tripPickerSearchActive.value = false;
+  tripPickerSavedTripsActive.value = false;
+  tripPickerSheetExpanded.value = false;
+}
+function openAllSavedTrips(): void {
+  tripPickerSearchActive.value = false;
+  tripPickerSavedTripsActive.value = true;
+  tripPickerSheetExpanded.value = true;
+}
+function closeTripPickerSavedTrips(): void {
+  tripPickerSavedTripsActive.value = false;
   tripPickerSheetExpanded.value = false;
 }
 function toggleTripPickerSheet(): void {
@@ -3298,15 +3314,11 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 .user-map-view__saved-trips--desktop { display: none; }
 .user-map-view__saved-trips-title { margin: 0 0 .35rem; color: rgb(var(--v-theme-on-surface)); font-size: .8rem; font-weight: 800; }
 .user-map-view__saved-trips-list { display: grid; gap: .4rem; min-width: 0; }
-.user-map-view__saved-trips-more { width: 100%; min-height: 38px; margin-top: .4rem; font-size: .8rem; }
-.user-map-view__saved-trips-modal { display: flex; flex-direction: column; min-height: 0; }
-.user-map-view__saved-trips-modal-title { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-.user-map-view__saved-trips-modal-list { overflow-y: auto; overscroll-behavior: contain; }
-.user-map-view__saved-trips-modal-list .user-map-view__saved-trips-list { gap: .55rem; }
-:global(.user-map-view__saved-trips-dialog.v-dialog > .v-overlay__content) {
-  width: min(560px, calc(100vw - 1rem)); max-width: calc(100vw - 1rem); margin: .5rem auto;
-}
-:global(.user-map-view__saved-trips-dialog.v-dialog > .v-overlay__content > .v-card) { max-height: calc(100dvh - 1rem); }
+.user-map-view__saved-trips-list--mobile { max-height: 10rem; overflow-y: auto; overscroll-behavior: contain; }
+.user-map-view__saved-trips-list--mobile.user-map-view__saved-trips-list--expanded { max-height: min(15rem, 34dvh); }
+.user-map-view__saved-trips-actions { display: grid; grid-template-columns: 1fr 1.2fr; gap: .2rem; margin-top: .2rem; }
+.user-map-view__saved-trips-actions .v-btn { min-width: 0; min-height: 34px; padding-inline: .35rem; font-size: .8rem; }
+.user-map-view__saved-trips-full-list { display: none; }
 @media (min-width: 600px) {
   .user-map-view__saved-trips--mobile { display: none; }
   .user-map-view__saved-trips--desktop { display: grid; }
@@ -3315,7 +3327,6 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
     scrollbar-width: thin;
   }
   .user-map-view__point-picker--open { max-height: min(72dvh, 34rem); }
-  :global(.user-map-view__saved-trips-dialog.v-dialog > .v-overlay__content) { width: 560px; max-width: min(560px, calc(100vw - 3rem)); }
 }
 .user-map-view__save-place-form { display: flex; align-items: center; gap: .35rem; margin-bottom: .5rem; }
 .user-map-view__point-picker--open {
@@ -3933,6 +3944,10 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view__point-picker--expanded {
     height: 100dvh; max-height: 100dvh; border-radius: 0;
     padding-top: calc(.55rem + env(safe-area-inset-top, 0px));
+  }
+  .user-map-view__point-picker--saved-trips .user-map-view__saved-trips-full-list {
+    display: flex; flex: 1 1 auto; flex-direction: column; gap: .55rem;
+    min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .1rem .1rem .25rem;
   }
   .user-map-view__trip-sheet-header {
     display: flex; flex: 0 0 44px; align-items: center; justify-content: center; gap: .4rem;

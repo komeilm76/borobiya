@@ -23,6 +23,17 @@ function body(name: string): string {
 }
 
 describe("UserMapView live overlay", () => {
+  it("keeps bookmarked trips compact by default and provides an expanded full-sheet list", () => {
+    expect(view).toContain('savedTrips.slice(0, savedTripsInlineExpanded ? savedTrips.length : 2)');
+    expect(view).toContain("@click=\"savedTripsInlineExpanded = !savedTripsInlineExpanded\"");
+    expect(view).toContain("@click=\"openAllSavedTrips\"");
+    expect(view).toContain("tripPickerSavedTripsActive.value = true");
+    expect(view).toContain("tripPickerSheetExpanded.value = true");
+    expect(view).toContain('v-show="!tripPickerSavedTripsActive && (!isPhone || !tripPickerSearchActive)"');
+    expect(view).toContain('v-if="tripPickerSavedTripsActive" class="user-map-view__saved-trips-full-list"');
+    expect(view).toContain('.user-map-view__point-picker--saved-trips .user-map-view__saved-trips-full-list');
+  });
+
   it("formats repeated route ETA updates through the shared time formatter", () => {
     expect(view).toContain('formatFaTime(Date.now() + durationSec * 1000, { options: { hour: "2-digit", minute: "2-digit", hour12: false } })');
     expect(view).not.toContain('toLocaleTimeString("fa-IR"');

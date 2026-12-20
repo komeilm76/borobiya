@@ -5,10 +5,14 @@ const view = readFileSync(new URL("./UserMapView.vue", import.meta.url), "utf8")
 const card = readFileSync(new URL("../../components/map/SavedTripBookmarkCard.vue", import.meta.url), "utf8");
 
 describe("saved trip bookmarks", () => {
-  it("shows two mobile cards with a full-width all-trips dialog and a scrollable four-card desktop list", () => {
-    expect(view).toContain("savedTrips.slice(0, 2)");
+  it("keeps the mobile list compact, expands inline with scrolling, and offers a full-sheet all-trips view", () => {
+    expect(view).toContain("savedTrips.slice(0, savedTripsInlineExpanded ? savedTrips.length : 2)");
     expect(view).toContain("class=\"user-map-view__saved-trips-more\"");
-    expect(view).toContain("class=\"user-map-view__saved-trips-dialog\"");
+    expect(view).toContain("user-map-view__saved-trips-list--expanded { max-height: min(15rem, 34dvh);");
+    expect(view).toContain("@click=\"openAllSavedTrips\"");
+    expect(view).toContain("'user-map-view__point-picker--saved-trips': tripPickerSavedTripsActive");
+    expect(view).toContain("user-map-view__saved-trips-full-list");
+    expect(view).not.toContain("user-map-view__saved-trips-dialog");
     expect(view).toContain("max-height: 17.5rem; overflow-y: auto");
     expect(view).toContain("max-height: min(72dvh, 34rem)");
     expect(view).toContain("@media (min-width: 600px)");
@@ -21,6 +25,6 @@ describe("saved trip bookmarks", () => {
     expect(view).toContain("function saveEditedTrip(): void");
     expect(view).toContain("function confirmDeleteSavedTrip(): void");
     expect(view).toContain("persistSavedTrips();");
-    expect(view).toContain("function chooseSavedTripFromModal(trip: SavedTrip): void");
+    expect(view).toContain("function chooseSavedTripFromFullList(trip: SavedTrip): void");
   });
 });
