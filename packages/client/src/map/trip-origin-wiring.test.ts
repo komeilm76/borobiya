@@ -41,7 +41,8 @@ describe("manual travel origin map picker", () => {
     expect(map).toContain('if ((isPhone.value || originPickerOpen.value) &&');
     expect(map.indexOf('else if (originPickerOpen.value) cancelOriginPicker()'))
       .toBeLessThan(map.indexOf('else if (activeTool.value) closeTool()'));
-    expect(map).toContain('v-show="!originPickerOpen"');
+    expect(map).toContain('class="user-map-view__point-picker user-map-view__point-picker--open"');
+    expect(map).toContain('.user-map-view--picking-origin .user-map-view__search { display: none !important; }');
     expect(map).toContain('.user-map-view--picking-origin .user-map-view__search { display: none !important; }');
     expect(map).toContain(':global(.user-map-view--picking-origin .maplibregl-marker *) { pointer-events: none !important; }');
     expect(map).toContain('if (activeTool.value) closeTool(false)');

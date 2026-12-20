@@ -48,7 +48,7 @@ describe("on-map labels for each user-workspace point state", () => {
     expect(css).toContain('.bb-map-point[data-bb-point-edge] .bb-map-point__caption::after { display: none; }');
     expect(css).toContain('border-top: 3px solid var(--bb-pin, #1468c9);');
     expect(css).toContain('border-bottom: 3px solid var(--bb-pin, #1468c9);');
-    expect(userMap).toContain('element: createMapPointElement("end", "مکان انتخاب‌شده؛ نمایش مسیر"), anchor: "center"');
+    expect(userMap).toContain('element: createMapPointElement("end", "مکان جست‌وجوشده؛ نمایش روی نقشه"), anchor: "center"');
     expect(userMap).not.toContain('new markerConstructor({ color: "#dc483e" })');
     expect(css).toContain('var(--bb-point-label-y, 0px)');
     expect(css).toContain('[data-bb-point-edge="top"]');

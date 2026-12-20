@@ -85,7 +85,9 @@ describe("map-only proposal notifications", () => {
     // Two-row rail: compass is to the left of SOS, below the notification bell.
     expect(phone).toMatch(/\.maplibregl-ctrl-top-right\)\s*\{[^}]*inset-block-end: calc\(4\.25rem/);
     expect(phone).toContain('right: calc(7.75rem + env(safe-area-inset-right, 0px));');
-    expect(phone).toContain('.user-map-view__search-action');
+    expect(phone).not.toContain('.user-map-view__search-action');
+    expect(phone).toContain('.user-map-view__trip-sheet-handle');
+    expect(phone).toContain('bottom: calc(var(--bb-map-trip-picker-height, 21rem) + .75rem)');
     expect(phone).toContain('.maplibregl-ctrl-bottom-right');
   });
 });

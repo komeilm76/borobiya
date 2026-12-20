@@ -63,7 +63,7 @@ describe("own and companion marker design", () => {
     expect(own).not.toContain('mdi-navigation-variant');
     expect(own).toContain('ownMarkerMotion.move({ lon: fix.lon, lat: fix.lat,');
     expect(own).not.toContain('new markerConstructor({ color:');
-    expect(body("syncSelectedPlaceMarker")).toContain('element: createMapPointElement("end", "مکان انتخاب‌شده؛ نمایش مسیر"), anchor: "center"');
+    expect(body("syncSelectedPlaceMarker")).toContain('element: createMapPointElement("end", "مکان جست‌وجوشده؛ نمایش روی نقشه"), anchor: "center"');
     expect(body("onMapReady")).toContain('ownMarker?.remove(); ownMarker = null;');
     expect(rule(":global(.user-map-view .user-map-view__own-marker)")).toContain("width: 48px; height: 48px;");
     expect(rule(":global(.user-map-view .user-map-view__own-marker-icon)")).toContain("background: rgb(var(--v-theme-primary));");

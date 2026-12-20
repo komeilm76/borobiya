@@ -32,7 +32,8 @@ describe('assigned-mission tools share the steps phone dock (source contracts, n
     expect(mission).toContain('variable: "--bb-map-mission-sheet-height"');
     expect(mission).toContain('hasDockedToolSheet: computed(() => !!desk.activeMission.value');
     expect(map).toContain("'user-map-view--mission-docked': mode === 'missions' && !!missionWorkspace?.hasDockedToolSheet");
-    expect(map).toContain('.user-map-view--mission-docked .user-map-view__search-action {');
+    expect(map).not.toContain('.user-map-view__search-action');
+    expect(map).toContain('.user-map-view--mission-docked .user-map-view__share {');
     expect(map).toContain('.user-map-view--mission-active.user-map-view--mission-docked .user-map-view__share {');
     expect(mission).toContain('.mission-desk--docked-tool .mission-desk__info-action {');
     expect(mission).toContain('.mission-desk--active.mission-desk--docked-tool .mission-desk__map-focus,');

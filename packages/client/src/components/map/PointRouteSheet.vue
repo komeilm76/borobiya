@@ -11,7 +11,7 @@
           prepend-inner-icon="mdi-magnify" density="compact" variant="outlined" rounded="lg"
           hide-details clearable autocomplete="off" maxlength="200"
           @update:model-value="emit('search-update', String($event ?? ''))"
-          @keydown.enter.prevent="emit('search-submit')" />
+          @focus="emit('search-focus')" @keydown.enter.prevent="emit('search-submit')" />
         <v-btn v-if="showSearch" class="point-route__search--desktop" icon="mdi-magnify" variant="text"
           aria-label="جست‌وجوی مکان" title="جست‌وجوی مکان" @click="emit('search')" />
       </header>
@@ -153,7 +153,7 @@ const props = defineProps<{
   showSearch: boolean;
   searchTerm: string;
 }>();
-const emit = defineEmits<{ start: []; dismiss: []; search: []; 'search-update': [value: string]; 'search-submit': []; 'choose-route': []; 'choose-transport': []; 'choose-origin': []; 'choose-destination': []; 'use-gps-origin': []; 'bookmark-trip': []; 'layout-change': [] }>();
+const emit = defineEmits<{ start: []; dismiss: []; search: []; 'search-focus': []; 'search-update': [value: string]; 'search-submit': []; 'choose-route': []; 'choose-transport': []; 'choose-origin': []; 'choose-destination': []; 'use-gps-origin': []; 'bookmark-trip': []; 'layout-change': [] }>();
 const confirmDeleteOpen = defineModel<boolean>("confirmDeleteOpen", { default: false });
 const step = ref<"point" | "plan">("point");
 const shareFeedback = ref("");

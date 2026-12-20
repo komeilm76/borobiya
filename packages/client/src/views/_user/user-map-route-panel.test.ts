@@ -120,7 +120,7 @@ describe("progressive trip planning and editing", () => {
     expect(map).toContain('v-if="journey.point.value && journey.navigating.value && !journey.sheetOpen.value"');
     expect(map).not.toContain('VBottomSheet');
     expect(bar).not.toContain('map-navigation-search-toggle');
-    expect(map).toContain('id="map-tool-search" class="user-map-view__search-action"');
+    expect(map).not.toContain('id="map-tool-search"');
     expect(bar).toContain('سرعت فعلی');
     expect(bar).toContain('حد مجاز');
     expect(bar).toContain('زمان باقی‌مانده');
@@ -147,8 +147,8 @@ describe("progressive trip planning and editing", () => {
     expect(map).toContain(':search-term="placeSearch.term.value"');
     expect(map).toContain('@search-update="placeSearch.update" @search-submit="placeSearch.run()"');
     expect(map).toContain('function openRouteSearch(): void { void selectTool("search"); }');
-    expect(map).toContain('aria-controls="map-search-panel"');
-    expect(map.match(/<PlaceSearchPanel :api="placeSearch"/g)).toHaveLength(1);
+    expect(map).toContain('class="user-map-view__trip-search-panel"');
+    expect(map.match(/<PlaceSearchPanel\b/g)).toHaveLength(2);
     expect(map).toContain('function openRouteSearch(): void { void selectTool("search"); }');
     expect(map).toContain('journey.gpsWarning.value');
     expect(map).toContain('navigationAlert.playArrival()');
@@ -214,8 +214,9 @@ describe("progressive trip planning and editing", () => {
     expect(sheet).toContain('role="region"'); // No overlay focus trap: the map and actions remain reachable.
   });
 
-  it("keeps Search below SOS and above trip sheets; History and Sharing use their tabs", () => {
-    expect(map).toContain('v-if="isPhone" id="map-tool-search" class="user-map-view__search-action"');
+  it("keeps search inside the trip sheet; History and Sharing use their tabs", () => {
+    expect(map).not.toContain('id="map-tool-search"');
+    expect(map).toContain('user-map-view__point-picker--expanded');
     expect(map).toContain(':id="`map-mode-${item.id}`"');
     expect(map).toContain('modelValue: activeTool.value === "search"');
     expect(map).toContain('modelValue: activeTool.value === "history"');

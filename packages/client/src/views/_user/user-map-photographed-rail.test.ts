@@ -25,12 +25,13 @@ describe("photographed mission and sharing map controls", () => {
 
   it("uses two right-aligned phone columns in Sharing and closed Missions", () => {
     const phone = mapCss.slice(mapCss.indexOf('@media (max-width: 599px) {'));
-    const controls = phone.slice(phone.indexOf('/* Search/Location are the lower row;'));
+    const controls = phone.slice(phone.indexOf('/* Location is the lower row;'));
     const share = block(controls, '.user-map-view__share');
     expect(share).toContain('inset-inline-start: calc(.75rem + env(safe-area-inset-right, 0px));');
     expect(share).toContain('inset-block-end: calc(7.75rem + env(safe-area-inset-bottom, 0px));');
     expect(block(controls, '.user-map-view__recenter')).toContain('inset-block-end: calc(.75rem + env(safe-area-inset-bottom, 0px));');
-    expect(block(phone, '.user-map-view__search-action')).toContain('inset-inline-start: calc(4.25rem + env(safe-area-inset-right, 0px));');
+    expect(phone).not.toContain('.user-map-view__search-action');
+    expect(phone).toContain('.user-map-view__point-picker--expanded');
     expect(block(phone, '.user-map-view--mission-active.user-map-view--mission-steps .user-map-view__share'))
       .toContain('right: calc(.75rem + env(safe-area-inset-right, 0px)); left: auto;');
     // A 361px CSS viewport: each 48px hit target has an 8px gap to its neighbor.

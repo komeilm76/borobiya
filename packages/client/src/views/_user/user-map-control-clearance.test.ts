@@ -26,7 +26,8 @@ describe("shared map icon clearance", () => {
     expect(map).toContain("'user-map-view--navigating': isPhone && journey.navigating.value && !journey.sheetOpen.value");
     expect(map).toContain("if (next === \"sharing\") void selectTool(\"live\")");
     expect(map).toContain("--bb-map-navigation-sheet-height");
-    expect(map).toContain(".user-map-view--navigating .user-map-view__search-action");
+    expect(map).not.toContain(".user-map-view__search-action");
+    expect(map).toContain(".user-map-view--navigating .user-map-view__share");
     expect(map).toContain(".user-map-view--navigating .user-map-view__share");
     expect(map).toContain(".user-map-view--navigating .user-map-view__recenter");
     expect(map).toContain(".user-map-view--navigating .user-map-view__canvas :deep(.maplibregl-ctrl-top-right)");
@@ -53,7 +54,8 @@ describe("shared map icon clearance", () => {
     expect(7.75 - (4.25 + 3)).toBe(.5);
     expect(mapCss).toContain('inset-block-end: calc(.75rem + env(safe-area-inset-bottom, 0px));');
     expect(mapCss).toContain('inset-block-end: calc(4.25rem + env(safe-area-inset-bottom, 0px));');
-    expect(mapCss).toContain('inset-inline-start: calc(4.25rem + env(safe-area-inset-right, 0px));');
+    expect(mapCss).not.toContain('.user-map-view__search-action');
+    expect(mapCss).toContain('.user-map-view__point-picker--expanded');
     expect(mapCss).toContain('right: calc(7.75rem + env(safe-area-inset-right, 0px));');
     const missionCss = parse(mission).descriptor.styles[0]!.content;
     const phone = missionCss.slice(missionCss.indexOf('@media (max-width: 599px) {'));

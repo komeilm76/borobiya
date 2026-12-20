@@ -12,7 +12,7 @@ function body(name: string): string {
 }
 
 describe("map place search handoff", () => {
-  it("uses one shared phone Search action and a persistent wide-screen widget", () => {
+  it("uses an embedded Trip search field and keeps the wide-screen widget", () => {
     const point = readFileSync(new URL("../../components/map/PointRouteSheet.vue", import.meta.url), "utf8");
     const choices = readFileSync(new URL("../../components/map/PointRouteChoicesSheet.vue", import.meta.url), "utf8");
     expect(view).toContain('v-show="!isPhone || activeTool === \'search\'"'); // Persistent tablet/desktop widget.
@@ -28,14 +28,42 @@ describe("map place search handoff", () => {
     expect(point).toContain("@media (max-width: 599px)");
     expect(point).toContain('@keydown.enter.prevent="emit(\'search-submit\')"');
     expect(choices).toContain('<v-btn v-if="showSearch" icon="mdi-magnify"');
-    expect(view).toContain('v-if="isPhone" id="map-tool-search" class="user-map-view__search-action"');
+    expect(view).not.toContain('id="map-tool-search"');
+    expect(view).toContain('class="user-map-view__trip-search-panel"');
+    expect(view).toContain('@focus="openTripPickerSearch"');
+    expect(view).toContain('function openTripPickerSearch(): void {');
+    expect(view).toContain('tripPickerSheetExpanded.value = true');
+    expect(view).toContain('@show-all="showTripSearchResultsOnMap"');
+    expect(view).toContain('searchDistanceOrigin');
+    expect(view).toContain('searchDistanceCaption');
     expect(view).not.toContain('map-navigation-search-toggle');
     expect(view).not.toContain('user-map-view__mission-search');
     expect(view).toContain('const wasSearching = activeTool.value === "search";'); // Resize reuses the one search surface.
     expect(view).toContain('if (wasSearching) void nextTick(');
-    expect(view.match(/<PlaceSearchPanel :api="placeSearch"/g)).toHaveLength(1);
+    expect(view.match(/<PlaceSearchPanel\b/g)).toHaveLength(2);
     expect(view).not.toContain('id="map-navigation-search"');
     expect(view).toContain("document.getElementById('map-search-panel')?.focus({ preventScroll: true })");
+  });
+
+  it("keeps Trip search inside an adjustable bottom sheet with distances and explicit place actions", () => {
+    const panel = readFileSync(new URL("../../components/map/PlaceSearchPanel.vue", import.meta.url), "utf8");
+    expect(view).toContain('class="user-map-view__trip-sheet-handle"');
+    expect(view).toContain('tripPickerSheetExpanded.value = !tripPickerSheetExpanded.value');
+    expect(view).toContain('tripPickerSearchActive.value = true');
+    expect(view).toContain('v-show="!isPhone || !tripPickerSearchActive"');
+    expect(view).toContain('height: 100dvh; max-height: 100dvh; border-radius: 0;');
+    expect(view).toContain('tripPickerObserver = new ResizeObserver(update)');
+    expect(view).toContain('map.value?.setPadding({ top: 0, right: 0, bottom: nextPadding, left: 0 })');
+    expect(view).toContain('bottom: calc(var(--bb-map-trip-picker-height, 21rem) + 4.25rem)');
+    expect(panel).toContain('haversineMetres(origin, { lat: place.lat, lon: place.lon })');
+    expect(view).toContain('pendingTripOrigin.value ?? journey.manualOrigin.value');
+    expect(panel).toContain('@click="$emit(\'set-origin\', place)"');
+    expect(panel).toContain('@click="$emit(\'set-destination\', place)"');
+    expect(panel).toContain('@click="$emit(\'share-place\', place)"');
+    expect(body("selectPlace")).not.toContain('journey.select(');
+    expect(body("selectPlace")).toContain('tripPickerSheetExpanded.value = false');
+    expect(body("chooseSearchPlaceAsDestination")).toContain('journey.select({ lat: place.lat, lon: place.lon }, place)');
+    expect(body("shareSearchPlace")).toContain('selectedPointShare({ lat: place.lat, lon: place.lon })');
   });
 
   it("opens a real full-screen, scrollable search dialog on phones without changing history or desktop panels", () => {
@@ -48,14 +76,13 @@ describe("map place search handoff", () => {
     expect(view).toContain('scrollable: true');
     expect(view).toContain('aria-label="بستن جست‌وجو"');
     expect(view).toContain('id="map-search-panel"');
-    expect(view).toContain('<PlaceSearchPanel :api="placeSearch" :ready="!!map" @select="selectPlace" @show-all="showAllSearchResults" />');
+    expect(view).toContain('<PlaceSearchPanel :api="placeSearch" :ready="!!map" :distance-origin="searchDistanceOrigin"');
     expect(view).toContain('modelValue: activeTool.value === "history"');
     expect(view).toContain('class="user-map-view__history-dialog"');
     expect(view).toContain('tool === "search" && restoreFocus && isPhone.value && (mode.value === "history" || mode.value === "sharing")');
     expect(view).toContain('activeTool.value = returnTool;');
-    expect(body("selectPlace")).toContain('const changeTab = mode.value !== "trips";');
-    expect(body("selectPlace")).toContain('query: workspaceTabQuery(route.query, "trips")');
-    expect(body("selectPlace")).toContain('mode.value === "trips" && journey.sheetOpen.value');
+    expect(body("selectPlace")).not.toContain("journey.select(");
+    expect(body("selectPlace")).not.toContain("router.push(");
     expect(view).toContain('class="user-map-view__live-dialog"');
     const { descriptor } = parse(view, { filename: "UserMapView.vue" });
     const css = compileStyle({ source: descriptor.styles[0]!.content, filename: "UserMapView.vue", id: "data-v-search-test", scoped: true });
@@ -73,20 +100,20 @@ describe("map place search handoff", () => {
     expect(view).toContain(binding);
     expect(view.indexOf(binding)).toBeGreaterThan(view.indexOf('const placeSearch = usePlaceSearch('));
     expect(view).not.toContain('watch(() => journey.point.value, (point) => {\n  if (!point) placeSearch.deselect();\n}, { flush: "sync" });');
-    expect(body("selectPlace")).toContain('journey.select({ lat: place.lat, lon: place.lon }, place)');
+    expect(body("selectPlace")).not.toContain("journey.select(");
   });
 
-  it("routes a current search hit to one navigation sheet without a duplicate POI modal", () => {
+  it("focuses a current search hit without changing the trip destination", () => {
     const selection = body("selectPlace");
     expect(selection).toContain('bounds.contains([place.lon, place.lat])');
-    expect(selection).toContain('if (current !== place) return;');
-    expect(selection).toContain('if (!placeSearch.select(place)) return;');
+    expect(selection).toContain('if (current !== place || !placeSearch.select(place)) return;');
     expect(selection).toContain('instance.flyTo(');
     expect(selection).toContain('offset: [0, offsetY]');
     expect(selection).toContain('{ placeSearchSelection: true }');
     expect(selection).toContain('closeTool(false)');
-    expect(selection).toContain('removeSelectedCompanion()');
-    expect(selection).toContain('journey.select({ lat: place.lat, lon: place.lon }, place)');
+    expect(selection).not.toContain('removeSelectedCompanion()');
+    expect(selection).not.toContain('journey.select(');
+    expect(selection).not.toContain('router.push(');
     expect(selection).not.toContain('placeSearch.clear()');
     expect(view).toContain('<PointRouteSheet v-show="mode === \'trips\' && !missionActive" ref="pointSheetRef" :api="journey"');
     expect(view).not.toContain('PlaceDetailSheet');
@@ -111,8 +138,8 @@ describe("map place search handoff", () => {
     expect(view).toContain('matchesSelectedSearchDestination(\n  selectedSearchPlace.value, journey.knownPlace.value, journey.point.value)');
     expect(view).not.toContain(':search-place="isSelectedSearchDestination ? journey.knownPlace.value : null"');
     expect(body('syncSelectedPlaceMarker')).toContain('isSelectedSearchDestination.value ? null : selectedSearchPlace.value');
-    expect(body('syncSelectedPlaceMarker')).toContain('openSelectedPlaceRoute()');
-    expect(body('openSelectedPlaceRoute')).toContain('selectPlace(selectedSearchPlace.value, true)');
+    expect(body('syncSelectedPlaceMarker')).toContain('focusSelectedPlace()');
+    expect(body('focusSelectedPlace')).toContain('selectPlace(selectedSearchPlace.value, true)');
     expect(view).toContain('watch(() => placeSearch.selectedPlaceId.value,');
     expect(body('attachHold')).toContain('journey.select({ lat: location.lat, lon: location.lng })');
   });

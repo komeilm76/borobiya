@@ -19,7 +19,7 @@ describe("map sharing quick action", () => {
     expect(view).not.toContain('@click="broadcast.toggle()"');
     expect(view).toContain('void broadcast.refreshPriority()');
     expect(view).toContain('class="user-map-view__history-dialog"');
-    expect(view).toContain('id="map-tool-search" class="user-map-view__search-action"');
+    expect(view).not.toContain('id="map-tool-search"');
     const { descriptor } = parse(view, { filename: "UserMapView.vue" });
     expect(compileStyle({ source: descriptor.styles[0]!.content, id: "data-v-share", filename: "UserMapView.vue", scoped: true }).errors).toEqual([]);
   });

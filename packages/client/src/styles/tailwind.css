@@ -644,14 +644,14 @@ a {
   body:has(.app-shell--map .admin-dispatch) {
     min-height: 100dvh; height: 100dvh; overflow: hidden;
   }
-  /* Keep the 48px SOS one row above the shared Search action. */
+  /* Keep the SOS action one row above the map's Location control. */
   .app-shell--map .sos-fab.sos-fab {
     inset-block-end: calc(4.25rem + env(safe-area-inset-bottom, 0px));
     inset-inline-start: calc(0.75rem + env(safe-area-inset-right, 0px));
   }
   /* The measured sheet height already includes safe-area padding. Keep SOS
-   * above the dock without adding that inset twice; Search remains reachable
-   * below it and route alternatives are available inside the trip planner. */
+   * above the dock without adding that inset twice; route alternatives remain
+   * available inside the trip planner. */
   .app-shell--map:has(.user-map-view--route-preview) .sos-fab.sos-fab {
     inset-block-end: calc(var(--bb-map-point-sheet-height, 48dvh) + 4rem);
   }

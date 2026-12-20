@@ -57,7 +57,7 @@ describe("mobile map viewport and overlay tools", () => {
     expect(mapCss).toContain('width: min(25rem, calc(50vw - 1.5rem));');
   });
 
-  it("keeps the icon-only SOS accessible above Search without enlarging it", () => {
+  it("keeps the icon-only SOS accessible above Location without enlarging it", () => {
     const phoneShell = shell.split("@media (max-width: 599px) {").at(-1)!;
     const mapSos = phoneShell.match(/\.app-shell--map \.sos-fab\.sos-fab\s*\{([^}]*)\}/)?.[1];
     expect(mapSos).toContain("inset-block-end: calc(4.25rem + env(safe-area-inset-bottom, 0px))");
@@ -68,17 +68,20 @@ describe("mobile map viewport and overlay tools", () => {
     expect(sosTrigger).toContain('@click="$emit(\'trigger\')"');
   });
 
-  it("opens full-size phone dialogs from workspace tabs and the single common Search action", () => {
+  it("opens full-size phone dialogs from workspace tabs and keeps Trip search in its sheet", () => {
     expect(view).toContain("useIsPhone()");
     expect(view).toContain(':id="`map-mode-${item.id}`"');
     expect(view).toContain('if (next === "history") void selectTool("history");');
     expect(view).toContain('else if (next === "sharing") void selectTool("live");');
     expect(view).toContain('if (next === "sharing") void selectTool("live");');
     expect(view).toContain('else if (next === "history") { void selectTool("history"); frameCamera(); }');
-    expect(view).toContain('id="map-tool-search" class="user-map-view__search-action"');
-    expect(view).toContain('v-if="isPhone" id="map-tool-search"');
-    expect(view).toContain('aria-controls="map-search-panel"');
-    expect(view).toContain(":aria-expanded=\"activeTool === 'search'\" @click=\"selectTool('search')\"");
+    expect(view).not.toContain('id="map-tool-search"');
+    expect(view).not.toContain('user-map-view__search-action');
+    expect(view).toContain('class="user-map-view__trip-search-panel"');
+    expect(view).toContain('tripPickerSearchActive');
+    expect(view).toContain('user-map-view__point-picker--expanded');
+    expect(view).toContain('@focus="openTripPickerSearch"');
+    expect(view).toContain('function toggleTripPickerSheet(): void');
     expect(view).not.toContain('user-map-view__dock-frame');
     expect(view).not.toContain('v-bottom-navigation');
     expect(view).not.toContain('user-map-view__mission-search');
@@ -119,7 +122,7 @@ describe("mobile map viewport and overlay tools", () => {
     expect(view).toContain('async function selectTool(next: MapTool | null | undefined)');
     expect(view).toContain('const selected = next ?? null;');
     expect(view).toContain('const previous = activeTool.value;');
-    expect(view).toContain('tool === "search" ? "map-tool-search" : `map-mode-${tool === "live" ? "sharing" : "history"}`');
+    expect(view).toContain('tool === "search" ? "map-search-panel" : `map-mode-${tool === "live" ? "sharing" : "history"}`');
     expect(view).toContain('activeTool.value = selected;');
     expect(view).toContain('document.getElementById(`map-${selected}-panel`)?.focus()');
     expect(view).toContain('document.getElementById(toolLauncherId(previous))?.focus()');
@@ -149,7 +152,7 @@ describe("mobile map viewport and overlay tools", () => {
     expect(view).toContain('closeOnBack: false');
   });
 
-  it("keeps a single physical-left menu button, identity/theme/logout drawer and the common Search action", () => {
+  it("keeps a single physical-left menu button, identity/theme/logout drawer and the Trip sheet search", () => {
     expect(app).toContain(':items="mapNavItems"');
     expect(app).toContain('auth.user?.role === "admin" && !auth.mustCompleteSecurityQuestions');
     expect(app).toContain('[{ to: "/_user/map", label: "نقشه", icon: "mdi-map-outline" }, ...navItems.value]');
@@ -182,10 +185,10 @@ describe("mobile map viewport and overlay tools", () => {
     expect(drawerCss).toContain('safe-area-inset-bottom');
     expect(drawerCss).toContain('forced-colors: active');
     const phoneMap = view.split("@media (max-width: 599px) {")[1]!;
-    expect(phoneMap).toContain('.user-map-view__search-action {');
-    expect(phoneMap).toContain('width: 48px; min-width: 48px; height: 48px;');
-    expect(phoneMap).toContain('inset-inline-start: calc(4.25rem + env(safe-area-inset-right, 0px))');
-    expect(css(view, "UserMapView.vue")).toContain('.user-map-view__search-action[data-v-map-mobile]');
+    expect(phoneMap).toContain('.user-map-view__trip-sheet-handle {');
+    expect(phoneMap).toContain('width: 2.35rem; height: .25rem; border-radius: 999px;');
+    expect(phoneMap).toContain('bottom: calc(var(--bb-map-trip-picker-height, 21rem) + 4.25rem)');
+    expect(css(view, "UserMapView.vue")).toContain('.user-map-view__trip-sheet-handle[data-v-map-mobile]');
   });
 
   it("keeps the SOS and map action row above the measured guidance sheet", () => {
@@ -211,9 +214,9 @@ describe("mobile map viewport and overlay tools", () => {
     expect(phoneMap).toContain(".maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib");
     expect(phoneMap).toContain("max-width: calc(100vw - 11.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));"); // Real OSM/OpenMapTiles credit must not cover the action rail.
     expect(phoneMap).toMatch(/\.maplibregl-ctrl-bottom-left\)\s*\{\s*bottom: calc\(\.75rem/);
-    expect(phoneMap).toContain('.user-map-view__search-action {');
-    expect(view).toContain('.user-map-view--route-preview .user-map-view__search-action,');
-    expect(view).toContain('.user-map-view--navigating .user-map-view__search-action {');
+    expect(phoneMap).toContain('.user-map-view__trip-sheet-handle {');
+    expect(view).not.toContain('.user-map-view__search-action');
+    expect(view).toContain('.user-map-view__point-picker--expanded');
     expect(phoneMap).not.toContain('.user-map-view__dock-frame');
     expect(phoneMap).toContain(":is(.user-map-view__search-dialog, .user-map-view__history-dialog, .user-map-view__live-dialog).v-dialog > .v-overlay__content");
     expect(phoneMap).toContain(".v-dialog > .v-overlay__content > .v-card > .v-card-text");

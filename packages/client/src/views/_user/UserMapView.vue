@@ -41,21 +41,27 @@
     <div v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && (!journey.point.value || originPickerOpen) && !activeTool"
       ref="tripPickerEl"
       class="user-map-view__point-picker user-map-view__point-picker--open" role="group"
+      :class="{ 'user-map-view__point-picker--expanded': tripPickerSheetExpanded,
+        'user-map-view__point-picker--searching': tripPickerSearchActive }"
       :aria-label="tripStep === 'origin' ? 'انتخاب مبدأ سفر روی نقشه' : 'انتخاب مقصد سفر روی نقشه'">
-      <div v-if="isPhone" class="user-map-view__trip-search-bar">
-        <v-text-field
-          :model-value="placeSearch.term.value"
-          density="compact"
-          variant="outlined"
-          rounded="lg"
-          hide-details
-          clearable
-          prepend-inner-icon="mdi-magnify"
-          placeholder="جست‌وجوی مکان یا آدرس…"
-          @focus="selectTool('search')"
-          @update:model-value="placeSearch.update(String($event ?? ''))"
-        />
+      <button v-if="isPhone" type="button" class="user-map-view__trip-sheet-handle"
+        :aria-label="tripPickerSheetExpanded ? 'کوچک‌کردن برگهٔ سفر' : 'گسترش برگهٔ سفر'"
+        :aria-expanded="tripPickerSheetExpanded" @click="toggleTripPickerSheet">
+        <span aria-hidden="true" />
+        <span>{{ tripPickerSheetExpanded ? 'برگهٔ سفر' : 'انتخاب سفر' }}</span>
+      </button>
+      <div v-if="isPhone" class="user-map-view__trip-search-row">
+        <PlaceSearchPanel class="user-map-view__trip-search-panel"
+          :api="placeSearch" :ready="!!map" :compact="true" :results-visible="tripPickerSearchActive"
+          :distance-origin="searchDistanceOrigin" :distance-caption="searchDistanceCaption" :trip-actions="true"
+          @focus="openTripPickerSearch" @select="selectPlace" @show-all="showTripSearchResultsOnMap"
+          @set-origin="chooseSearchPlaceAsOrigin" @set-destination="chooseSearchPlaceAsDestination"
+          @share-place="shareSearchPlace" />
+        <v-btn v-if="tripPickerSearchActive" class="user-map-view__trip-search-close" icon="mdi-close"
+          variant="text" aria-label="بستن نتایج جست‌وجو" @click="closeTripPickerSearch" />
       </div>
+      <p v-if="placeShareFeedback" class="user-map-view__trip-share-feedback" role="status">{{ placeShareFeedback }}</p>
+      <div v-show="!isPhone || !tripPickerSearchActive" class="user-map-view__point-picker-content">
       <div class="user-map-view__saved-places" role="list" aria-label="نقاط ذخیره‌شده">
         <v-chip
           size="small"
@@ -233,6 +239,7 @@
         direct-label="نگه‌داشتن روی نقشه" direct-hint="برای انتخاب مقصد، انگشت یا دکمهٔ چپ ماوس را روی نقطهٔ دلخواه نقشه نگه دارید."
         confirm-id="map-trip-picker-confirm" cancel-id="map-trip-picker-cancel"
         @mode="setTripPickMode" @confirm="confirmTripCenter" @cancel="backToOriginStep" />
+      </div>
     </div>
     <nav class="user-map-view__modes" aria-label="بخش‌های نقشه" dir="rtl">
       <button v-for="item in workspaceModes" :key="item.id" :id="`map-mode-${item.id}`" type="button"
@@ -317,13 +324,6 @@
       </section>
     </Transition>
 
-    <!-- One phone Search action in every workspace tab. SOS is an App sibling;
-         its offset is paired with this button's offset in the map shell styles. -->
-    <v-btn v-if="isPhone" id="map-tool-search" class="user-map-view__search-action" v-show="!originPickerOpen"
-      icon="mdi-magnify" variant="flat" color="primary" aria-label="جست‌وجوی مکان"
-      title="جست‌وجوی مکان" aria-controls="map-search-panel"
-      :aria-expanded="activeTool === 'search'" @click="selectTool('search')" />
-
     <!-- Keep location a map feature, not a fourth panel. This is a private GPS
          watcher; opening the map never starts outgoing location sharing. -->
     <v-btn
@@ -397,7 +397,8 @@
       :can-choose-origin="!!map && !!auth.user?.id && (auth.user?.role !== 'user' || missionShare.verified)"
       :show-search="true" :search-term="placeSearch.term.value" :trip-bookmarked="tripBookmarked"
       :can-bookmark-trip="!!bookmarkOrigin && !!journey.point.value" v-model:confirm-delete-open="routeDeleteConfirmOpen"
-      @start="startPointNavigation" @search="openRouteSearch" @search-update="placeSearch.update" @search-submit="placeSearch.run()"
+      @start="startPointNavigation" @search="openRouteSearch" @search-focus="openRouteSearch"
+      @search-update="placeSearch.update" @search-submit="placeSearch.run()"
       @choose-route="openRouteChoices" @choose-transport="openTransportChoices"
       @choose-origin="openOriginPicker" @choose-destination="openDestinationPicker" @use-gps-origin="useGpsOrigin"
       @bookmark-trip="bookmarkCurrentTrip"
@@ -425,7 +426,13 @@
           <aside id="map-search-panel" v-show="!isPhone || activeTool === 'search'"
             class="user-map-view__search user-map-view__panel" :role="isPhone ? 'region' : undefined"
             :aria-label="isPhone ? 'جست‌وجوی مکان' : undefined" tabindex="-1" @keydown.esc="onPanelEscape">
-            <PlaceSearchPanel :api="placeSearch" :ready="!!map" @select="selectPlace" @show-all="showAllSearchResults" />
+            <PlaceSearchPanel :api="placeSearch" :ready="!!map" :distance-origin="searchDistanceOrigin"
+              :distance-caption="searchDistanceCaption" :trip-actions="mode === 'trips'"
+              :mission-actions="mode === 'missions' && !missionActive && !!missionShare.mission &&
+                (auth.user?.role !== 'user' || missionShare.verified)"
+              @select="selectPlace" @show-all="showAllSearchResults"
+              @set-origin="chooseSearchPlaceAsOrigin" @set-destination="chooseSearchPlaceAsDestination"
+              @share-place="shareSearchPlace" @suggest-mission-stop="requestMissionStop" />
           </aside>
         </v-card-text>
       </v-card>
@@ -532,14 +539,6 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
-    <v-dialog :model-value="!!blockedSearchReason" max-width="28rem"
-      aria-labelledby="map-search-blocked-title" @update:model-value="(open: boolean) => { if (!open) blockedSearchReason = null; }">
-      <v-card dir="rtl" rounded="xl">
-        <v-card-title id="map-search-blocked-title">امکان تغییر مقصد نیست</v-card-title>
-        <v-card-text role="alert">{{ blockedSearchReason }}</v-card-text>
-        <v-card-actions><v-btn color="primary" variant="flat" @click="blockedSearchReason = null">متوجه شدم</v-btn></v-card-actions>
-      </v-card>
-    </v-dialog>
     <ShareDialog v-model="shareOpen" :fullscreen="isPhone" @shared="onShareCreated" />
   </section>
 </template>
@@ -556,6 +555,7 @@ import MapCenterPin from "@/components/map/MapCenterPin.vue";
 import MapPointPickerControls from "@/components/map/MapPointPickerControls.vue";
 import SavedTripBookmarkCard from "@/components/map/SavedTripBookmarkCard.vue";
 import { centerPinPoint, globalPickMode, type MapPickMode, type PickedMapPoint } from "@/map/center-pin";
+import { selectedPointShare } from "@/map/selected-point-share";
 const UserMissionView = defineAsyncComponent(() => import("./UserMissionView.vue"));
 import { mapModeAvailability, type MapMode } from "@/map/map-mode-policy";
 import { workspaceTabQuery } from "@/map/workspace-tab-query";
@@ -704,6 +704,9 @@ watch(tripPickerEl, (el) => {
   tripPickerObserver?.disconnect();
   tripPickerObserver = null;
   if (!el) {
+    tripPickerSheetExpanded.value = false;
+    tripPickerSearchActive.value = false;
+    placeShareFeedback.value = "";
     document.documentElement.style.removeProperty("--bb-map-trip-picker-height");
     if (lastMapPaddingBottom !== 0) {
       lastMapPaddingBottom = 0;
@@ -1042,6 +1045,10 @@ function chooseSavedPlace(sp: { id: string; label: string; lat: number; lon: num
   map.value?.flyTo({ center: [sp.lon, sp.lat], zoom: Math.max(map.value.getZoom(), 15), duration: 450 });
 }
 const pendingTripOrigin = ref<PickedMapPoint | null>(null);
+const searchDistanceOrigin = computed(() => pendingTripOrigin.value ?? journey.manualOrigin.value ??
+  journey.plannedFrom.value ?? own.position.value);
+const searchDistanceCaption = computed(() => pendingTripOrigin.value || journey.manualOrigin.value || journey.plannedFrom.value
+  ? "از مبدأ انتخاب‌شده" : "از موقعیت GPS شما");
 function chooseOrigin(point: PickedMapPoint): void {
   const instance = map.value;
   if (!instance || !auth.user?.id || mode.value !== "trips" ||
@@ -1083,6 +1090,24 @@ function useGpsOrigin(): void {
   void nextTick(() => document.getElementById("map-origin-picker-open")?.focus({ preventScroll: true }));
 }
 const tripPickerOpen = ref(false);
+const tripPickerSheetExpanded = ref(false);
+const tripPickerSearchActive = ref(false);
+const placeShareFeedback = ref("");
+function openTripPickerSearch(): void {
+  tripPickerSearchActive.value = true;
+  tripPickerSheetExpanded.value = true;
+}
+function closeTripPickerSearch(): void {
+  tripPickerSearchActive.value = false;
+  tripPickerSheetExpanded.value = false;
+}
+function toggleTripPickerSheet(): void {
+  tripPickerSheetExpanded.value = !tripPickerSheetExpanded.value;
+}
+function showTripSearchResultsOnMap(): void {
+  tripPickerSheetExpanded.value = false;
+  void showAllSearchResults();
+}
 // globalPickMode is shared with originPickMode
 const tripCenterPreview = ref<PickedMapPoint | null>(null);
 const tripPickError = ref<string | null>(null);
@@ -1199,7 +1224,7 @@ const mapPlaybackSession = computed(() => shareSessionKey(auth.user?.id ?? null,
 // workspace tabs launch history/companions; Search has one shared map action.
 type MapTool = "search" | "history" | "live";
 const toolLauncherId = (tool: MapTool): string =>
-  tool === "search" ? "map-tool-search" : `map-mode-${tool === "live" ? "sharing" : "history"}`;
+  tool === "search" ? "map-search-panel" : `map-mode-${tool === "live" ? "sharing" : "history"}`;
 const isPhone = useIsPhone();
 const reducedMotion = useReducedMotion();
 const overlayTransitionName = useMotion().transitionName("bb-motion-rise");
@@ -1381,7 +1406,13 @@ const workspaceMarker = shallowRef<typeof Marker | null>(null);
 const missionWorkspace = ref<InstanceType<typeof UserMissionView> | null>(null);
 const pendingMissionStop = shallowRef<GeocodeResult | null>(null);
 const missionStopError = ref<string | null>(null);
-const blockedSearchReason = ref<string | null>(null);
+function requestMissionStop(place: GeocodeResult): void {
+  if (placeSearch.results.value.find(hit => hit.placeId === place.placeId) !== place ||
+    mode.value !== "missions" || missionActive.value || !missionShare.mission ||
+    auth.user?.role === "user" && !missionShare.verified) return;
+  pendingMissionStop.value = place;
+  missionStopError.value = null;
+}
 async function addMissionStop(): Promise<void> {
   const place = pendingMissionStop.value;
   const assignmentId = missionShare.mission?.id;
@@ -1399,7 +1430,7 @@ async function addMissionStop(): Promise<void> {
   chooseMode("missions");
 }
 watch([() => auth.user?.id, () => missionShare.mission?.id], () => {
-  pendingMissionStop.value = null; missionStopError.value = null; blockedSearchReason.value = null;
+  pendingMissionStop.value = null; missionStopError.value = null;
 }, { flush: "sync" });
 const own = useOwnMapPosition(computed(() => auth.user?.id ?? null));
 let ownMarker: Marker | null = null;
@@ -1875,7 +1906,7 @@ function closeNearbyResults(restoreFocus = false): void {
     // A selection or tool switch can dismiss this chooser again before focus returns.
     if (generation !== nearbyFocusGeneration) return;
     if (target?.isConnected) target.focus();
-    else (document.getElementById("map-tool-search") ?? document.getElementById("map-search-panel"))?.focus();
+    else document.getElementById("map-search-panel")?.focus();
   });
 }
 function openNearbyResults(ids: string[], button: HTMLElement): void {
@@ -2098,7 +2129,7 @@ function syncResultMarkers(): void {
     const button = marker.getElement();
     const appearance = resultAppearance(place);
     button.style.setProperty("--result-color", appearance.color);
-    button.setAttribute("aria-label", `${appearance.label}: ${place.name}، ${place.address}؛ انتخاب مقصد`);
+    button.setAttribute("aria-label", `${appearance.label}: ${place.name}، ${place.address}؛ نمایش روی نقشه`);
     const icon = button.querySelector<HTMLElement>(".user-map-view__result-marker__icon");
     if (icon) icon.className = `user-map-view__result-marker__icon mdi ${appearance.icon}`;
     const tooltip = button.querySelector<HTMLElement>(".user-map-view__result-marker__tooltip");
@@ -2148,8 +2179,8 @@ const selectedSearchPlace = computed(() => placeSearch.results.value.find(
 const isSelectedSearchDestination = computed(() => matchesSelectedSearchDestination(
   selectedSearchPlace.value, journey.knownPlace.value, journey.point.value));
 
-function openSelectedPlaceRoute(): void {
-  if (selectedSearchPlace.value) selectPlace(selectedSearchPlace.value, true);
+function focusSelectedPlace(): void {
+  if (selectedSearchPlace.value) void selectPlace(selectedSearchPlace.value, true);
 }
 function syncSelectedPlaceMarker(): void {
   const instance = map.value;
@@ -2164,7 +2195,7 @@ function syncSelectedPlaceMarker(): void {
   // Marker is supplied by MapCanvas after its lazy MapLibre import; no eager map chunk here.
   if (!selectedPlaceMarker) {
     selectedPlaceMarker = new markerConstructor({
-      element: createMapPointElement("end", "مکان انتخاب‌شده؛ نمایش مسیر"), anchor: "center"
+      element: createMapPointElement("end", "مکان جست‌وجوشده؛ نمایش روی نقشه"), anchor: "center"
     }).setLngLat([place.lon, place.lat]).addTo(instance);
     const element = selectedPlaceMarker.getElement();
     element.setAttribute("role", "button");
@@ -2174,10 +2205,10 @@ function syncSelectedPlaceMarker(): void {
     label.className = "user-map-view__selected-place-label";
     label.dir = "auto";
     element.append(label);
-    element.addEventListener("click", (event) => { event.stopPropagation(); openSelectedPlaceRoute(); });
+    element.addEventListener("click", (event) => { event.stopPropagation(); focusSelectedPlace(); });
     element.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
-      event.preventDefault(); event.stopPropagation(); openSelectedPlaceRoute();
+      event.preventDefault(); event.stopPropagation(); focusSelectedPlace();
     });
   } else selectedPlaceMarker.setLngLat([place.lon, place.lat]);
   const element = selectedPlaceMarker.getElement();
@@ -2212,67 +2243,74 @@ watch(() => placeSearch.mapResults.value, () => {
 }, { flush: "sync" });
 watch(() => placeSearch.results.value, syncSelectedPlaceMarker, { flush: "sync" });
 
-function selectPlace(place: GeocodeResult, fromMap = false): void {
+async function selectPlace(place: GeocodeResult, fromMap = false): Promise<void> {
   const instance = map.value;
-  if (!instance || originPickerOpen.value) return;
-  // A map restricted to an installed region would silently clamp a hit outside that region.
+  if (!instance) return;
   const bounds = instance.getMaxBounds();
   if (bounds && !bounds.contains([place.lon, place.lat])) return;
-  // A prior result with the same ID is not proof that this captured card is current.
   const current = placeSearch.results.value.find(hit => hit.placeId === place.placeId) ??
     (showAllResultsOnMap.value ? placeSearch.mapResults.value.find(hit => hit.placeId === place.placeId) : null);
-  if (current !== place) return;
-  // Search must not clear an active/pending trip (select() calls clear()), or
-  // create a personal trip before the assignment read has verified its state.
-  // Keep the current route and camera unchanged; the dialog explains recovery.
-  if (!missionActive.value && mode.value !== "missions" && auth.user?.role === "user" && !missionShare.verified) {
-    blockedSearchReason.value = "وضعیت مأموریت هنوز از سرور تأیید نشده است. پس از تأیید، مکان را دوباره انتخاب کنید؛ سفر یا مسیر فعلی تغییر نکرده است.";
-    return;
-  }
-  if (!missionActive.value && mode.value !== "missions" && (journey.navigating.value || journey.navigationPending.value)) {
-    blockedSearchReason.value = "سفر فعلی فعال است. برای تغییر مقصد، ابتدا از بخش سفرها «پایان سفر» را انتخاب کنید؛ مسیر فعلی حفظ شده است.";
-    return;
-  }
-  if (!placeSearch.select(place)) return;
+  if (current !== place || !placeSearch.select(place)) return;
   closeNearbyResults();
   userControlledCamera.value = true;
-  // MapLibre forwards eventData to moveend. This camera flight must keep the other search
-  // results selectable; an actual pan/zoom afterwards will refresh the visible-bbox search.
-  // Leave the selected pin in the visible map area above the compact route panel.
-  const offsetY = isPhone.value ? -Math.min(150, Math.round(window.innerHeight * 0.22)) : 0;
-  // A marker tap keeps the user's zoom; list selection still zooms in explicitly.
+
+  // Selecting a result only focuses it on the map. The user can then choose
+  // origin/destination through the trip picker, or share it from the trip UI.
+  if (isPhone.value && tripPickerEl.value) tripPickerSheetExpanded.value = false;
+  if (isPhone.value && activeTool.value === "search") closeTool(false);
+  await nextTick();
+  if (map.value !== instance) return;
+  const sheet = document.getElementById("map-point-route-sheet")?.getBoundingClientRect() ??
+    tripPickerEl.value?.getBoundingClientRect() ?? null;
+  const offsetY = isPhone.value && sheet
+    ? -Math.min(Math.round(sheet.height / 2), Math.round(window.innerHeight * .35)) : 0;
   const zoom = fromMap ? instance.getZoom() : Math.min(16, instance.getMaxZoom());
   instance.flyTo({ center: [place.lon, place.lat], zoom, offset: [0, offsetY], duration: 700 },
     { placeSearchSelection: true });
-  // Dismiss the full-screen search before opening route choices over the map.
-  // Keep results mounted; a later query refresh must not change this destination.
-  if (isPhone.value && activeTool.value === "search") closeTool(false);
-  removeSelectedCompanion();
-  if (missionActive.value || mode.value === "missions") {
-    // With no assignment, Search is still useful for exploring the shared map;
-    // do not open a waypoint confirmation whose action cannot be taken.
-    if (!missionActive.value && !missionShare.mission) return;
-    // A search result can only propose a stop, never replace the incident.
-    // An explicit confirmation controls every mutation of the mission route.
-    pendingMissionStop.value = place;
-    missionStopError.value = null;
-    return;
-  }
+}
+function isCurrentSearchPlace(place: GeocodeResult): boolean {
+  return placeSearch.results.value.find(hit => hit.placeId === place.placeId) === place;
+}
+function chooseSearchPlaceAsOrigin(place: GeocodeResult): void {
+  if (!isCurrentSearchPlace(place)) return;
+  closeTripPickerSearch();
+  chooseOrigin({ lat: place.lat, lon: place.lon });
+}
+function chooseSearchPlaceAsDestination(place: GeocodeResult): void {
+  if (!isCurrentSearchPlace(place) || mode.value !== "trips" || !auth.user?.id || missionActive.value ||
+    journey.navigating.value || journey.navigationPending.value ||
+    auth.user.role === "user" && !missionShare.verified) return;
+  const pendingOrigin = pendingTripOrigin.value;
+  closeTripPickerSearch();
   journey.select({ lat: place.lat, lon: place.lon }, place);
-  // History and Sharing have no trip planner. A non-mission place result opens
-  // Trips explicitly rather than leaving a selected destination behind a hidden sheet.
-  const changeTab = mode.value !== "trips";
-  const tripReady = changeTab
-    ? router.push({ path: "/_user/map", query: workspaceTabQuery(route.query, "trips") })
-    : Promise.resolve();
-  // The source marker or cluster dialog disappears as soon as this result is
-  // selected. Do not strand keyboard focus on body, and never steal it if a
-  // different destination or map replaces this one before the sheet renders.
-  if (fromMap || changeTab) void tripReady.then(() => nextTick(() => {
-    if (map.value === instance && mode.value === "trips" && journey.sheetOpen.value &&
-        matchesSelectedSearchDestination(place, journey.knownPlace.value, journey.point.value))
-      document.getElementById("map-point-route-sheet")?.focus({ preventScroll: true });
-  }));
+  if (!journey.point.value) return;
+  if (pendingOrigin) {
+    journey.setManualOrigin(pendingOrigin);
+    pendingTripOrigin.value = null;
+    syncPendingOriginMarker();
+  }
+  journey.routesVisible.value = true;
+  tripPickerOpen.value = false;
+  tripCenterPreview.value = null;
+}
+async function shareSearchPlace(place: GeocodeResult): Promise<void> {
+  if (!isCurrentSearchPlace(place)) return;
+  const payload = selectedPointShare({ lat: place.lat, lon: place.lon });
+  if (!payload) return;
+  placeShareFeedback.value = "";
+  if (typeof navigator.share === "function") {
+    try { await navigator.share(payload); return; }
+    catch (error) {
+      if ((error as { name?: string })?.name === "AbortError") return;
+    }
+  }
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("NO_CLIPBOARD");
+    await navigator.clipboard.writeText(payload.url);
+    placeShareFeedback.value = "پیوند این مکان کپی شد؛ آن را برای مخاطب بفرستید.";
+  } catch {
+    placeShareFeedback.value = "اشتراک‌گذاری خودکار در این مرورگر ممکن نیست؛ پیوند مکان در دسترس نبود.";
+  }
 }
 
 const playbackStyle = computed(() => historyPlaybackStyle(theme.isDark));
@@ -2900,7 +2938,7 @@ function startPointNavigation(): void {
     navigationAlert.arm();
     userControlledCamera.value = true;
     syncOwnMarker();
-    void nextTick(() => (document.getElementById('map-tool-search') ?? document.getElementById('map-navigation-sheet'))?.focus());
+    void nextTick(() => document.getElementById('map-navigation-sheet')?.focus());
   }
 }
 watch(() => journey.point.value, (next, previous) => {
@@ -3232,7 +3270,10 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   background: rgb(var(--v-theme-primary));
   box-shadow: 0 0 0 4px rgba(var(--v-theme-primary), .2), 0 1px 4px rgba(0, 0, 0, .35);
 }
-.user-map-view__trip-search-bar { margin-bottom: .5rem; }
+.user-map-view__trip-search-row { display: flex; align-items: flex-start; gap: .25rem; min-width: 0; }
+.user-map-view__trip-search-panel { flex: 1 1 auto; min-width: 0; }
+.user-map-view__trip-search-close { flex: 0 0 44px; min-width: 44px; height: 44px; }
+.user-map-view__trip-share-feedback { margin: .15rem .25rem; color: rgb(var(--v-theme-primary)); font-size: .8rem; line-height: 1.5; }
 .user-map-view__pick-mode-btn {
   position: fixed;
   top: calc(4.25rem + env(safe-area-inset-top, 0px));
@@ -3876,13 +3917,35 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 @media (max-width: 599px) {
   .user-map-view__point-picker--open {
     top: auto; left: 0; right: 0; bottom: 0; transform: none; z-index: 15;
-    width: 100%; max-height: min(55dvh, 26rem);
+    display: flex; flex-direction: column; gap: .4rem;
+    width: 100%; max-height: min(55dvh, 30rem);
     background: rgb(var(--v-theme-surface));
     border-radius: 22px 22px 0 0;
-    padding: .85rem .85rem calc(.85rem + env(safe-area-inset-bottom, 0px));
+    padding: .45rem .85rem calc(.85rem + env(safe-area-inset-bottom, 0px));
     box-shadow: 0 -8px 28px rgba(8, 21, 38, .18);
-    overflow-y: auto;
+    overflow: hidden;
+    transition: height .22s ease, max-height .22s ease, border-radius .22s ease;
   }
+  .user-map-view__point-picker--expanded {
+    height: 100dvh; max-height: 100dvh; border-radius: 0;
+    padding-top: calc(.55rem + env(safe-area-inset-top, 0px));
+  }
+  .user-map-view__trip-sheet-handle {
+    display: flex; flex: 0 0 32px; align-items: center; justify-content: center; gap: .5rem;
+    min-height: 32px; border: 0; padding: .2rem .5rem; background: transparent;
+    color: rgb(var(--v-theme-on-surface)); font: 700 .78rem/1.2 var(--bb-font-family, sans-serif);
+    touch-action: manipulation; cursor: pointer;
+  }
+  .user-map-view__trip-sheet-handle > span:first-child {
+    width: 2.35rem; height: .25rem; border-radius: 999px;
+    background: rgba(var(--v-theme-on-surface), .38);
+  }
+  .user-map-view__point-picker-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .user-map-view__point-picker--searching .user-map-view__trip-search-row { flex: 1 1 auto; min-height: 0; }
+  .user-map-view__point-picker--searching .user-map-view__trip-search-panel { height: 100%; min-height: 0; }
+  .user-map-view__point-picker--searching .user-map-view__point-picker-content { display: none; }
+  .user-map-view__trip-search-close { margin-top: .1rem; }
+  .user-map-view__point-picker--expanded .user-map-view__point-picker-content { max-height: 0; overflow: hidden; }
   .user-map-view__point-picker--open :deep(.point-picker) {
     border: 0; padding: 0; box-shadow: none; background: transparent;
   }
@@ -3910,11 +3973,23 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
     inset-block-end: calc(var(--bb-map-trip-picker-height, 21rem) + .75rem) !important;
     bottom: calc(var(--bb-map-trip-picker-height, 21rem) + .75rem) !important;
   }
+  .user-map-view:has(.user-map-view__point-picker--open) .user-map-view__pick-mode-btn {
+    top: auto; right: calc(.75rem + env(safe-area-inset-right, 0px)); left: auto;
+    bottom: calc(var(--bb-map-trip-picker-height, 21rem) + 4.25rem);
+  }
   :global(.app-shell--map:has(.user-map-view__point-picker--open) .sos-fab) {
     top: auto !important;
     inset-block-end: calc(var(--bb-map-trip-picker-height, 21rem) + 4.25rem) !important;
     bottom: calc(var(--bb-map-trip-picker-height, 21rem) + 4.25rem) !important;
   }
+  .user-map-view:has(.user-map-view__point-picker--expanded) .user-map-view__pick-mode-btn,
+  .user-map-view:has(.user-map-view__point-picker--expanded) .user-map-view__recenter,
+  .user-map-view:has(.user-map-view__point-picker--expanded) .user-map-view__share,
+  .user-map-view:has(.user-map-view__point-picker--expanded) .user-map-view__tools,
+  .user-map-view:has(.user-map-view__point-picker--expanded) .user-map-view__canvas :deep(.maplibregl-ctrl) {
+    display: none !important;
+  }
+  :global(.app-shell--map:has(.user-map-view__point-picker--expanded) .sos-fab) { display: none !important; }
   :global(.app-shell--map:has(.user-map-view--route-preview) .sos-fab),
   :global(.app-shell--map:has(.user-map-view--navigating) .sos-fab) {
     top: auto !important;
@@ -4109,7 +4184,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view__recenter, .user-map-view__share {
     inset-inline-start: calc(0.75rem + env(safe-area-inset-right, 0px));
   }
-  /* Search/Location are the lower row; SOS and compass sit above them.
+  /* Location is the lower row; SOS and compass sit above it.
      General Broadcast gets a dedicated row above every other icon. */
   .user-map-view__recenter { inset-block-end: calc(.75rem + env(safe-area-inset-bottom, 0px)); }
   .user-map-view__share {
@@ -4136,22 +4211,6 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
     inset-block-end: calc(9.25rem + env(safe-area-inset-bottom, 0px));
   }
 
-  /* One 48px Search action below SOS; keep map and tab controls unobscured. */
-  .user-map-view__search-action {
-    position: fixed; z-index: 8;
-    inset-inline-start: calc(4.25rem + env(safe-area-inset-right, 0px));
-    inset-block-end: calc(.75rem + env(safe-area-inset-bottom, 0px));
-    width: 48px; min-width: 48px; height: 48px;
-    box-shadow: var(--bb-shadow-overlay);
-  }
-  .user-map-view__search-action:focus-visible { outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 3px; }
-  .user-map-view--mission-steps .user-map-view__search-action {
-    inset-block-end: calc(var(--bb-map-mission-sheet-height, 15rem) + .5rem);
-  }
-  .user-map-view--mission-docked .user-map-view__search-action {
-    inset-block-end: calc(var(--bb-map-mission-sheet-height, 15rem) + .5rem);
-  }
-
   .user-map-view__panel {
     position: static;
     width: 100%;
@@ -4170,9 +4229,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   /* Every trip sheet uses the same two-row rail as active Missions.
      The measured sheet height includes safe-area padding exactly once. */
   .user-map-view--route-preview .user-map-view__recenter,
-  .user-map-view--route-preview .user-map-view__search-action,
-  .user-map-view--navigating .user-map-view__recenter,
-  .user-map-view--navigating .user-map-view__search-action {
+  .user-map-view--navigating .user-map-view__recenter {
     top: auto; bottom: calc(var(--bb-map-action-sheet-height) + .5rem);
   }
   .user-map-view--route-preview { --bb-map-action-sheet-height: var(--bb-map-point-sheet-height, 48dvh); }
@@ -4181,13 +4238,6 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view--navigating .user-map-view__canvas :deep(.maplibregl-ctrl-top-right) {
     top: auto; bottom: calc(var(--bb-map-action-sheet-height) + 7.5rem);
     right: calc(.75rem + env(safe-area-inset-right, 0px)); left: auto;
-  }
-  .user-map-view--navigating .user-map-view__search-action {
-    top: auto;
-    bottom: calc(var(--bb-map-action-sheet-height) - 3.25rem);
-    left: calc(.75rem + env(safe-area-inset-left, 0px));
-    right: auto;
-    z-index: 12;
   }
   .user-map-view--route-preview .user-map-view__share,
   .user-map-view--navigating .user-map-view__share {
@@ -4408,5 +4458,11 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 }
 :global(:root.dark .user-map-view__destination-eta) {
   background: rgba(248, 250, 252, 0.16);
+}
+@media (max-width: 599px) {
+  .user-map-view__point-picker--open.user-map-view__point-picker--expanded {
+    top: 0; right: 0; bottom: 0; left: 0; width: 100%; max-height: 100dvh;
+    border-radius: 0;
+  }
 }
 </style>

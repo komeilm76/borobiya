@@ -137,7 +137,10 @@ describe("UserMapView live overlay", () => {
 
   it("renders search results and an explicit return-to-track action without mounting the map", () => {
     const search = readFileSync(new URL("../../components/map/PlaceSearchPanel.vue", import.meta.url), "utf8");
-    expect(view).toContain('<PlaceSearchPanel :api="placeSearch" :ready="!!map" @select="selectPlace" @show-all="showAllSearchResults" />');
+    expect(view).toContain('<PlaceSearchPanel :api="placeSearch" :ready="!!map" :distance-origin="searchDistanceOrigin"');
+    expect(view).toContain('class="user-map-view__trip-search-panel"');
+    expect(search).toContain('distanceLabel(place)');
+    expect(search).toContain('haversineMetres(origin, { lat: place.lat, lon: place.lon })');
     expect(view).toContain('usePlaceSearch({');
     expect(view).toContain('const library = map.value?.getMaxBounds() ?? map.value?.getBounds() ?? null'); // Unbounded mission map remains searchable.
     expect(view).toContain('placeSearchArea(library, scope === "viewport" ? map.value?.getBounds() ?? null : library)');

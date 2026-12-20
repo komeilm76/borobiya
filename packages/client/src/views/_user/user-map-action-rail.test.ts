@@ -35,13 +35,13 @@ describe("all map tabs share an accessible action rail", () => {
     const phone = css.slice(css.indexOf("@media (max-width: 599px) {"));
     expect(rule(phone, ".user-map-view__recenter"))
       .toContain("inset-block-end: calc(.75rem + env(safe-area-inset-bottom, 0px));");
-    expect(rule(phone.slice(phone.indexOf("/* Search/Location are the lower row;")), ".user-map-view__share"))
+    expect(rule(phone.slice(phone.indexOf("/* Location is the lower row;")), ".user-map-view__share"))
       .toContain("inset-block-end: calc(7.75rem + env(safe-area-inset-bottom, 0px));");
     expect(phone).toContain('bottom: calc(var(--bb-map-mission-sheet-height, 15rem) + 7.5rem);');
     expect(phone).toContain('bottom: min(calc(var(--bb-map-mission-sheet-height, 15rem) + 7.5rem),');
     expect(phone).toContain('.user-map-view--mission-steps:has(.mission-desk__map-focus--pair) .user-map-view__share');
-    expect(rule(phone, ".user-map-view__search-action"))
-      .toContain("inset-inline-start: calc(4.25rem + env(safe-area-inset-right, 0px));");
+    expect(phone).not.toContain(".user-map-view__search-action");
+    expect(phone).toContain(".user-map-view__point-picker--expanded");
     expect(phone).toContain("right: calc(7.75rem + env(safe-area-inset-right, 0px));");
     expect(rule(shell, ".app-shell--map .sos-fab.sos-fab"))
       .toContain("inset-block-end: calc(4.25rem + env(safe-area-inset-bottom, 0px));");
@@ -49,7 +49,7 @@ describe("all map tabs share an accessible action rail", () => {
     expect(7.75 * 16 + 48 + .75 * 16).toBeLessThan(320);
   });
 
-  it("tracks both trip sheets without covering SOS, Search or the canvas", () => {
+  it("tracks both trip sheets without covering SOS, map actions or the canvas", () => {
     expect(css).toContain("--bb-map-action-sheet-height: var(--bb-map-point-sheet-height, 48dvh);");
     expect(css).toContain("--bb-map-action-sheet-height: var(--bb-map-navigation-sheet-height, 15rem);");
     expect(css).toContain('bottom: calc(var(--bb-map-action-sheet-height) + 7.5rem);');
