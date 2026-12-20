@@ -77,6 +77,8 @@ describe("map-only proposal notifications", () => {
     expect(app).not.toContain('style="border-radius: 14px !important"');
     expect(app).not.toContain('.top-nav__bell-btn.v-btn--icon) { border-radius:');
     const menu = readFileSync(new URL("./MapSidebar.vue", import.meta.url), "utf8");
+    expect(menu).toContain('z-index: 1100; /* Stay above the fullscreen Trip sheet and its search results. */');
+    expect(sidebar).toContain('z-index: 1100; /* Pair with the menu launcher above fullscreen map sheets. */');
     expect(menu).toContain('<NetworkStatusIcon class="map-sidebar__network" />');
     expect(menu).toContain('position: absolute; top: -3px; right: -3px; pointer-events: none;');
     expect(network).toContain('width: 10px; height: 10px; border-radius: 50%');

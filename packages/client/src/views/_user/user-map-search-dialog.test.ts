@@ -48,6 +48,9 @@ describe("map place search handoff", () => {
   it("keeps Trip search inside an adjustable bottom sheet with distances and explicit place actions", () => {
     const panel = readFileSync(new URL("../../components/map/PlaceSearchPanel.vue", import.meta.url), "utf8");
     expect(view).toContain('class="user-map-view__trip-sheet-handle"');
+    expect(view).not.toContain('user-map-view__trip-search-close');
+    expect(view).toContain('class="user-map-view__trip-search-back" @click="closeTripPickerSearch"');
+    expect(view).toContain('margin-top: 1rem; /* Keep the outlined field clear of the persistent menu and mission-inbox launchers. */');
     expect(view).toContain('tripPickerSheetExpanded.value = !tripPickerSheetExpanded.value');
     expect(view).toContain('tripPickerSearchActive.value = true');
     expect(view).toContain('v-show="!isPhone || !tripPickerSearchActive"');
@@ -55,6 +58,9 @@ describe("map place search handoff", () => {
     expect(view).toContain('tripPickerObserver = new ResizeObserver(update)');
     expect(view).toContain('map.value?.setPadding({ top: 0, right: 0, bottom: nextPadding, left: 0 })');
     expect(view).toContain('bottom: calc(var(--bb-map-trip-picker-height, 21rem) + 4.25rem)');
+    expect(panel).toContain(':label="compact ? undefined : \'نام مکان یا خیابان\'"');
+    expect(panel).toContain('.place-search--compact .place-search__form :deep(.v-field)');
+    expect(panel).toContain('width: 100%; height: 100%; min-width: 0; overflow: visible;');
     expect(panel).toContain('haversineMetres(origin, { lat: place.lat, lon: place.lon })');
     expect(view).toContain('pendingTripOrigin.value ?? journey.manualOrigin.value');
     expect(panel).toContain('@click="$emit(\'set-origin\', place)"');

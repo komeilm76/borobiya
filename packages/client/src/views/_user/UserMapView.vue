@@ -44,12 +44,19 @@
       :class="{ 'user-map-view__point-picker--expanded': tripPickerSheetExpanded,
         'user-map-view__point-picker--searching': tripPickerSearchActive }"
       :aria-label="tripStep === 'origin' ? 'انتخاب مبدأ سفر روی نقشه' : 'انتخاب مقصد سفر روی نقشه'">
-      <button v-if="isPhone" type="button" class="user-map-view__trip-sheet-handle"
-        :aria-label="tripPickerSheetExpanded ? 'کوچک‌کردن برگهٔ سفر' : 'گسترش برگهٔ سفر'"
-        :aria-expanded="tripPickerSheetExpanded" @click="toggleTripPickerSheet">
-        <span aria-hidden="true" />
-        <span>{{ tripPickerSheetExpanded ? 'برگهٔ سفر' : 'انتخاب سفر' }}</span>
-      </button>
+      <div v-if="isPhone" class="user-map-view__trip-sheet-header">
+        <button type="button" class="user-map-view__trip-sheet-handle"
+          :aria-label="tripPickerSheetExpanded ? 'کوچک‌کردن برگهٔ سفر' : 'گسترش برگهٔ سفر'"
+          :aria-expanded="tripPickerSheetExpanded" @click="toggleTripPickerSheet">
+          <span aria-hidden="true" />
+        </button>
+        <span v-if="!tripPickerSearchActive" class="user-map-view__trip-sheet-title">
+          {{ tripPickerSheetExpanded ? 'برگهٔ سفر' : 'انتخاب سفر' }}
+        </span>
+        <button v-else type="button" class="user-map-view__trip-search-back" @click="closeTripPickerSearch">
+          بازگشت به سفر
+        </button>
+      </div>
       <div v-if="isPhone" class="user-map-view__trip-search-row">
         <PlaceSearchPanel class="user-map-view__trip-search-panel"
           :api="placeSearch" :ready="!!map" :compact="true" :results-visible="tripPickerSearchActive"
@@ -57,8 +64,6 @@
           @focus="openTripPickerSearch" @select="selectPlace" @show-all="showTripSearchResultsOnMap"
           @set-origin="chooseSearchPlaceAsOrigin" @set-destination="chooseSearchPlaceAsDestination"
           @share-place="shareSearchPlace" />
-        <v-btn v-if="tripPickerSearchActive" class="user-map-view__trip-search-close" icon="mdi-close"
-          variant="text" aria-label="بستن نتایج جست‌وجو" @click="closeTripPickerSearch" />
       </div>
       <p v-if="placeShareFeedback" class="user-map-view__trip-share-feedback" role="status">{{ placeShareFeedback }}</p>
       <div v-show="!isPhone || !tripPickerSearchActive" class="user-map-view__point-picker-content">
@@ -3270,9 +3275,8 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   background: rgb(var(--v-theme-primary));
   box-shadow: 0 0 0 4px rgba(var(--v-theme-primary), .2), 0 1px 4px rgba(0, 0, 0, .35);
 }
-.user-map-view__trip-search-row { display: flex; align-items: flex-start; gap: .25rem; min-width: 0; }
-.user-map-view__trip-search-panel { flex: 1 1 auto; min-width: 0; }
-.user-map-view__trip-search-close { flex: 0 0 44px; min-width: 44px; height: 44px; }
+.user-map-view__trip-search-row { display: flex; align-items: stretch; width: 100%; min-width: 0; }
+.user-map-view__trip-search-panel { flex: 1 1 auto; width: 100%; min-width: 0; }
 .user-map-view__trip-share-feedback { margin: .15rem .25rem; color: rgb(var(--v-theme-primary)); font-size: .8rem; line-height: 1.5; }
 .user-map-view__pick-mode-btn {
   position: fixed;
@@ -3930,21 +3934,35 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
     height: 100dvh; max-height: 100dvh; border-radius: 0;
     padding-top: calc(.55rem + env(safe-area-inset-top, 0px));
   }
+  .user-map-view__trip-sheet-header {
+    display: flex; flex: 0 0 44px; align-items: center; justify-content: center; gap: .4rem;
+    min-height: 44px;
+  }
   .user-map-view__trip-sheet-handle {
-    display: flex; flex: 0 0 32px; align-items: center; justify-content: center; gap: .5rem;
-    min-height: 32px; border: 0; padding: .2rem .5rem; background: transparent;
-    color: rgb(var(--v-theme-on-surface)); font: 700 .78rem/1.2 var(--bb-font-family, sans-serif);
+    display: grid; flex: 0 0 44px; place-items: center;
+    width: 44px; min-width: 44px; height: 44px; min-height: 44px;
+    border: 0; padding: 0; background: transparent;
     touch-action: manipulation; cursor: pointer;
   }
-  .user-map-view__trip-sheet-handle > span:first-child {
+  .user-map-view__trip-sheet-handle > span {
     width: 2.35rem; height: .25rem; border-radius: 999px;
     background: rgba(var(--v-theme-on-surface), .38);
   }
+  .user-map-view__trip-sheet-title { color: rgb(var(--v-theme-on-surface)); font: 700 .8rem/1.3 var(--bb-font-family, sans-serif); }
+  .user-map-view__trip-search-back {
+    min-height: 44px; border: 0; padding: .25rem .5rem; background: transparent;
+    color: rgb(var(--v-theme-primary)); font: 700 .8rem/1.3 var(--bb-font-family, sans-serif);
+    touch-action: manipulation; cursor: pointer;
+  }
+  .user-map-view__trip-search-back:focus-visible,
+  .user-map-view__trip-sheet-handle:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: -2px; border-radius: .5rem; }
   .user-map-view__point-picker-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .user-map-view__point-picker--searching .user-map-view__trip-search-row { flex: 1 1 auto; min-height: 0; }
   .user-map-view__point-picker--searching .user-map-view__trip-search-panel { height: 100%; min-height: 0; }
   .user-map-view__point-picker--searching .user-map-view__point-picker-content { display: none; }
-  .user-map-view__trip-search-close { margin-top: .1rem; }
+  .user-map-view__point-picker--expanded.user-map-view__point-picker--searching .user-map-view__trip-search-row {
+    margin-top: 1rem; /* Keep the outlined field clear of the persistent menu and mission-inbox launchers. */
+  }
   .user-map-view__point-picker--expanded .user-map-view__point-picker-content { max-height: 0; overflow: hidden; }
   .user-map-view__point-picker--open :deep(.point-picker) {
     border: 0; padding: 0; box-shadow: none; background: transparent;
