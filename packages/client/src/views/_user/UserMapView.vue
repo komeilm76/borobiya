@@ -44,18 +44,22 @@
       class="user-map-view__point-picker user-map-view__point-picker--open" role="group"
       :class="{ 'user-map-view__point-picker--expanded': tripPickerSheetExpanded,
         'user-map-view__point-picker--searching': tripPickerSearchActive,
-        'user-map-view__point-picker--saved-trips': tripPickerSavedTripsActive }"
-      :aria-label="tripStep === 'origin' ? 'انتخاب مبدأ سفر روی نقشه' : 'انتخاب مقصد سفر روی نقشه'">
+        'user-map-view__point-picker--saved-trips': tripPickerSavedTripsActive,
+        'user-map-view__point-picker--dragging': tripPickerSheetDragging }"
+      :style="tripPickerDragStyle"
+      :aria-label="tripStep === 'origin' ? 'انتخاب مبدأ سفر روی نقشه' : 'انتخاب مقصد سفر روی نقشه'"
+      @transitionend.self="onTripPickerTransitionEnd">
       <div v-if="isPhone" class="user-map-view__trip-sheet-header">
         <button type="button" class="user-map-view__trip-sheet-handle"
           :aria-label="tripPickerSheetExpanded ? 'کوچک‌کردن برگهٔ سفر' : 'گسترش برگهٔ سفر'"
-          :aria-expanded="tripPickerSheetExpanded" @click="toggleTripPickerSheet">
+          :aria-expanded="tripPickerSheetExpanded"
+          @pointerdown="startTripPickerDrag" @pointermove="moveTripPickerDrag"
+          @pointerup="endTripPickerDrag" @pointercancel="cancelTripPickerDrag"
+          @click="toggleTripPickerSheet">
           <span aria-hidden="true" />
         </button>
-        <span v-if="!tripPickerSearchActive && !tripPickerSavedTripsActive" class="user-map-view__trip-sheet-title">
-          {{ tripPickerSheetExpanded ? 'برگهٔ سفر' : 'انتخاب سفر' }}
-        </span>
-        <button v-else type="button" class="user-map-view__trip-search-back"
+        <button v-if="tripPickerSearchActive || tripPickerSavedTripsActive" type="button"
+          class="user-map-view__trip-search-back"
           @click="tripPickerSavedTripsActive ? closeTripPickerSavedTrips() : closeTripPickerSearch()">
           بازگشت به سفر
         </button>
@@ -699,7 +703,20 @@ function finishHoldSelectIndicator(): void {
   }, 180);
 }
 const tripPickerEl = ref<HTMLElement | null>(null);
+const tripPickerCollapsedHeightPx = ref(0);
+const tripPickerSheetDragging = ref(false);
+const tripPickerDragHeight = ref<number | null>(null);
+const tripPickerDragStyle = computed<Record<string, string> | undefined>(() => tripPickerDragHeight.value === null
+  ? undefined
+  : { "--bb-trip-picker-drag-height": `${tripPickerDragHeight.value}px` });
 let tripPickerObserver: ResizeObserver | null = null;
+let tripPickerSheetTransitioning = false;
+let tripPickerTransitionTimer: number | null = null;
+let tripPickerDragStartY: number | null = null;
+let tripPickerDragStartHeight = 0;
+let tripPickerDragCollapsedHeight = 0;
+let suppressTripPickerClick = false;
+let suppressTripPickerClickTimer: number | null = null;
 let lastMapPaddingBottom = 0;
 watch(tripPickerEl, (el) => {
   tripPickerObserver?.disconnect();
@@ -708,6 +725,12 @@ watch(tripPickerEl, (el) => {
     tripPickerSheetExpanded.value = false;
     tripPickerSearchActive.value = false;
     tripPickerSavedTripsActive.value = false;
+    tripPickerSheetDragging.value = false;
+    tripPickerDragHeight.value = null;
+    tripPickerCollapsedHeightPx.value = 0;
+    if (tripPickerTransitionTimer !== null) window.clearTimeout(tripPickerTransitionTimer);
+    tripPickerTransitionTimer = null;
+    tripPickerSheetTransitioning = false;
     placeShareFeedback.value = "";
     document.documentElement.style.removeProperty("--bb-map-trip-picker-height");
     if (lastMapPaddingBottom !== 0) {
@@ -718,6 +741,10 @@ watch(tripPickerEl, (el) => {
   }
   const update = () => {
     const h = measureSheetPx("height", window.innerHeight, el.getBoundingClientRect());
+    if (!tripPickerSheetExpanded.value && !tripPickerSheetTransitioning && !tripPickerSheetDragging.value) {
+      tripPickerCollapsedHeightPx.value = h;
+      el.style.setProperty("--bb-trip-picker-collapsed-height", `${h}px`);
+    }
     document.documentElement.style.setProperty("--bb-map-trip-picker-height", `${h}px`);
     const nextPadding = window.innerWidth <= 900 ? h : 0;
     if (Math.abs(nextPadding - lastMapPaddingBottom) > 20) {
@@ -733,6 +760,8 @@ watch(tripPickerEl, (el) => {
 });
 onBeforeUnmount(() => {
   tripPickerObserver?.disconnect();
+  if (tripPickerTransitionTimer !== null) window.clearTimeout(tripPickerTransitionTimer);
+  if (suppressTripPickerClickTimer !== null) window.clearTimeout(suppressTripPickerClickTimer);
   document.documentElement.style.removeProperty("--bb-map-trip-picker-height");
   map.value?.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
 });
@@ -1095,6 +1124,75 @@ const tripPickerSheetExpanded = ref(false);
 const tripPickerSearchActive = ref(false);
 const tripPickerSavedTripsActive = ref(false);
 const placeShareFeedback = ref("");
+function finishTripPickerSheetTransition(): void {
+  if (tripPickerTransitionTimer !== null) window.clearTimeout(tripPickerTransitionTimer);
+  tripPickerTransitionTimer = null;
+  tripPickerSheetTransitioning = false;
+  const el = tripPickerEl.value;
+  if (!tripPickerSheetExpanded.value && el && !tripPickerSheetDragging.value) {
+    const height = measureSheetPx("height", window.innerHeight, el.getBoundingClientRect());
+    tripPickerCollapsedHeightPx.value = height;
+    el.style.setProperty("--bb-trip-picker-collapsed-height", `${height}px`);
+  }
+}
+function beginTripPickerSheetTransition(): void {
+  tripPickerSheetTransitioning = true;
+  if (tripPickerTransitionTimer !== null) window.clearTimeout(tripPickerTransitionTimer);
+  tripPickerTransitionTimer = window.setTimeout(finishTripPickerSheetTransition, 380);
+}
+function onTripPickerTransitionEnd(event: TransitionEvent): void {
+  if (event.propertyName === "height") finishTripPickerSheetTransition();
+}
+function suppressNextTripPickerClickOnce(): void {
+  suppressTripPickerClick = true;
+  if (suppressTripPickerClickTimer !== null) window.clearTimeout(suppressTripPickerClickTimer);
+  suppressTripPickerClickTimer = window.setTimeout(() => {
+    suppressTripPickerClick = false;
+    suppressTripPickerClickTimer = null;
+  }, 0);
+}
+watch(tripPickerSheetExpanded, (expanded, previous) => {
+  if (expanded !== previous && isPhone.value) beginTripPickerSheetTransition();
+}, { flush: "sync" });
+function startTripPickerDrag(event: PointerEvent): void {
+  if (!isPhone.value || (event.pointerType === "mouse" && event.button !== 0)) return;
+  const el = tripPickerEl.value;
+  if (!el) return;
+  tripPickerDragStartY = event.clientY;
+  tripPickerDragStartHeight = el.getBoundingClientRect().height;
+  tripPickerDragCollapsedHeight = tripPickerCollapsedHeightPx.value || Math.min(window.innerHeight * 0.55, 480);
+  tripPickerSheetDragging.value = true;
+  tripPickerDragHeight.value = tripPickerDragStartHeight;
+  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+}
+function moveTripPickerDrag(event: PointerEvent): void {
+  if (tripPickerDragStartY === null || !tripPickerSheetDragging.value) return;
+  const delta = tripPickerDragStartY - event.clientY;
+  tripPickerDragHeight.value = Math.max(tripPickerDragCollapsedHeight,
+    Math.min(window.innerHeight, tripPickerDragStartHeight + delta));
+}
+function endTripPickerDrag(event: PointerEvent): void {
+  if (tripPickerDragStartY === null) return;
+  const moved = Math.abs(tripPickerDragStartY - event.clientY) > 8;
+  if (moved) {
+    const height = tripPickerDragHeight.value ?? tripPickerDragStartHeight;
+    tripPickerSheetExpanded.value = height >= tripPickerDragCollapsedHeight + (window.innerHeight - tripPickerDragCollapsedHeight) / 2;
+    suppressNextTripPickerClickOnce();
+  }
+  tripPickerDragStartY = null;
+  tripPickerSheetDragging.value = false;
+  tripPickerDragHeight.value = null;
+  if (moved) beginTripPickerSheetTransition();
+}
+function cancelTripPickerDrag(event: PointerEvent): void {
+  if (tripPickerDragStartY === null) return;
+  const moved = Math.abs(tripPickerDragStartY - event.clientY) > 8;
+  if (moved) suppressNextTripPickerClickOnce();
+  tripPickerDragStartY = null;
+  tripPickerSheetDragging.value = false;
+  tripPickerDragHeight.value = null;
+  if (moved) beginTripPickerSheetTransition();
+}
 function openTripPickerSearch(): void {
   tripPickerSearchActive.value = true;
   tripPickerSavedTripsActive.value = false;
@@ -1115,6 +1213,12 @@ function closeTripPickerSavedTrips(): void {
   tripPickerSheetExpanded.value = false;
 }
 function toggleTripPickerSheet(): void {
+  if (suppressTripPickerClick) {
+    suppressTripPickerClick = false;
+    if (suppressTripPickerClickTimer !== null) window.clearTimeout(suppressTripPickerClickTimer);
+    suppressTripPickerClickTimer = null;
+    return;
+  }
   tripPickerSheetExpanded.value = !tripPickerSheetExpanded.value;
 }
 function showTripSearchResultsOnMap(): void {
@@ -3922,18 +4026,23 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 @media (max-width: 599px) {
   .user-map-view__point-picker--open {
     top: auto; left: 0; right: 0; bottom: 0; transform: none; z-index: 15;
-    display: flex; flex-direction: column; gap: .4rem;
-    width: 100%; max-height: min(55dvh, 30rem);
+    display: flex; flex-direction: column; gap: .4rem; box-sizing: border-box;
+    width: 100%; height: var(--bb-trip-picker-collapsed-height, auto); max-height: min(55dvh, 30rem);
     background: rgb(var(--v-theme-surface));
     border-radius: 22px 22px 0 0;
     padding: .45rem .85rem calc(.85rem + env(safe-area-inset-bottom, 0px));
     box-shadow: 0 -8px 28px rgba(8, 21, 38, .18);
     overflow: hidden;
-    transition: height .22s ease, max-height .22s ease, border-radius .22s ease;
+    transition: height .32s cubic-bezier(.2, .8, .2, 1), max-height .32s cubic-bezier(.2, .8, .2, 1), border-radius .32s ease;
   }
   .user-map-view__point-picker--expanded {
     height: 100dvh; max-height: 100dvh; border-radius: 0;
     padding-top: calc(.55rem + env(safe-area-inset-top, 0px));
+  }
+  .user-map-view__point-picker--dragging {
+    top: auto !important; bottom: 0 !important;
+    height: var(--bb-trip-picker-drag-height) !important; max-height: 100dvh;
+    border-radius: 22px 22px 0 0; transition: none !important;
   }
   .user-map-view__point-picker--saved-trips .user-map-view__saved-trips-full-list {
     display: flex; flex: 1 1 auto; flex-direction: column; gap: .55rem;
@@ -3947,13 +4056,12 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
     display: grid; flex: 0 0 44px; place-items: center;
     width: 44px; min-width: 44px; height: 44px; min-height: 44px;
     border: 0; padding: 0; background: transparent;
-    touch-action: manipulation; cursor: pointer;
+    touch-action: none; user-select: none; cursor: grab;
   }
   .user-map-view__trip-sheet-handle > span {
     width: 2.35rem; height: .25rem; border-radius: 999px;
     background: rgba(var(--v-theme-on-surface), .38);
   }
-  .user-map-view__trip-sheet-title { color: rgb(var(--v-theme-on-surface)); font: 700 .8rem/1.3 var(--bb-font-family, sans-serif); }
   .user-map-view__trip-search-back {
     min-height: 44px; border: 0; padding: .25rem .5rem; background: transparent;
     color: rgb(var(--v-theme-primary)); font: 700 .8rem/1.3 var(--bb-font-family, sans-serif);
@@ -3966,7 +4074,6 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view__point-picker--searching .user-map-view__trip-search-panel { height: 100%; min-height: 0; }
   .user-map-view__point-picker--searching .user-map-view__point-picker-content { display: none; }
   .user-map-view--trip-sheet-fullscreen { z-index: 1200; }
-  .user-map-view__point-picker--expanded .user-map-view__point-picker-content { max-height: 0; overflow: hidden; }
   .user-map-view__point-picker--open :deep(.point-picker) {
     border: 0; padding: 0; box-shadow: none; background: transparent;
   }
@@ -4482,8 +4589,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 }
 @media (max-width: 599px) {
   .user-map-view__point-picker--open.user-map-view__point-picker--expanded {
-    top: 0; right: 0; bottom: 0; left: 0; width: 100%; max-height: 100dvh;
-    border-radius: 0;
+    right: 0; bottom: 0; left: 0; width: 100%; max-height: 100dvh; border-radius: 0;
   }
 }
 </style>

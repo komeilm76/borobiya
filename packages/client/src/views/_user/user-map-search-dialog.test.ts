@@ -48,6 +48,13 @@ describe("map place search handoff", () => {
   it("keeps Trip search inside an adjustable bottom sheet with distances and explicit place actions", () => {
     const panel = readFileSync(new URL("../../components/map/PlaceSearchPanel.vue", import.meta.url), "utf8");
     expect(view).toContain('class="user-map-view__trip-sheet-handle"');
+    expect(view).toContain('@pointerdown="startTripPickerDrag" @pointermove="moveTripPickerDrag"');
+    expect(view).toContain('@pointerup="endTripPickerDrag" @pointercancel="cancelTripPickerDrag"');
+    expect(view).not.toContain('user-map-view__trip-sheet-title');
+    expect(view).toContain('height: var(--bb-trip-picker-collapsed-height, auto)');
+    expect(view).toContain('transition: height .32s cubic-bezier(.2, .8, .2, 1)');
+    expect(view).toContain('height: var(--bb-trip-picker-drag-height) !important');
+    expect(view).not.toContain('.user-map-view__point-picker--expanded .user-map-view__point-picker-content');
     expect(view).not.toContain('user-map-view__trip-search-close');
     expect(view).toContain('class="user-map-view__trip-search-back"');
     expect(view).toContain('@click="tripPickerSavedTripsActive ? closeTripPickerSavedTrips() : closeTripPickerSearch()"');
