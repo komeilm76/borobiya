@@ -23,9 +23,9 @@ function body(name: string): string {
 }
 
 describe("UserMapView live overlay", () => {
-  it("keeps bookmarked trips compact by default and provides an expanded full-sheet list", () => {
-    expect(view).toContain('savedTrips.slice(0, savedTripsInlineExpanded ? savedTrips.length : 2)');
-    expect(view).toContain("@click=\"savedTripsInlineExpanded = !savedTripsInlineExpanded\"");
+  it("keeps bookmarked trips compact by default and provides one all-trips full-sheet action", () => {
+    expect(view).toContain('savedTrips.slice(0, 2)');
+    expect(view).not.toContain("نمایش سفرهای بیشتر");
     expect(view).toContain("@click=\"openAllSavedTrips\"");
     expect(view).toContain("tripPickerSavedTripsActive.value = true");
     expect(view).toContain("tripPickerSheetExpanded.value = true");

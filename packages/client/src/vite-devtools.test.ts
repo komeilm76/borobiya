@@ -21,11 +21,15 @@ async function pluginNames(env: ConfigEnv) {
 }
 
 describe("Vue DevTools Vite integration", () => {
-  it("keeps the mobile UI free of the floating launcher by default, with explicit developer opt-in", async () => {
+  it("enables Vue DevTools in development but excludes production builds, previews, and tests", async () => {
     delete process.env.VITEST;
     delete process.env.BOROBIYA_VUE_DEVTOOLS;
     const defaultDev = await pluginNames({ command: "serve", mode: "development", isPreview: false });
-    expect(defaultDev).not.toContain("vite-plugin-vue-devtools");
+    expect(defaultDev).toContain("vite-plugin-vue-devtools");
+
+    process.env.BOROBIYA_VUE_DEVTOOLS = "0";
+    const disabledDev = await pluginNames({ command: "serve", mode: "development", isPreview: false });
+    expect(disabledDev).not.toContain("vite-plugin-vue-devtools");
 
     process.env.BOROBIYA_VUE_DEVTOOLS = "1";
     const dev = await pluginNames({ command: "serve", mode: "development", isPreview: false });

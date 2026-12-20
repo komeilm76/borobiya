@@ -5,11 +5,11 @@ const view = readFileSync(new URL("./UserMapView.vue", import.meta.url), "utf8")
 const card = readFileSync(new URL("../../components/map/SavedTripBookmarkCard.vue", import.meta.url), "utf8");
 
 describe("saved trip bookmarks", () => {
-  it("keeps the mobile list compact, expands inline with scrolling, and offers a full-sheet all-trips view", () => {
-    expect(view).toContain("savedTrips.slice(0, savedTripsInlineExpanded ? savedTrips.length : 2)");
-    expect(view).toContain("class=\"user-map-view__saved-trips-more\"");
+  it("shows two mobile trips by default and keeps a single full-sheet all-trips action", () => {
+    expect(view).toContain("savedTrips.slice(0, 2)");
+    expect(view).not.toContain("نمایش سفرهای بیشتر");
+    expect(view).toContain("class=\"user-map-view__saved-trips-all\"");
     expect(view).toContain(".user-map-view__saved-trips-list { display: grid; gap: .4rem; min-width: 0; max-height: 9rem; overflow-y: auto;");
-    expect(view).toContain("user-map-view__saved-trips-list--expanded { max-height: min(15rem, 34dvh);");
     expect(view).toContain("@click=\"openAllSavedTrips\"");
     expect(view).toContain("'user-map-view__point-picker--saved-trips': tripPickerSavedTripsActive");
     expect(view).toContain("user-map-view__saved-trips-full-list");

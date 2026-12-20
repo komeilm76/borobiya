@@ -90,12 +90,11 @@ export default defineConfig(async ({ command, mode, isPreview }) => {
     ])
   );
 
-  // The floating DevTools launcher obscures the mobile dispatch action in LAN
-  // testing. Keep the inspector/editor available to developers, but opt-in so
-  // the toolbar is never injected into the default development experience.
-  // Never load it for production builds, previews, or Vitest's serve-based runner.
+  // Keep Vue DevTools available in local development. Set BOROBIYA_VUE_DEVTOOLS=0
+  // to hide its launcher when it obstructs a small-screen workflow. Never load
+  // the plugin for production builds, previews, or Vitest's serve-based runner.
   const devtools =
-    command === "serve" && !isPreview && !process.env.VITEST && process.env.BOROBIYA_VUE_DEVTOOLS === "1"
+    command === "serve" && !isPreview && !process.env.VITEST && process.env.BOROBIYA_VUE_DEVTOOLS !== "0"
       ? (await import("vite-plugin-vue-devtools")).default()
       : undefined;
 
