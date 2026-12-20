@@ -196,7 +196,7 @@ watch(() => route.fullPath, () => {
 <style scoped>
 /* Paired with the map menu, but anchored to the physical right in the RTL app. */
 .map-proposal__launcher {
-  position: fixed; z-index: 1100; /* Pair with the menu launcher above fullscreen map sheets. */
+  position: fixed; z-index: 1100; /* Pair with the menu; fullscreen Trip sheets raise their workspace above both. */
   top: calc(0.75rem + env(safe-area-inset-top, 0px));
   right: calc(0.75rem + env(safe-area-inset-right, 0px));
 }

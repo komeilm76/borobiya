@@ -174,20 +174,12 @@ function distanceLabel(place: GeocodeResult): string | null {
 }
 
 .place-search--compact {
-  width: 100%; height: 100%; min-width: 0; overflow: visible;
-  padding: 0; border: 0; background: transparent !important; box-shadow: none !important;
+  width: 100%; height: 100%; min-width: 0;
+  padding: 0; border: 0; background: transparent; box-shadow: none;
 }
-.place-search--compact .place-search__form {
-  flex: 0 0 auto; width: 100%; min-width: 0; box-sizing: border-box;
-  margin-top: 0; padding-inline: .25rem;
-}
-.place-search--compact .place-search__form :deep(.v-input) { width: 100%; min-width: 0; }
-.place-search--compact .place-search__form :deep(.v-field) {
-  min-height: 48px; border-radius: .85rem; background: rgb(var(--v-theme-surface));
-}
-.place-search--compact .place-search__form :deep(.v-field__outline) { border-radius: .85rem; }
+.place-search--compact .place-search__form { flex: 0 0 auto; width: 100%; min-width: 0; margin-top: 0; }
 .place-search--compact .place-search__content--expanded {
-  flex: 1 1 auto; min-width: 0; max-height: none; margin: .55rem .25rem 0;
+  flex: 1 1 auto; min-width: 0; max-height: none; margin-top: .55rem;
 }
 .place-search__body { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 0.65rem 0.85rem; }
 .place-search__indicator { flex: 0 0 auto; width: 0.65rem; height: 0.65rem; border-radius: 50%; background: #7d9291; }

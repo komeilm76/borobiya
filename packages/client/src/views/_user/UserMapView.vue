@@ -1,5 +1,6 @@
 <template>
-  <section class="user-map-view" :class="{ 'user-map-view--mission': mode === 'missions',
+  <section class="user-map-view" :class="{ 'user-map-view--trip-sheet-fullscreen': tripPickerSheetExpanded && (tripPickerSearchActive || tripPickerSavedTripsActive),
+    'user-map-view--mission': mode === 'missions',
     'user-map-view--mission-legend': mode === 'missions' && !!missionWorkspace?.hasMapLegend,
     'user-map-view--mission-active': mode === 'missions' && !!missionWorkspace?.hasActiveMission,
     'user-map-view--mission-idle': mode === 'missions' && !missionWorkspace?.hasActiveMission,
@@ -3313,8 +3314,8 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 .user-map-view__saved-trips { margin-bottom: .55rem; }
 .user-map-view__saved-trips--desktop { display: none; }
 .user-map-view__saved-trips-title { margin: 0 0 .35rem; color: rgb(var(--v-theme-on-surface)); font-size: .8rem; font-weight: 800; }
-.user-map-view__saved-trips-list { display: grid; gap: .4rem; min-width: 0; }
-.user-map-view__saved-trips-list--mobile { max-height: 10rem; overflow-y: auto; overscroll-behavior: contain; }
+.user-map-view__saved-trips-list { display: grid; gap: .4rem; min-width: 0; max-height: 9rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.user-map-view__saved-trips-list--mobile { max-height: 9rem; }
 .user-map-view__saved-trips-list--mobile.user-map-view__saved-trips-list--expanded { max-height: min(15rem, 34dvh); }
 .user-map-view__saved-trips-actions { display: grid; grid-template-columns: 1fr 1.2fr; gap: .2rem; margin-top: .2rem; }
 .user-map-view__saved-trips-actions .v-btn { min-width: 0; min-height: 34px; padding-inline: .35rem; font-size: .8rem; }
@@ -3323,8 +3324,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view__saved-trips--mobile { display: none; }
   .user-map-view__saved-trips--desktop { display: grid; }
   .user-map-view__saved-trips--desktop .user-map-view__saved-trips-list {
-    max-height: 17.5rem; overflow-y: auto; overscroll-behavior: contain; padding: .05rem .15rem .15rem .05rem;
-    scrollbar-width: thin;
+    max-height: 9rem; padding: .05rem .15rem .15rem .05rem;
   }
   .user-map-view__point-picker--open { max-height: min(72dvh, 34rem); }
 }
@@ -3975,9 +3975,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view__point-picker--searching .user-map-view__trip-search-row { flex: 1 1 auto; min-height: 0; }
   .user-map-view__point-picker--searching .user-map-view__trip-search-panel { height: 100%; min-height: 0; }
   .user-map-view__point-picker--searching .user-map-view__point-picker-content { display: none; }
-  .user-map-view__point-picker--expanded.user-map-view__point-picker--searching .user-map-view__trip-search-row {
-    margin-top: 1rem; /* Keep the outlined field clear of the persistent menu and mission-inbox launchers. */
-  }
+  .user-map-view--trip-sheet-fullscreen { z-index: 1200; }
   .user-map-view__point-picker--expanded .user-map-view__point-picker-content { max-height: 0; overflow: hidden; }
   .user-map-view__point-picker--open :deep(.point-picker) {
     border: 0; padding: 0; box-shadow: none; background: transparent;
