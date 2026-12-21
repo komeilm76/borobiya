@@ -141,6 +141,12 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(controls).not.toContain("$emit('focus-map')");
     expect(controls).toContain('dir="ltr" class="point-picker__coordinates"');
     expect(controls).toContain('role="alert"');
+    expect(controls).toContain('class="point-picker__methods" role="group" aria-label="روش انتخاب موقعیت"');
+    expect(controls).toContain(':aria-pressed="mode === \'center\'"');
+    expect(controls).toContain(':aria-pressed="mode === \'direct\'"');
+    expect(controls).toContain('@click="$emit(\'mode\', \'center\')"');
+    expect(controls).toContain('@click="$emit(\'mode\', \'direct\')"');
+    expect(trips).toContain('class="user-map-view__point-picker-controls"');
   });
 
   it("removes the impractical keyboard-movement action without disabling keyboard map navigation", () => {

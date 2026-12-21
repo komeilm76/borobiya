@@ -132,6 +132,16 @@ describe("mobile map viewport and overlay tools", () => {
     expect(view).toContain('if (isPhone.value && activeTool.value === "history") closeTool()');
   });
 
+  it("keeps trip selection pinned beneath the scrollable content and locks scrolling while collapsed", () => {
+    const phoneMap = view.split("@media (max-width: 599px) {")[1]!;
+    expect(phoneMap).toContain(".user-map-view__point-picker-content { flex: 1 1 auto; min-height: 0; overflow: hidden;");
+    expect(phoneMap).toContain(".user-map-view__point-picker--expanded:not(.user-map-view__point-picker--searching):not(.user-map-view__point-picker--saved-trips)");
+    expect(phoneMap).toContain(".user-map-view__point-picker-controls { flex: 0 0 auto;");
+    expect(phoneMap).toContain(".user-map-view__point-picker-controls :deep(.point-picker__footer) { position: static;");
+    expect(view).toContain(".user-map-view--trip-sheet-fullscreen { z-index: 1200; }");
+    expect(sidebar).toContain("z-index: 1100");
+  });
+
   it("opens complete history in a full-screen dialog, with one safe-area scroll surface", () => {
     const history = view.slice(view.indexOf('class="user-map-view__history-dialog"'),
       view.indexOf('class="user-map-view__live-dialog"'));

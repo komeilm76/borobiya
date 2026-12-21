@@ -234,16 +234,19 @@
           </v-card-actions>
         </v-card>
       </v-dialog>
-      <MapPointPickerControls v-if="tripStep === 'origin'" overlay place="مبدأ سفر" :mode="originPickMode" :preview="originCenterPreview"
-        :error="originPickError" direct-label="نگه‌داشتن روی نقشه"
-        direct-hint="برای انتخاب مبدأ، انگشت یا دکمهٔ چپ ماوس را روی نقطهٔ دلخواه نقشه نگه دارید."
-        confirm-id="map-origin-picker-confirm"
-        @mode="setOriginPickMode" @confirm="confirmOriginCenter" />
-      <MapPointPickerControls v-else overlay place="مقصد سفر"
-        :mode="tripPickMode" :preview="tripCenterPreview" :error="tripPickError"
-        direct-label="نگه‌داشتن روی نقشه" direct-hint="برای انتخاب مقصد، انگشت یا دکمهٔ چپ ماوس را روی نقطهٔ دلخواه نقشه نگه دارید."
-        confirm-id="map-trip-picker-confirm" cancel-id="map-trip-picker-cancel"
-        @mode="setTripPickMode" @confirm="confirmTripCenter" @cancel="backToOriginStep" />
+      </div>
+      <div v-show="!tripPickerSavedTripsActive && !tripPickerSearchActive" class="user-map-view__point-picker-controls">
+        <MapPointPickerControls v-if="tripStep === 'origin'" overlay place="مبدأ سفر" :mode="originPickMode" :preview="originCenterPreview"
+          :error="originPickError" center-label="پین ثابت" direct-label="لمس طولانی"
+          direct-hint="برای انتخاب مبدأ، انگشت یا دکمهٔ چپ ماوس را روی نقطهٔ دلخواه نقشه نگه دارید."
+          center-id="map-origin-picker-mode-center" confirm-id="map-origin-picker-confirm"
+          @mode="setOriginPickMode" @confirm="confirmOriginCenter" />
+        <MapPointPickerControls v-else overlay place="مقصد سفر"
+          :mode="tripPickMode" :preview="tripCenterPreview" :error="tripPickError"
+          center-label="پین ثابت" direct-label="لمس طولانی"
+          direct-hint="برای انتخاب مقصد، انگشت یا دکمهٔ چپ ماوس را روی نقطهٔ دلخواه نقشه نگه دارید."
+          center-id="map-trip-picker-mode-center" confirm-id="map-trip-picker-confirm" cancel-id="map-trip-picker-cancel"
+          @mode="setTripPickMode" @confirm="confirmTripCenter" @cancel="backToOriginStep" />
       </div>
     </div>
     <nav class="user-map-view__modes" aria-label="بخش‌های نقشه" dir="rtl">
@@ -3425,13 +3428,16 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 .user-map-view__save-place-form { display: flex; align-items: center; gap: .35rem; margin-bottom: .5rem; }
 .user-map-view__point-picker--open {
   left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column;
   width: min(22rem, calc(100vw - 1.5rem)); max-height: min(55dvh, 25rem);
   background: rgb(var(--v-theme-surface));
   border-radius: 18px;
   padding: .85rem;
   box-shadow: var(--bb-shadow-overlay);
-  overflow-y: auto;
+  overflow: hidden;
 }
+.user-map-view__point-picker-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.user-map-view__point-picker-controls { flex: 0 0 auto; min-height: 0; }
 .user-map-view__point-picker--open :deep(.point-picker) {
   border: 0; padding: 0; box-shadow: none; background: transparent;
 }
@@ -4069,7 +4075,17 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   }
   .user-map-view__trip-search-back:focus-visible,
   .user-map-view__trip-sheet-handle:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: -2px; border-radius: .5rem; }
-  .user-map-view__point-picker-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .user-map-view__point-picker-content { flex: 1 1 auto; min-height: 0; overflow: hidden; overscroll-behavior: contain; }
+  .user-map-view__point-picker--expanded:not(.user-map-view__point-picker--searching):not(.user-map-view__point-picker--saved-trips) .user-map-view__point-picker-content {
+    overflow-y: auto;
+  }
+  .user-map-view__point-picker-controls { flex: 0 0 auto; min-height: 0; max-height: min(42dvh, 22rem); overflow: hidden; }
+  .user-map-view__point-picker-controls :deep(.point-picker) {
+    display: flex; flex-direction: column; max-height: inherit; overflow: hidden; border-radius: 15px;
+  }
+  .user-map-view__point-picker-controls :deep(.point-picker__header) { flex: 0 0 auto; padding: .55rem .65rem .4rem; }
+  .user-map-view__point-picker-controls :deep(.point-picker__body) { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 .65rem .45rem; }
+  .user-map-view__point-picker-controls :deep(.point-picker__footer) { position: static; flex: 0 0 auto; padding: .45rem .65rem .6rem; }
   .user-map-view__point-picker--searching .user-map-view__trip-search-row { flex: 1 1 auto; min-height: 0; }
   .user-map-view__point-picker--searching .user-map-view__trip-search-panel { height: 100%; min-height: 0; }
   .user-map-view__point-picker--searching .user-map-view__point-picker-content { display: none; }
