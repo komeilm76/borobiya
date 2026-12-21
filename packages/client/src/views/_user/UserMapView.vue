@@ -67,12 +67,9 @@
       <div v-if="isPhone && !tripPickerSavedTripsActive" class="user-map-view__trip-search-row">
         <PlaceSearchPanel class="user-map-view__trip-search-panel"
           :api="placeSearch" :ready="!!map" :compact="true" :results-visible="tripPickerSearchActive"
-          :distance-origin="searchDistanceOrigin" :distance-caption="searchDistanceCaption" :trip-actions="true"
-          @focus="openTripPickerSearch" @select="selectPlace" @show-all="showTripSearchResultsOnMap"
-          @set-origin="chooseSearchPlaceAsOrigin" @set-destination="chooseSearchPlaceAsDestination"
-          @share-place="shareSearchPlace" />
+          :distance-origin="searchDistanceOrigin" :distance-caption="searchDistanceCaption"
+          @focus="openTripPickerSearch" @select="selectPlace" @show-all="showTripSearchResultsOnMap" />
       </div>
-      <p v-if="placeShareFeedback && !tripPickerSavedTripsActive" class="user-map-view__trip-share-feedback" role="status">{{ placeShareFeedback }}</p>
       <div v-if="tripPickerSavedTripsActive" class="user-map-view__saved-trips-full-list" role="list"
         aria-label="همهٔ سفرهای نشانک‌شده">
         <SavedTripBookmarkCard v-for="trip in savedTrips" :key="trip.id" :trip="trip"
@@ -431,12 +428,11 @@
             class="user-map-view__search user-map-view__panel" :role="isPhone ? 'region' : undefined"
             :aria-label="isPhone ? 'جست‌وجوی مکان' : undefined" tabindex="-1" @keydown.esc="onPanelEscape">
             <PlaceSearchPanel :api="placeSearch" :ready="!!map" :distance-origin="searchDistanceOrigin"
-              :distance-caption="searchDistanceCaption" :trip-actions="mode === 'trips'"
+              :distance-caption="searchDistanceCaption"
               :mission-actions="mode === 'missions' && !missionActive && !!missionShare.mission &&
                 (auth.user?.role !== 'user' || missionShare.verified)"
               @select="selectPlace" @show-all="showAllSearchResults"
-              @set-origin="chooseSearchPlaceAsOrigin" @set-destination="chooseSearchPlaceAsDestination"
-              @share-place="shareSearchPlace" @suggest-mission-stop="requestMissionStop" />
+              @suggest-mission-stop="requestMissionStop" />
           </aside>
         </v-card-text>
       </v-card>
@@ -558,7 +554,6 @@ import MapCanvas from "@/components/map/MapCanvas.vue";
 import MapCenterPin from "@/components/map/MapCenterPin.vue";
 import SavedTripBookmarkCard from "@/components/map/SavedTripBookmarkCard.vue";
 import { centerPinPoint, globalPickMode, type MapPickMode, type PickedMapPoint } from "@/map/center-pin";
-import { selectedPointShare } from "@/map/selected-point-share";
 const UserMissionView = defineAsyncComponent(() => import("./UserMissionView.vue"));
 import { mapModeAvailability, type MapMode } from "@/map/map-mode-policy";
 import { workspaceTabQuery } from "@/map/workspace-tab-query";
@@ -729,7 +724,6 @@ watch(tripPickerEl, (el) => {
     if (tripPickerTransitionTimer !== null) window.clearTimeout(tripPickerTransitionTimer);
     tripPickerTransitionTimer = null;
     tripPickerSheetTransitioning = false;
-    placeShareFeedback.value = "";
     document.documentElement.style.removeProperty("--bb-map-trip-picker-height");
     if (lastMapPaddingBottom !== 0) {
       lastMapPaddingBottom = 0;
@@ -1118,7 +1112,6 @@ const tripPickerOpen = ref(false);
 const tripPickerSheetExpanded = ref(false);
 const tripPickerSearchActive = ref(false);
 const tripPickerSavedTripsActive = ref(false);
-const placeShareFeedback = ref("");
 function finishTripPickerSheetTransition(): void {
   if (tripPickerTransitionTimer !== null) window.clearTimeout(tripPickerTransitionTimer);
   tripPickerTransitionTimer = null;
@@ -2352,8 +2345,7 @@ async function selectPlace(place: GeocodeResult, fromMap = false): Promise<void>
   closeNearbyResults();
   userControlledCamera.value = true;
 
-  // Selecting a result only focuses it on the map. The user can then choose
-  // origin/destination through the trip picker, or share it from the trip UI.
+  // A result tap only focuses that place on the map; it never assigns a trip point.
   if (isPhone.value && tripPickerEl.value) tripPickerSheetExpanded.value = false;
   if (isPhone.value && activeTool.value === "search") closeTool(false);
   await nextTick();
@@ -2366,51 +2358,6 @@ async function selectPlace(place: GeocodeResult, fromMap = false): Promise<void>
   instance.flyTo({ center: [place.lon, place.lat], zoom, offset: [0, offsetY], duration: 700 },
     { placeSearchSelection: true });
 }
-function isCurrentSearchPlace(place: GeocodeResult): boolean {
-  return placeSearch.results.value.find(hit => hit.placeId === place.placeId) === place;
-}
-function chooseSearchPlaceAsOrigin(place: GeocodeResult): void {
-  if (!isCurrentSearchPlace(place)) return;
-  closeTripPickerSearch();
-  chooseOrigin({ lat: place.lat, lon: place.lon });
-}
-function chooseSearchPlaceAsDestination(place: GeocodeResult): void {
-  if (!isCurrentSearchPlace(place) || mode.value !== "trips" || !auth.user?.id || missionActive.value ||
-    journey.navigating.value || journey.navigationPending.value ||
-    auth.user.role === "user" && !missionShare.verified) return;
-  const pendingOrigin = pendingTripOrigin.value;
-  closeTripPickerSearch();
-  journey.select({ lat: place.lat, lon: place.lon }, place);
-  if (!journey.point.value) return;
-  if (pendingOrigin) {
-    journey.setManualOrigin(pendingOrigin);
-    pendingTripOrigin.value = null;
-    syncPendingOriginMarker();
-  }
-  journey.routesVisible.value = true;
-  tripPickerOpen.value = false;
-  tripCenterPreview.value = null;
-}
-async function shareSearchPlace(place: GeocodeResult): Promise<void> {
-  if (!isCurrentSearchPlace(place)) return;
-  const payload = selectedPointShare({ lat: place.lat, lon: place.lon });
-  if (!payload) return;
-  placeShareFeedback.value = "";
-  if (typeof navigator.share === "function") {
-    try { await navigator.share(payload); return; }
-    catch (error) {
-      if ((error as { name?: string })?.name === "AbortError") return;
-    }
-  }
-  try {
-    if (!navigator.clipboard?.writeText) throw new Error("NO_CLIPBOARD");
-    await navigator.clipboard.writeText(payload.url);
-    placeShareFeedback.value = "پیوند این مکان کپی شد؛ آن را برای مخاطب بفرستید.";
-  } catch {
-    placeShareFeedback.value = "اشتراک‌گذاری خودکار در این مرورگر ممکن نیست؛ پیوند مکان در دسترس نبود.";
-  }
-}
-
 const playbackStyle = computed(() => historyPlaybackStyle(theme.isDark));
 
 /**
@@ -3370,7 +3317,6 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 }
 .user-map-view__trip-search-row { display: flex; align-items: stretch; width: 100%; min-width: 0; }
 .user-map-view__trip-search-panel { flex: 1 1 auto; width: 100%; min-width: 0; }
-.user-map-view__trip-share-feedback { margin: .15rem .25rem; color: rgb(var(--v-theme-primary)); font-size: .8rem; line-height: 1.5; }
 .user-map-view__pick-mode-btn {
   position: fixed;
   top: calc(4.25rem + env(safe-area-inset-top, 0px));

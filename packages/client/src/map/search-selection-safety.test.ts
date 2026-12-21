@@ -5,7 +5,7 @@ import { compileTemplate, parse } from "vue/compiler-sfc";
 // Source-pinned, never mount Vue SFCs (docs/TASKS.md).
 const view = readFileSync(new URL("../views/_user/UserMapView.vue", import.meta.url), "utf8");
 const route = readFileSync(new URL("../composables/use-point-route.ts", import.meta.url), "utf8");
-const select = view.slice(view.indexOf('async function selectPlace(place: GeocodeResult'), view.indexOf('function isCurrentSearchPlace('));
+const select = view.slice(view.indexOf('async function selectPlace(place: GeocodeResult'), view.indexOf('const playbackStyle = computed('));
 const marker = view.slice(view.indexOf('function syncSelectedPlaceMarker(): void'), view.indexOf('watch(() => isSelectedSearchDestination.value'));
 
 describe("safe search result selection on the shared map", () => {

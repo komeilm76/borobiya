@@ -7,7 +7,9 @@ const view = readFileSync(new URL("./UserMapView.vue", import.meta.url), "utf8")
 function body(name: string): string {
   const start = view.indexOf(`function ${name}(`);
   expect(start, name).toBeGreaterThan(-1);
-  const next = view.indexOf("\nfunction ", start + 1);
+  const nextFunction = view.indexOf("\nfunction ", start + 1);
+  const nextConst = view.indexOf("\nconst ", start + 1);
+  const next = [nextFunction, nextConst].filter((index) => index >= 0).sort((a, b) => a - b)[0] ?? -1;
   return view.slice(start, next < 0 ? view.length : next);
 }
 
@@ -45,7 +47,7 @@ describe("map place search handoff", () => {
     expect(view).toContain("document.getElementById('map-search-panel')?.focus({ preventScroll: true })");
   });
 
-  it("keeps Trip search inside an adjustable bottom sheet with distances and explicit place actions", () => {
+  it("keeps Trip search inside an adjustable bottom sheet without per-result trip actions", () => {
     const panel = readFileSync(new URL("../../components/map/PlaceSearchPanel.vue", import.meta.url), "utf8");
     expect(view).toContain('class="user-map-view__trip-sheet-handle"');
     expect(view).toContain('@pointerdown="startTripPickerDrag" @pointermove="moveTripPickerDrag"');
@@ -78,13 +80,17 @@ describe("map place search handoff", () => {
     expect(panel).toContain('width: 100%; height: 100%; min-width: 0;');
     expect(panel).toContain('haversineMetres(origin, { lat: place.lat, lon: place.lon })');
     expect(view).toContain('pendingTripOrigin.value ?? journey.manualOrigin.value');
-    expect(panel).toContain('@click="$emit(\'set-origin\', place)"');
-    expect(panel).toContain('@click="$emit(\'set-destination\', place)"');
-    expect(panel).toContain('@click="$emit(\'share-place\', place)"');
+    expect(panel).not.toContain('tripActions');
+    expect(panel).not.toContain('set-origin');
+    expect(panel).not.toContain('set-destination');
+    expect(panel).not.toContain('share-place');
+    expect(panel).not.toContain('اشتراک‌گذاری');
+    expect(panel).toContain('suggest-mission-stop'); // Mission-only actions remain separate from Trip search.
+    expect(view).not.toContain('chooseSearchPlaceAsOrigin');
+    expect(view).not.toContain('chooseSearchPlaceAsDestination');
+    expect(view).not.toContain('shareSearchPlace');
     expect(body("selectPlace")).not.toContain('journey.select(');
     expect(body("selectPlace")).toContain('tripPickerSheetExpanded.value = false');
-    expect(body("chooseSearchPlaceAsDestination")).toContain('journey.select({ lat: place.lat, lon: place.lon }, place)');
-    expect(body("shareSearchPlace")).toContain('selectedPointShare({ lat: place.lat, lon: place.lon })');
   });
 
   it("opens a real full-screen, scrollable search dialog on phones without changing history or desktop panels", () => {

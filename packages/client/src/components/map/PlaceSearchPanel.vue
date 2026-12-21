@@ -85,14 +85,9 @@
                 <span class="place-search__address">{{ place.address }}</span>
                 <small v-if="distanceLabel(place)" class="place-search__distance">{{ distanceCaption }} · {{ distanceLabel(place) }}</small>
               </button>
-              <div v-if="(tripActions || missionActions) && api.selectedPlaceId.value === place.placeId" class="place-search__trip-actions"
+              <div v-if="missionActions && api.selectedPlaceId.value === place.placeId" class="place-search__result-actions"
                 role="group" :aria-label="`اقدام برای ${place.name}`">
-                <template v-if="tripActions">
-                  <v-btn size="small" variant="tonal" color="primary" @click="$emit('set-origin', place)">مبدأ</v-btn>
-                  <v-btn size="small" variant="tonal" color="primary" @click="$emit('set-destination', place)">مقصد</v-btn>
-                  <v-btn size="small" variant="text" color="primary" @click="$emit('share-place', place)">اشتراک‌گذاری</v-btn>
-                </template>
-                <v-btn v-if="missionActions" size="small" variant="tonal" color="primary"
+                <v-btn size="small" variant="tonal" color="primary"
                   @click="$emit('suggest-mission-stop', place)">افزودن ایستگاه میانی</v-btn>
               </div>
             </li>
@@ -131,9 +126,8 @@ const props = withDefaults(defineProps<{
   resultsVisible?: boolean;
   distanceOrigin?: LatLon | null;
   distanceCaption?: string;
-  tripActions?: boolean;
   missionActions?: boolean;
-}>(), { compact: false, resultsVisible: true, distanceOrigin: null, distanceCaption: "از موقعیت شما", tripActions: false, missionActions: false });
+}>(), { compact: false, resultsVisible: true, distanceOrigin: null, distanceCaption: "از موقعیت شما", missionActions: false });
 const copyStatus = ref<"copied" | "manual" | null>(null);
 watch(() => props.api.diagnostic.value, () => { copyStatus.value = null; });
 async function copyDiagnostic(): Promise<void> {
@@ -152,9 +146,6 @@ defineEmits<{
   select: [place: GeocodeResult];
   'show-all': [];
   focus: [];
-  'set-origin': [place: GeocodeResult];
-  'set-destination': [place: GeocodeResult];
-  'share-place': [place: GeocodeResult];
   'suggest-mission-stop': [place: GeocodeResult];
 }>();
 function distanceLabel(place: GeocodeResult): string | null {
@@ -226,9 +217,8 @@ function distanceLabel(place: GeocodeResult): string | null {
 .place-search__result-title small { color: rgb(var(--v-theme-primary)); font-size: 0.82rem; font-weight: 700; }
 .place-search__address { display: block; color: #536d6c; font-size: 0.82rem; line-height: 1.55; }
 .place-search__distance { display: block; margin-top: .25rem; color: rgb(var(--v-theme-primary)); font-size: .8rem; font-weight: 700; }
-.place-search__trip-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; margin-top: .25rem; }
-.place-search__trip-actions :deep(.v-btn) { min-width: 0; min-height: 38px; height: auto; padding-inline: .25rem; font-size: .8rem; white-space: normal; }
-.place-search__trip-actions :deep(.v-btn__content) { white-space: normal; text-align: center; }
+.place-search__result-actions { display: flex; gap: .25rem; margin-top: .25rem; }
+.place-search__result-actions :deep(.v-btn) { min-width: 0; min-height: 38px; height: auto; }
 
 @container (max-width: 380px) {
   .place-search__body { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
