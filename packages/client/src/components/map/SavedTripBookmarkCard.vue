@@ -10,7 +10,6 @@
         </span>
         <span class="saved-trip-card__caption">مبدأ سفر <span aria-hidden="true">·</span> مقصد سفر</span>
       </span>
-      <v-icon class="saved-trip-card__open" icon="mdi-chevron-left" size="20" aria-hidden="true" />
     </button>
     <v-menu location="bottom end">
       <template #activator="{ props: menuProps }">
@@ -44,14 +43,14 @@ defineEmits<{
 
 <style scoped>
 .saved-trip-card {
-  display: flex; align-items: stretch; min-width: 0; gap: .15rem;
+  display: flex; align-items: stretch; min-width: 0; gap: .1rem;
   border: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .16));
-  border-radius: 15px; background: rgb(var(--v-theme-surface));
-  box-shadow: 0 2px 8px rgba(8, 21, 38, .08);
+  border-radius: 13px; background: rgb(var(--v-theme-surface));
+  box-shadow: 0 1px 5px rgba(8, 21, 38, .07);
 }
 .saved-trip-card__select {
-  display: flex; flex: 1; align-items: center; min-width: 0; gap: .65rem;
-  padding: .55rem .65rem; border: 0; border-radius: inherit; color: inherit;
+  display: flex; flex: 1; align-items: center; min-width: 0; gap: .5rem;
+  padding: .35rem .5rem; border: 0; border-radius: inherit; color: inherit;
   background: transparent; text-align: start; font: inherit; cursor: pointer;
 }
 .saved-trip-card__select:hover { background: rgba(var(--v-theme-primary), .055); }
@@ -59,8 +58,8 @@ defineEmits<{
   outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: -2px;
 }
 .saved-trip-card__icon {
-  display: grid; place-items: center; flex: 0 0 38px; width: 38px; height: 38px;
-  border-radius: 12px; color: rgb(var(--v-theme-primary)); background: rgba(var(--v-theme-primary), .12);
+  display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px;
+  border-radius: 10px; color: rgb(var(--v-theme-primary)); background: rgba(var(--v-theme-primary), .12);
 }
 .saved-trip-card__details { display: grid; flex: 1; min-width: 0; gap: .12rem; }
 .saved-trip-card__route { display: flex; align-items: center; min-width: 0; gap: .3rem; font-size: .88rem; font-weight: 650; }
@@ -68,7 +67,6 @@ defineEmits<{
 .saved-trip-card__route strong { font-weight: 800; }
 .saved-trip-card__route .v-icon { flex: 0 0 auto; color: rgb(var(--v-theme-primary)); }
 .saved-trip-card__caption { color: var(--bb-color-muted, rgba(var(--v-theme-on-surface), .65)); font-size: .8rem; }
-.saved-trip-card__open { flex: 0 0 auto; color: rgb(var(--v-theme-primary)); }
 .saved-trip-card__menu { align-self: center; flex: 0 0 40px; width: 40px; height: 40px; margin-inline-end: .25rem; }
 @media (forced-colors: active) {
   .saved-trip-card { border-color: CanvasText; }

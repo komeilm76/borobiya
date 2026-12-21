@@ -23,6 +23,10 @@ describe("saved trip bookmarks", () => {
     expect(card).toContain("@click=\"$emit('select', trip)\"");
     expect(card).toContain("@click=\"$emit('edit', trip)\"");
     expect(card).toContain("@click=\"$emit('delete', trip)\"");
+    expect(card).not.toContain("mdi-chevron-left");
+    expect(card).not.toContain("saved-trip-card__open");
+    expect(card).toContain("padding: .35rem .5rem");
+    expect(card).toContain("flex: 0 0 34px; width: 34px; height: 34px;");
     expect(view).toContain("function saveEditedTrip(): void");
     expect(view).toContain("function confirmDeleteSavedTrip(): void");
     expect(view).toContain("persistSavedTrips();");
