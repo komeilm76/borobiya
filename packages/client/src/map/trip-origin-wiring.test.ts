@@ -15,15 +15,19 @@ describe("manual travel origin map picker", () => {
     expect(sheet).toContain("شروع راهبری از GPS");
     expect(sheet).toContain("شروع و انتظار برای GPS");
     expect(map).toContain(":aria-label=\"tripStep === 'origin' ? 'انتخاب مبدأ سفر روی نقشه' : 'انتخاب مقصد سفر روی نقشه'\"");
-    expect(map).toContain('<MapPointPickerControls v-if="tripStep === \'origin\'" overlay place="مبدأ سفر"');
-    expect(map).toContain('confirm-id="map-origin-picker-confirm"');
+    expect(map).not.toContain("MapPointPickerControls"); // Selection modes are controlled by the map-level toggle.
+    expect(map).toContain('class="user-map-view__trip-picker-confirm-button"');
+    expect(map).toContain('@click="confirmActiveTripCenter"');
+    expect(map).toContain('v-if="globalPickMode === \'center\' && !tripPickerSavedTripsActive && !tripPickerSearchActive"');
     expect(map).toContain('@choose-origin="openOriginPicker" @choose-destination="openDestinationPicker" @use-gps-origin="useGpsOrigin"');
     expect(map).toContain('journey.setManualOrigin(selected)');
     expect(map).toContain('journey.setManualOrigin(null)');
     expect(map).toContain('if (isOriginActive) {\n      if (originPickMode.value !== "direct") return;');
     expect(map).toContain('chooseOrigin({ lat: location.lat, lon: location.lng });');
-    expect(map).toContain('direct-hint="برای انتخاب مبدأ، انگشت یا دکمهٔ چپ ماوس را روی نقطهٔ دلخواه نقشه نگه دارید."');
-    expect(map).toContain('direct-hint="برای انتخاب مقصد، انگشت یا دکمهٔ چپ ماوس را روی نقطهٔ دلخواه نقشه نگه دارید."');
+    expect(map).not.toContain('direct-hint="برای انتخاب مبدأ');
+    expect(map).not.toContain('direct-hint="برای انتخاب مقصد');
+    expect(map).toContain('function confirmActiveTripCenter(): void {');
+    expect(map).toContain('if (tripStep.value === "origin") confirmOriginCenter();');
     expect(map).not.toContain('onOriginMapClick');
     // Vue evaluates watched sources during setup, so journey must exist first.
     expect(map.indexOf('watch(() => journey.sheetOpen.value, (open) => {'))

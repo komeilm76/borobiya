@@ -123,15 +123,19 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(trips).toContain('missionActive.value || journey.navigating.value || journey.navigationPending.value ||');
     expect(trips).toContain('auth.user.role === "user" && !missionShare.verified');
     expect(trips).toContain('tripCenterPreview.value = centerPinPoint(map.value);');
-    expect(trips).toContain('id="map-trip-picker-cancel"');
-    expect(trips).toContain('@mode="setTripPickMode"');
+    expect(trips).toContain('id="map-trip-picker-confirm"');
+    expect(trips).toContain('@click="confirmActiveTripCenter"');
+    expect(trips).not.toContain('setTripPickMode');
+    expect(trips).not.toContain('MapPointPickerControls');
     expect(trips).toContain('top: auto; left: 0; right: 0; bottom: 0; transform: none; z-index: 15;');
     expect(trips).not.toContain('@focus-map=');
     expect(trips).toContain('tripPickerOpen.value = false;\n  tripCenterPreview.value = null;');
   });
 
   it("shares an accessible two-method chooser and separates moving from confirming", () => {
-    for (const source of [sos, mission, trips]) expect(source).toContain("<MapPointPickerControls");
+    for (const source of [sos, mission]) expect(source).toContain("<MapPointPickerControls");
+    expect(trips).not.toContain("MapPointPickerControls");
+    expect(trips).toContain('class="user-map-view__trip-picker-confirm-button"');
     expect(sos.indexOf('<MapPointPickerControls')).toBeLessThan(sos.indexOf('<MapCanvas'));
     expect(sos).toContain('<template #map>'); // SOS shows the method before the map, then confirmation after it.
     expect(controls.indexOf('<slot name="map" />')).toBeLessThan(controls.indexOf('class="point-picker__center"'));
@@ -146,7 +150,7 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(controls).toContain(':aria-pressed="mode === \'direct\'"');
     expect(controls).toContain('@click="$emit(\'mode\', \'center\')"');
     expect(controls).toContain('@click="$emit(\'mode\', \'direct\')"');
-    expect(trips).toContain('class="user-map-view__point-picker-controls"');
+    expect(trips).toContain('class="user-map-view__trip-picker-confirm-button"');
   });
 
   it("removes the impractical keyboard-movement action without disabling keyboard map navigation", () => {

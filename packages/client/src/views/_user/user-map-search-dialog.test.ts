@@ -52,7 +52,11 @@ describe("map place search handoff", () => {
     expect(view).toContain('@pointerup="endTripPickerDrag" @pointercancel="cancelTripPickerDrag"');
     expect(view).not.toContain('user-map-view__trip-sheet-title');
     expect(view).toContain('height: var(--bb-trip-picker-collapsed-height, auto)');
-    expect(view).toContain('transition: height .32s cubic-bezier(.2, .8, .2, 1)');
+    expect(view).toContain('transition: height .52s cubic-bezier(.22, 1, .36, 1)');
+    expect(view).toContain('setTimeout(finishTripPickerSheetTransition, 560)');
+    expect(view).not.toContain('MapPointPickerControls');
+    expect(view).toContain('class="user-map-view__trip-picker-confirm-button"');
+    expect(view.indexOf('class="user-map-view__trip-search-panel"')).toBeLessThan(view.indexOf('class="user-map-view__saved-places"'));
     expect(view).toContain('height: var(--bb-trip-picker-drag-height) !important');
     expect(view).not.toContain('.user-map-view__point-picker--expanded .user-map-view__point-picker-content');
     expect(view).not.toContain('user-map-view__trip-search-close');

@@ -21,7 +21,7 @@ const css = (source: string, filename: string) => {
 
 describe("progressive trip planning and editing", () => {
   it("preserves the opposite endpoint while editing and bookmarks reusable trips", () => {
-    const originEdit = map.slice(map.indexOf("function openOriginPicker()"), map.indexOf("function setOriginPickMode("));
+    const originEdit = map.slice(map.indexOf("function openOriginPicker()"), map.indexOf("function cancelOriginPicker("));
     const destinationEdit = map.slice(map.indexOf("function openDestinationPicker()"), map.indexOf("function openTripPicker()"));
     expect(originEdit).toContain("Keep the destination and its route state");
     expect(originEdit).not.toContain("journey.point.value = null");

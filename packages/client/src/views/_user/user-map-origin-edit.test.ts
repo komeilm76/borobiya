@@ -5,7 +5,7 @@ const view = readFileSync(new URL("./UserMapView.vue", import.meta.url), "utf8")
 
 describe("editing a trip origin", () => {
   it("opens the origin picker over the existing trip and applies the new start", () => {
-    const openOrigin = view.slice(view.indexOf("function openOriginPicker()"), view.indexOf("function setOriginPickMode("));
+    const openOrigin = view.slice(view.indexOf("function openOriginPicker()"), view.indexOf("function cancelOriginPicker("));
     const chooseOrigin = view.slice(view.indexOf("function chooseOrigin("), view.indexOf("function confirmOriginCenter("));
     const hold = view.slice(view.indexOf("function attachHold("), view.indexOf("const pointer = (event: PointerEvent)", view.indexOf("function attachHold(")));
 
@@ -18,7 +18,9 @@ describe("editing a trip origin", () => {
     expect(view).toContain("'--hold-progress': `${holdSelectIndicator.progress * 100}%`");
     expect(view).toContain("holdProgressFrame = requestAnimationFrame(animateHoldSelectIndicator);");
     expect(view).not.toContain("onOriginMapClick");
-    expect(view).toContain("direct-hint=\"برای انتخاب مبدأ، انگشت یا دکمهٔ چپ ماوس را روی نقطهٔ دلخواه نقشه نگه دارید.\"");
+    expect(view).not.toContain("direct-hint="); // Trip selection guidance belongs outside this sheet.
+    expect(view).not.toContain("MapPointPickerControls");
+    expect(view).toContain('class="user-map-view__trip-picker-confirm-button"');
     expect(view).toContain("(!journey.point.value || originPickerOpen)");
     expect(chooseOrigin).toContain("journey.setManualOrigin(selected)");
     expect(hold).toContain("const isOriginActive = originPickerOpen.value ||");
