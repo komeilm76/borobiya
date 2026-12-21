@@ -1,6 +1,7 @@
 <template>
   <article class="saved-trip-card" role="listitem">
-    <button class="saved-trip-card__select" type="button" @click="$emit('select', trip)">
+    <div class="saved-trip-card__select" role="button" tabindex="0"
+      @click="selectTrip" @keydown.enter.prevent="selectTrip" @keydown.space.prevent="selectTrip">
       <span class="saved-trip-card__icon" aria-hidden="true"><v-icon icon="mdi-map-marker-path" size="21" /></span>
       <span class="saved-trip-card__details">
         <span class="saved-trip-card__route">
@@ -8,9 +9,8 @@
           <v-icon icon="mdi-arrow-left" size="16" aria-hidden="true" />
           <strong>{{ trip.destinationLabel }}</strong>
         </span>
-        <span class="saved-trip-card__caption">مبدأ سفر <span aria-hidden="true">·</span> مقصد سفر</span>
       </span>
-    </button>
+    </div>
     <v-menu location="bottom end">
       <template #activator="{ props: menuProps }">
         <v-btn v-bind="menuProps" class="saved-trip-card__menu" icon="mdi-dots-vertical" size="small" variant="text"
@@ -33,12 +33,15 @@ interface SavedTripCardModel {
   destinationLabel: string;
 }
 
-defineProps<{ trip: SavedTripCardModel }>();
-defineEmits<{
+const props = defineProps<{ trip: SavedTripCardModel }>();
+const emit = defineEmits<{
   select: [trip: SavedTripCardModel];
   edit: [trip: SavedTripCardModel];
   delete: [trip: SavedTripCardModel];
 }>();
+function selectTrip(): void {
+  emit("select", props.trip);
+}
 </script>
 
 <style scoped>
@@ -52,8 +55,9 @@ defineEmits<{
   display: flex; flex: 1; align-items: center; min-width: 0; gap: .5rem;
   padding: .35rem .5rem; border: 0; border-radius: inherit; color: inherit;
   background: transparent; text-align: start; font: inherit; cursor: pointer;
+  transition: background-color .15s ease;
 }
-.saved-trip-card__select:hover { background: rgba(var(--v-theme-primary), .055); }
+.saved-trip-card__select:hover, .saved-trip-card__select:active { background: rgba(var(--v-theme-primary), .055); }
 .saved-trip-card__select:focus-visible, .saved-trip-card__menu:focus-visible {
   outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: -2px;
 }
@@ -66,7 +70,6 @@ defineEmits<{
 .saved-trip-card__route > :is(span, strong) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .saved-trip-card__route strong { font-weight: 800; }
 .saved-trip-card__route .v-icon { flex: 0 0 auto; color: rgb(var(--v-theme-primary)); }
-.saved-trip-card__caption { color: var(--bb-color-muted, rgba(var(--v-theme-on-surface), .65)); font-size: .8rem; }
 .saved-trip-card__menu { align-self: center; flex: 0 0 40px; width: 40px; height: 40px; margin-inline-end: .25rem; }
 @media (forced-colors: active) {
   .saved-trip-card { border-color: CanvasText; }

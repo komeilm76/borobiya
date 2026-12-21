@@ -20,9 +20,18 @@ describe("saved trip bookmarks", () => {
   });
 
   it("provides route selection and edit/delete actions that persist bookmark changes", () => {
-    expect(card).toContain("@click=\"$emit('select', trip)\"");
+    expect(card).toContain('<article class="saved-trip-card" role="listitem">');
+    expect(card).toContain('<div class="saved-trip-card__select" role="button" tabindex="0"');
+    expect(card).not.toContain('<button class="saved-trip-card__select"');
+    expect(card).toContain('@click="selectTrip"');
+    expect(card).toContain('@keydown.enter.prevent="selectTrip"');
+    expect(card).toContain('@keydown.space.prevent="selectTrip"');
+    expect(card).toContain('emit("select", props.trip)');
+    expect(card).toContain('@click.stop'); // The menu remains a separate action without selecting the trip.
     expect(card).toContain("@click=\"$emit('edit', trip)\"");
     expect(card).toContain("@click=\"$emit('delete', trip)\"");
+    expect(card).not.toContain("saved-trip-card__caption");
+    expect(card).not.toContain("مبدأ سفر");
     expect(card).not.toContain("mdi-chevron-left");
     expect(card).not.toContain("saved-trip-card__open");
     expect(card).toContain("padding: .35rem .5rem");
