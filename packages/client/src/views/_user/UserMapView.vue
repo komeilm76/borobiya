@@ -3991,7 +3991,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view__point-picker--open {
     top: auto; left: 0; right: 0; bottom: 0; transform: none; z-index: 15;
     display: flex; flex-direction: column; gap: .4rem; box-sizing: border-box;
-    width: 100%; height: var(--bb-trip-picker-collapsed-height, auto); max-height: min(72dvh, 34rem);
+    width: 100%; height: var(--bb-trip-picker-collapsed-height, auto); max-height: min(82dvh, 38rem);
     background: rgb(var(--v-theme-surface));
     border-radius: 22px 22px 0 0;
     padding: .45rem .85rem calc(.85rem + env(safe-area-inset-bottom, 0px));
