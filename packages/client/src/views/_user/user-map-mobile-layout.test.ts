@@ -145,6 +145,9 @@ describe("mobile map viewport and overlay tools", () => {
     expect(view).toContain(".user-map-view__trip-picker-confirm-button:disabled { opacity: .48; cursor: not-allowed; }");
     expect(view).toContain("transition: height .52s cubic-bezier(.22, 1, .36, 1)");
     expect(view).toContain("setTimeout(finishTripPickerSheetTransition, 560)");
+    expect(view).toContain("function measureCollapsedTripPickerHeight(el: HTMLElement): number");
+    expect(view).toContain('el.style.removeProperty("--bb-trip-picker-collapsed-height");');
+    expect(view).toContain("watch([savedPlaces, savedTrips]");
     expect(view).not.toContain("user-map-view__point-picker-controls");
     expect(view).toContain(".user-map-view--trip-sheet-fullscreen { z-index: 1200; }");
     expect(sidebar).toContain("z-index: 1100");

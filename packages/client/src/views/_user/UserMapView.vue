@@ -718,6 +718,7 @@ const tripPickerDragStyle = computed<Record<string, string> | undefined>(() => t
   ? undefined
   : { "--bb-trip-picker-drag-height": `${tripPickerDragHeight.value}px` });
 let tripPickerObserver: ResizeObserver | null = null;
+let tripPickerObserverUpdate: (() => void) | null = null;
 let tripPickerSheetTransitioning = false;
 let tripPickerTransitionTimer: number | null = null;
 let tripPickerDragStartY: number | null = null;
@@ -726,9 +727,20 @@ let tripPickerDragCollapsedHeight = 0;
 let suppressTripPickerClick = false;
 let suppressTripPickerClickTimer: number | null = null;
 let lastMapPaddingBottom = 0;
+function measureCollapsedTripPickerHeight(el: HTMLElement): number {
+  // Content can arrive after mount (saved trips/places from storage). Remove the
+  // previous explicit height while measuring so the sheet can grow to its new
+  // intrinsic size, then cache that measured height for smooth snap transitions.
+  el.style.removeProperty("--bb-trip-picker-collapsed-height");
+  const height = measureSheetPx("height", window.innerHeight, el.getBoundingClientRect());
+  el.style.setProperty("--bb-trip-picker-collapsed-height", `${height}px`);
+  tripPickerCollapsedHeightPx.value = height;
+  return height;
+}
 watch(tripPickerEl, (el) => {
   tripPickerObserver?.disconnect();
   tripPickerObserver = null;
+  tripPickerObserverUpdate = null;
   if (!el) {
     tripPickerSheetExpanded.value = false;
     tripPickerSearchActive.value = false;
@@ -747,11 +759,9 @@ watch(tripPickerEl, (el) => {
     return;
   }
   const update = () => {
+    if (!tripPickerSheetExpanded.value && !tripPickerSheetTransitioning && !tripPickerSheetDragging.value)
+      measureCollapsedTripPickerHeight(el);
     const h = measureSheetPx("height", window.innerHeight, el.getBoundingClientRect());
-    if (!tripPickerSheetExpanded.value && !tripPickerSheetTransitioning && !tripPickerSheetDragging.value) {
-      tripPickerCollapsedHeightPx.value = h;
-      el.style.setProperty("--bb-trip-picker-collapsed-height", `${h}px`);
-    }
     document.documentElement.style.setProperty("--bb-map-trip-picker-height", `${h}px`);
     const nextPadding = window.innerWidth <= 900 ? h : 0;
     if (Math.abs(nextPadding - lastMapPaddingBottom) > 20) {
@@ -759,6 +769,7 @@ watch(tripPickerEl, (el) => {
       map.value?.setPadding({ top: 0, right: 0, bottom: nextPadding, left: 0 });
     }
   };
+  tripPickerObserverUpdate = update;
   update();
   if (typeof ResizeObserver !== "undefined") {
     tripPickerObserver = new ResizeObserver(update);
@@ -938,6 +949,9 @@ function loadSavedPlaces(): SavedPlace[] {
 }
 const savedPlaces = ref<SavedPlace[]>(loadSavedPlaces());
 const savedTrips = ref<SavedTrip[]>(loadSavedTrips());
+watch([savedPlaces, savedTrips], () => {
+  void nextTick(() => tripPickerObserverUpdate?.());
+}, { deep: true });
 const editSavedTripDialogOpen = ref(false);
 const editingSavedTripId = ref<string | null>(null);
 const editSavedTripOriginLabel = ref("");
@@ -1132,11 +1146,8 @@ function finishTripPickerSheetTransition(): void {
   tripPickerTransitionTimer = null;
   tripPickerSheetTransitioning = false;
   const el = tripPickerEl.value;
-  if (!tripPickerSheetExpanded.value && el && !tripPickerSheetDragging.value) {
-    const height = measureSheetPx("height", window.innerHeight, el.getBoundingClientRect());
-    tripPickerCollapsedHeightPx.value = height;
-    el.style.setProperty("--bb-trip-picker-collapsed-height", `${height}px`);
-  }
+  if (!tripPickerSheetExpanded.value && el && !tripPickerSheetDragging.value)
+    measureCollapsedTripPickerHeight(el);
 }
 function beginTripPickerSheetTransition(): void {
   tripPickerSheetTransitioning = true;
