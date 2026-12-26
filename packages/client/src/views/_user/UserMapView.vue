@@ -4053,8 +4053,12 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view__trip-search-back:focus-visible,
   .user-map-view__trip-sheet-handle:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: -2px; border-radius: .5rem; }
   .user-map-view__point-picker-content {
-    flex: 0 0 auto; min-height: 0; overflow: visible; overscroll-behavior: contain;
+    /* Keep the sheet's confirmation/actions pinned while allowing the saved
+       places and trip cards to scroll if their natural height exceeds the viewport. */
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
   }
+  .user-map-view__point-picker-content::-webkit-scrollbar { display: none; }
   .user-map-view__point-picker--expanded:not(.user-map-view__point-picker--searching):not(.user-map-view__point-picker--saved-trips) .user-map-view__point-picker-content {
     flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
