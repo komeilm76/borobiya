@@ -27,6 +27,8 @@ describe("saved trip bookmarks", () => {
     expect(view).toContain("v-if=\"savedTrips.length > 2\" class=\"user-map-view__saved-trips-actions\"");
     expect(view).toContain("user-map-view__point-picker--saved-trips .user-map-view__saved-trips-full-list");
     expect(view).toContain("class=\"user-map-view__saved-trips-full-back\"");
+    expect(view).toContain("class=\"user-map-view__saved-trips-actions user-map-view__saved-trips-actions--mobile-footer\"");
+    expect(view).toContain("</div>\n      <div v-if=\"isPhone && savedTrips.length > 2 && !tripPickerSavedTripsActive && !tripPickerSearchActive\"");
     expect(view).toContain("@media (min-width: 600px)");
   });
 

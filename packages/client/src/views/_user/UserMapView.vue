@@ -144,12 +144,6 @@
           <SavedTripBookmarkCard v-for="trip in savedTrips.slice(0, 2)" :key="trip.id" :trip="trip"
             @select="chooseSavedTrip" @edit="openSavedTripEditor" @delete="requestDeleteSavedTrip" />
         </div>
-        <div v-if="savedTrips.length > 2" class="user-map-view__saved-trips-actions">
-          <v-btn class="user-map-view__saved-trips-all" variant="tonal" color="primary" rounded="lg"
-            prepend-icon="mdi-chevron-down" @click="openAllSavedTrips">
-            نمایش همهٔ سفرها ({{ savedTrips.length }})
-          </v-btn>
-        </div>
       </section>
       <v-dialog v-model="editSavedTripDialogOpen" max-width="440" dir="rtl">
         <v-card rounded="xl" class="pa-4">
@@ -245,6 +239,13 @@
           </v-card-actions>
         </v-card>
       </v-dialog>
+      </div>
+      <div v-if="isPhone && savedTrips.length > 2 && !tripPickerSavedTripsActive && !tripPickerSearchActive"
+        class="user-map-view__saved-trips-actions user-map-view__saved-trips-actions--mobile-footer">
+        <v-btn class="user-map-view__saved-trips-all" variant="tonal" color="primary" rounded="lg"
+          prepend-icon="mdi-chevron-down" @click="openAllSavedTrips">
+          نمایش همهٔ سفرها ({{ savedTrips.length }})
+        </v-btn>
       </div>
       <div v-if="globalPickMode === 'center' && !tripPickerSavedTripsActive && !tripPickerSearchActive"
         class="user-map-view__trip-picker-confirm">
@@ -3362,6 +3363,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 }
 .user-map-view__saved-trips-full-back:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: 1px; border-radius: .5rem; }
 @media (min-width: 600px) {
+  .user-map-view__saved-trips-actions--mobile-footer { display: none; }
   .user-map-view__saved-trips--mobile { display: none; }
   .user-map-view__saved-trips--desktop { display: grid; }
   .user-map-view__saved-trips--desktop .user-map-view__saved-trips-list {
@@ -3989,7 +3991,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view__point-picker--open {
     top: auto; left: 0; right: 0; bottom: 0; transform: none; z-index: 15;
     display: flex; flex-direction: column; gap: .4rem; box-sizing: border-box;
-    width: 100%; height: var(--bb-trip-picker-collapsed-height, auto); max-height: min(55dvh, 30rem);
+    width: 100%; height: var(--bb-trip-picker-collapsed-height, auto); max-height: min(72dvh, 34rem);
     background: rgb(var(--v-theme-surface));
     border-radius: 22px 22px 0 0;
     padding: .45rem .85rem calc(.85rem + env(safe-area-inset-bottom, 0px));
