@@ -4041,8 +4041,10 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view__trip-search-back:focus-visible,
   .user-map-view__trip-sheet-handle:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: -2px; border-radius: .5rem; }
   .user-map-view__point-picker-content {
-    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
+    flex: 1 1 auto; min-height: 0; overflow: hidden; overscroll-behavior: contain;
+  }
+  .user-map-view__point-picker--expanded:not(.user-map-view__point-picker--searching):not(.user-map-view__point-picker--saved-trips) .user-map-view__point-picker-content {
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
   .user-map-view__trip-picker-confirm { padding-top: .5rem; }
   .user-map-view__trip-picker-confirm-button { min-height: 44px; border-radius: 12px; }
