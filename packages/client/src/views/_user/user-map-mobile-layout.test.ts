@@ -138,8 +138,10 @@ describe("mobile map viewport and overlay tools", () => {
     expect(phoneMap).toContain("flex: 1 1 auto; min-height: 0; overflow: hidden; overscroll-behavior: contain;");
     expect(phoneMap).toContain(".user-map-view__point-picker--expanded:not(.user-map-view__point-picker--searching):not(.user-map-view__point-picker--saved-trips) .user-map-view__point-picker-content {");
     expect(phoneMap).toContain("overflow-y: auto; -webkit-overflow-scrolling: touch;");
-    expect(phoneMap).toContain("max-height: min(96dvh, 44rem)");
-    expect(view).toContain("class=\"user-map-view__trip-sheet-step\"");
+    expect(phoneMap).toContain("max-height: min(100dvh, 44rem)");
+    expect(phoneMap).toContain("flex: 0 0 24px; align-items: center; justify-content: center; gap: .4rem;");
+    expect(phoneMap).toContain("width: 44px; min-width: 44px; height: 24px; min-height: 24px;");
+    expect(view).not.toContain("user-map-view__trip-sheet-step");
     expect(phoneMap).toContain(".user-map-view__point-picker--searching .user-map-view__point-picker-content { display: none; }");
     expect(phoneMap).toContain(".user-map-view__trip-picker-confirm { padding-top: .5rem; }");
     expect(view).toContain(".user-map-view__trip-picker-confirm-button:disabled { opacity: .48; cursor: not-allowed; }");

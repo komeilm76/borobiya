@@ -58,9 +58,6 @@
           @click="toggleTripPickerSheet">
           <span aria-hidden="true" />
         </button>
-        <span v-if="!tripPickerSearchActive && !tripPickerSavedTripsActive" class="user-map-view__trip-sheet-step">
-          {{ tripStep === 'origin' ? 'انتخاب مبدأ' : 'انتخاب مقصد' }}
-        </span>
         <button v-if="tripPickerSearchActive || tripPickerSavedTripsActive" type="button"
           class="user-map-view__trip-search-back"
           @click="tripPickerSavedTripsActive ? closeTripPickerSavedTrips() : closeTripPickerSearch()">
@@ -4004,7 +4001,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view__point-picker--open {
     top: auto; left: 0; right: 0; bottom: 0; transform: none; z-index: 15;
     display: flex; flex-direction: column; gap: .4rem; box-sizing: border-box;
-    width: 100%; height: var(--bb-trip-picker-collapsed-height, auto); max-height: min(96dvh, 44rem);
+    width: 100%; height: var(--bb-trip-picker-collapsed-height, auto); max-height: min(100dvh, 44rem);
     background: rgb(var(--v-theme-surface));
     border-radius: 22px 22px 0 0;
     padding: .45rem .85rem calc(.85rem + env(safe-area-inset-bottom, 0px));
@@ -4031,16 +4028,16 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   }
   .user-map-view__saved-trips-full-back { display: none; }
   .user-map-view__trip-sheet-header {
-    display: flex; flex: 0 0 44px; align-items: center; justify-content: center; gap: .4rem;
-    min-height: 44px;
+    display: flex; flex: 0 0 24px; align-items: center; justify-content: center; gap: .4rem;
+    min-height: 24px;
   }
-  .user-map-view__trip-sheet-step {
-    color: rgb(var(--v-theme-on-surface)); font-size: .82rem; font-weight: 800;
-    line-height: 1.3; white-space: nowrap;
+  .user-map-view__point-picker--searching .user-map-view__trip-sheet-header,
+  .user-map-view__point-picker--saved-trips .user-map-view__trip-sheet-header {
+    flex-basis: 44px; min-height: 44px;
   }
   .user-map-view__trip-sheet-handle {
     display: grid; flex: 0 0 44px; place-items: center;
-    width: 44px; min-width: 44px; height: 44px; min-height: 44px;
+    width: 44px; min-width: 44px; height: 24px; min-height: 24px;
     border: 0; padding: 0; background: transparent;
     touch-action: none; user-select: none; cursor: grab;
   }
