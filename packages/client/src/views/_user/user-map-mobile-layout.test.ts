@@ -132,10 +132,12 @@ describe("mobile map viewport and overlay tools", () => {
     expect(view).toContain('if (isPhone.value && activeTool.value === "history") closeTool()');
   });
 
-  it("keeps trip selection pinned beneath the scrollable content and locks scrolling while collapsed", () => {
+  it("keeps trip selection pinned beneath the scrollable content and fluid on phones", () => {
     const phoneMap = view.split("@media (max-width: 599px) {")[1]!;
-    expect(phoneMap).toContain(".user-map-view__point-picker-content { flex: 1 1 auto; min-height: 0; overflow: hidden;");
-    expect(phoneMap).toContain(".user-map-view__point-picker--expanded:not(.user-map-view__point-picker--searching):not(.user-map-view__point-picker--saved-trips)");
+    expect(phoneMap).toContain(".user-map-view__point-picker-content {");
+    expect(phoneMap).toContain("flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;");
+    expect(view).toContain("class=\"user-map-view__trip-sheet-step\"");
+    expect(phoneMap).toContain(".user-map-view__point-picker--searching .user-map-view__point-picker-content { display: none; }");
     expect(phoneMap).toContain(".user-map-view__trip-picker-confirm { padding-top: .5rem; }");
     expect(view).toContain(".user-map-view__trip-picker-confirm-button:disabled { opacity: .48; cursor: not-allowed; }");
     expect(view).toContain("transition: height .52s cubic-bezier(.22, 1, .36, 1)");

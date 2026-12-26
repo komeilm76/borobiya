@@ -16,6 +16,10 @@ describe("saved trip bookmarks", () => {
     expect(view).not.toContain("user-map-view__saved-trips-dialog");
     expect(view).toContain("max-height: 9rem; padding: .05rem .15rem .15rem .05rem");
     expect(view).toContain("max-height: min(72dvh, 34rem)");
+    expect(view).toContain("class=\"user-map-view__saved-trips user-map-view__saved-trips--desktop\"");
+    expect(view).toContain("v-if=\"savedTrips.length > 2\" class=\"user-map-view__saved-trips-actions\"");
+    expect(view).toContain("user-map-view__point-picker--saved-trips .user-map-view__saved-trips-full-list");
+    expect(view).toContain("class=\"user-map-view__saved-trips-full-back\"");
     expect(view).toContain("@media (min-width: 600px)");
   });
 
