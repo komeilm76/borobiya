@@ -10,11 +10,14 @@ const cards = readFileSync(new URL("../components/mission/MissionMapCards.vue", 
 
 describe("Missions search, short phones and shared-map tab boundaries", () => {
   it("lets idle Missions search explore the map without a disabled stop dialog or a personal trip", () => {
-    const branch = map.slice(map.indexOf('if (missionActive.value || mode.value === "missions")'), map.indexOf('journey.select({ lat: place.lat'));
-    expect(branch).toContain('if (!missionActive.value && !missionShare.mission) return;');
-    expect(branch.indexOf('if (!missionActive.value && !missionShare.mission) return;'))
-      .toBeLessThan(branch.indexOf('pendingMissionStop.value = place;'));
+    const branch = map.slice(map.indexOf('function requestMissionStop('), map.indexOf('async function addMissionStop('));
+    expect(branch).toContain('mode.value !== "missions" || missionActive.value || !missionShare.mission');
+    expect(branch).toContain('pendingMissionStop.value = place;');
     expect(branch).not.toContain('journey.select');
+    const searchPanel = readFileSync(new URL("../components/map/PlaceSearchPanel.vue", import.meta.url), "utf8");
+    expect(searchPanel).toContain('missionActions');
+    expect(searchPanel).toContain('@click="$emit(\'suggest-mission-stop\', place)"');
+    expect(map).toContain('@suggest-mission-stop="requestMissionStop"');
     expect(map).toContain(':disabled="!missionShare.mission" @click="addMissionStop"');
     expect(map).toContain('assignmentId !== missionShare.mission?.id'); // Revocation invalidates consent.
     expect(map).toContain('missionWorkspace.value?.addSearchWaypoint(place.lat, place.lon)');

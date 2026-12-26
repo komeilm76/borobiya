@@ -246,7 +246,7 @@ describe("rescuer mission history", () => {
 
   it("shows only verified counts and pagination, and labels retained rows after a failed refresh", () => {
     const view = readFileSync(new URL("../views/_user/UserRescuerHistoryView.vue", import.meta.url), "utf8");
-    expect(view).toContain('v-if="history.listVerified.value">{{ history.total.value.toLocaleString');
+    expect(view).toContain('v-if="history.listVerified.value">{{ formatFaNumber(history.total.value)');
     expect(view).toContain('v-if="history.items.value.length && !history.listVerified.value"');
     expect(view).toContain('v-else-if="!history.items.value.length && history.listVerified.value"');
     expect(view).toContain('v-else-if="!history.items.value.length"');

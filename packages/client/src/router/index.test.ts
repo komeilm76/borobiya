@@ -113,7 +113,8 @@ describe("client route records", () => {
 
     for (const label of ["ارسال", "سفر", "شروع سفر", "وسیلهٔ حرکت", "مسیرها"])
       expect(mapSection, `map manual: ${label}`).toContain(`**${label}**`);
-    expect(planner).toContain('@click="sendPoint">ارسال</v-btn>');
+    expect(planner).toContain('class="point-route__send" icon="mdi-share-variant"');
+    expect(planner).toContain('aria-label="ارسال مقصد سفر"');
     expect(planner).toContain('@click="showPlan">سفر</v-btn>');
     expect(planner).toContain("@click=\"emit('start')\">{{ !ownPosition ? 'شروع و انتظار برای GPS' : api.manualOrigin.value ? 'شروع راهبری از GPS' : 'شروع سفر' }}</v-btn>");
     expect(mapSection).toContain('**انتخاب مبدأ روی نقشه**');

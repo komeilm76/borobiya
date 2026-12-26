@@ -1,6 +1,8 @@
 import { createVuetify } from "vuetify";
 import { fa } from "vuetify/locale";
 import { vuetifyThemeColors } from "@/styles/tokens";
+// Vuetify's component CSS is required for accessible theme contrast, shape defaults,
+// and its transition/animation classes. Keep it global alongside the plugin.
 import "vuetify/styles";
 
 function getInitialThemeName(): "borobiyaLight" | "borobiyaDark" {

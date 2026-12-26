@@ -20,5 +20,5 @@ export function createHoldToSelect(select: (x: number, y: number, type: string) 
       Math.hypot(event.x - pending.x, event.y - pending.y) > tolerance) cancel();
   };
   const up = (id: number) => { if (pending?.id === id) cancel(); };
-  return { down, move, up, cancel, isTouchPending: () => pending?.type === "touch" };
+  return { down, move, up, cancel, isPending: () => pending !== null, isTouchPending: () => pending?.type === "touch" };
 }

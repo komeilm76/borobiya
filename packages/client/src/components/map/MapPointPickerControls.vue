@@ -13,6 +13,20 @@
     </header>
 
     <div class="point-picker__body">
+      <div class="point-picker__methods" role="group" aria-label="روش انتخاب موقعیت">
+        <button v-if="centerLabel" :id="centerId" type="button" class="point-picker__method"
+          :class="{ 'point-picker__method--active': mode === 'center' }"
+          :aria-pressed="mode === 'center'" :disabled="disabled" @click="$emit('mode', 'center')">
+          <v-icon icon="mdi-map-marker-outline" size="18" aria-hidden="true" />
+          <span>{{ centerLabel }}</span>
+        </button>
+        <button type="button" class="point-picker__method"
+          :class="{ 'point-picker__method--active': mode === 'direct' }"
+          :aria-pressed="mode === 'direct'" :disabled="disabled" @click="$emit('mode', 'direct')">
+          <v-icon icon="mdi-gesture-tap" size="18" aria-hidden="true" />
+          <span>{{ directLabel }}</span>
+        </button>
+      </div>
       <div v-if="gpsLabel" class="point-picker__gps-row">
         <button type="button" class="point-picker__gps" :disabled="disabled || gpsDisabled" @click="$emit('gps')">
           <v-icon icon="mdi-crosshairs-gps" size="18" aria-hidden="true" />
@@ -50,13 +64,14 @@
 <script setup lang="ts">
 import type { MapPickMode, PickedMapPoint } from "@/map/center-pin";
 
-defineProps<{
+withDefaults(defineProps<{
   place: string;
   mode: MapPickMode;
   preview: PickedMapPoint | null;
   directLabel: string;
   directHint: string;
   confirmId: string;
+  centerLabel?: string;
   centerId?: string;
   cancelId?: string;
   error?: string | null;
@@ -65,7 +80,9 @@ defineProps<{
   overlay?: boolean;
   gpsLabel?: string;
   gpsDisabled?: boolean;
-}>();
+}>(), {
+  centerLabel: "پین ثابت"
+});
 defineEmits<{
   mode: [mode: MapPickMode];
   confirm: [];
@@ -101,8 +118,12 @@ defineEmits<{
   background: transparent; color: inherit; }
 .point-picker__method[aria-pressed="true"] { border-color: var(--bb-color-outline, rgba(var(--v-theme-on-surface), .18));
   background: rgb(var(--v-theme-surface)); color: rgb(var(--v-theme-primary)); box-shadow: 0 1px 4px rgba(0, 0, 0, .13); }
+.point-picker__method:hover:not(:disabled) { background: rgba(var(--v-theme-primary), .08); }
+.point-picker__method[aria-pressed="true"]:hover:not(:disabled) { background: rgb(var(--v-theme-surface)); }
+.point-picker__method:active:not(:disabled) { transform: scale(.98); }
+.point-picker__method:focus-visible { outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
 .point-picker__guide { display: flex; align-items: flex-start; gap: .55rem; padding-top: .65rem; }
-.point-picker__guide p { margin: 0; min-width: 0; }
+.point-picker__guide p { margin: 0; min-width: 0; color: var(--bb-color-muted); font-size: .8rem; line-height: 1.45; }
 .point-picker__step { flex: none; border-radius: 6px; padding: .06rem .35rem; background: rgba(var(--v-theme-primary), .12);
   color: rgb(var(--v-theme-primary)); font-size: .8rem; font-weight: 800; }
 .point-picker__center { margin-top: .6rem; padding-top: .55rem; border-top: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .18)); }

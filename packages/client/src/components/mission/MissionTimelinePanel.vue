@@ -29,7 +29,7 @@
           <strong>{{ statusLabel(step.toStatus) }}</strong>
           <span class="timeline__actor">{{ actorLabel(step.changedBy, mission) }}</span>
           <time :datetime="step.createdAt" :title="step.createdAt">
-            {{ new Date(step.createdAt).toLocaleString('fa-IR') }}
+            {{ formatFaLocaleDateTime(step.createdAt) }}
           </time>
         </div>
       </li>
@@ -49,6 +49,7 @@ import { useAuthStore } from "@/stores/auth";
 import { useMissionTimeline } from "@/composables/use-mission-timeline";
 const MissionTracePanel = defineAsyncComponent(() => import("./MissionTracePanel.vue"));
 import { actorLabel, isTerminal, statusLabel } from "@/mission/timeline-presentation";
+import { formatFaLocaleDateTime } from "@/datetime/format-fa-datetime";
 
 const props = withDefaults(defineProps<{ mission: Mission; audience: "user" | "admin"; showNavigation?: boolean }>(), {
   showNavigation: true

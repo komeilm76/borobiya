@@ -1,4 +1,6 @@
 import type { ProposalInboxItem, Severity } from "@shared/index";
+import { haversineMetres } from "@/geo/distance";
+import { formatFaDateTime } from "@/datetime/format-fa-datetime";
 
 export const proposalSeverity: Record<Severity, { label: string; tone: string }> = {
   high: { label: "فوری", tone: "urgent" },
@@ -12,19 +14,14 @@ export function proposalDistance(
   to: ProposalInboxItem["details"]
 ): string {
   if (!from || !to) return "موقعیت شما ثبت نشده";
-  const radians = (degrees: number) => degrees * Math.PI / 180;
-  const latDelta = radians(to.sosRequest.location.lat - from.lat);
-  const lonDelta = radians(to.sosRequest.location.lon - from.lon);
-  const a = Math.sin(latDelta / 2) ** 2 + Math.cos(radians(from.lat)) *
-    Math.cos(radians(to.sosRequest.location.lat)) * Math.sin(lonDelta / 2) ** 2;
-  const metres = 2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(a)));
+  const metres = haversineMetres(from, to.sosRequest.location);
   return metres < 1000 ? `${Math.round(metres)} متر فاصلهٔ مستقیم` :
     `${(metres / 1000).toFixed(1)} کیلومتر فاصلهٔ مستقیم`;
 }
 
 export function proposalTime(value: string): string {
-  const ms = Date.parse(value);
-  return Number.isFinite(ms) ? new Intl.DateTimeFormat("fa-IR", {
-    dateStyle: "medium", timeStyle: "short"
-  }).format(ms) : "زمان نامشخص";
+  return formatFaDateTime(value, {
+    options: { dateStyle: "medium", timeStyle: "short" },
+    fallback: "زمان نامشخص"
+  });
 }

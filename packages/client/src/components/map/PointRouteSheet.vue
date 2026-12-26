@@ -2,19 +2,18 @@
   <!-- The same nonmodal point -> travel flow on phones, tablets and desktops. -->
   <Transition :name="sheetTransitionName">
   <section v-if="api.point.value && api.sheetOpen.value && !choicesOpen && !pickingOrigin"
-    class="point-route-shell" :class="{ 'point-route-shell--expanded': step === 'plan', 'point-route-shell--search-place': !!searchPlace && step === 'point' }"
+    class="point-route-shell" :class="{ 'point-route-shell--expanded': step === 'plan' }"
     role="region" aria-label="مقصد و برنامه‌ریزی سفر" @keydown.esc.stop.prevent="onEscape">
     <v-card id="map-point-route-sheet" class="point-route bb-floating-card bb-map-navigation-card bb-motion-rise" elevation="3" rounded="xl" dir="rtl" tabindex="-1">
       <header class="point-route__header">
-        <span class="point-route__place-icon" :style="searchPlace && step === 'point' ? { '--result-color': resultAppearance(searchPlace).color } : undefined">
-          <v-icon :icon="searchPlace && step === 'point' ? resultAppearance(searchPlace).icon : 'mdi-map-marker'" size="23" aria-hidden="true" />
-        </span>
-        <div class="point-route__headings"><small>{{ step === 'plan' ? 'برنامه‌ریزی سفر' : searchPlace ? resultAppearance(searchPlace).label : 'مقصد انتخاب‌شده' }}</small>
-          <strong :title="api.title.value">{{ api.title.value }}</strong></div>
-        <v-btn v-if="showSearch" icon="mdi-magnify" variant="text" aria-label="جست‌وجوی مکان" title="جست‌وجوی مکان"
-          @click="emit('search')" />
-        <v-btn id="point-route-remove-button" icon="mdi-close" color="error" variant="text"
-          aria-label="حذف مقصد و مسیر" title="حذف مقصد و مسیر" @click="requestDelete" />
+        <v-text-field v-if="showSearch" class="point-route__search point-route__search--mobile" :model-value="searchTerm"
+          placeholder="جست‌وجوی نام مکان یا خیابان" aria-label="جست‌وجوی مقصد یا مکان"
+          prepend-inner-icon="mdi-magnify" density="compact" variant="outlined" rounded="lg"
+          hide-details clearable autocomplete="off" maxlength="200"
+          @update:model-value="emit('search-update', String($event ?? ''))"
+          @focus="emit('search-focus')" @keydown.enter.prevent="emit('search-submit')" />
+        <v-btn v-if="showSearch" class="point-route__search--desktop" icon="mdi-magnify" variant="text"
+          aria-label="جست‌وجوی مکان" title="جست‌وجوی مکان" @click="emit('search')" />
       </header>
 
       <div class="point-route__content">
@@ -60,8 +59,16 @@
             <textarea :value="shareFallback" readonly dir="ltr" @focus="selectShareFallback" />
           </label>
           <div class="point-route__actions point-route__actions--initial">
-            <v-btn variant="tonal" color="primary" rounded="lg" prepend-icon="mdi-share-variant" :disabled="sharePending" @click="sendPoint">ارسال</v-btn>
-            <v-btn color="primary" variant="flat" rounded="lg" prepend-icon="mdi-navigation-variant" @click="showPlan">سفر</v-btn>
+            <v-btn id="point-route-remove-button" class="point-route__remove" icon="mdi-close" color="error" variant="tonal"
+              aria-label="لغو سفر و حذف مقصد" title="لغو سفر" @click="requestDelete" />
+            <v-btn class="point-route__send" icon="mdi-share-variant" variant="tonal" color="primary"
+              :disabled="sharePending" aria-label="ارسال مقصد سفر" title="ارسال مقصد سفر" @click="sendPoint" />
+            <v-btn class="point-route__bookmark" :icon="tripBookmarked ? 'mdi-bookmark-outline' : 'mdi-bookmark-plus-outline'"
+              variant="tonal" color="primary" :disabled="!canBookmarkTrip || tripBookmarked"
+              :aria-label="tripBookmarked ? 'این سفر در فهرست ذخیره‌شده‌هاست' : 'ذخیرهٔ این سفر در نشانک‌ها'"
+              :title="tripBookmarked ? 'این سفر ذخیره شده است' : 'ذخیرهٔ این سفر'"
+              :aria-pressed="tripBookmarked" @click="emit('bookmark-trip')" />
+            <v-btn class="point-route__travel" color="primary" variant="flat" rounded="lg" prepend-icon="mdi-navigation-variant" @click="showPlan">سفر</v-btn>
           </div>
         </template>
 
@@ -75,10 +82,10 @@
               <v-icon icon="mdi-chevron-left" aria-hidden="true" />
             </button>
             <button type="button" class="point-route__choice" :disabled="!api.routes.value.length"
-              :aria-label="`انتخاب مسیر دیگر؛ مسیر ${(api.index.value + 1).toLocaleString('fa-IR')} از ${api.routes.value.length.toLocaleString('fa-IR')}`"
+              :aria-label="`انتخاب مسیر دیگر؛ مسیر ${formatFaNumber(api.index.value + 1)} از ${formatFaNumber(api.routes.value.length)}`"
               title="انتخاب مسیر دیگر" @click="emit('choose-route')">
               <v-icon icon="mdi-routes" aria-hidden="true" />
-              <span><strong>مسیرها</strong><small>مسیر {{ (api.index.value + 1).toLocaleString('fa-IR') }} از {{ api.routes.value.length.toLocaleString('fa-IR') }}</small></span>
+              <span><strong>مسیرها</strong><small>مسیر {{ formatFaNumber(api.index.value + 1) }} از {{ formatFaNumber(api.routes.value.length) }}</small></span>
               <v-icon icon="mdi-chevron-left" aria-hidden="true" />
             </button>
           </div>
@@ -92,6 +99,8 @@
             <v-btn class="point-route__start" color="primary" variant="flat" rounded="lg" prepend-icon="mdi-navigation-variant"
               :disabled="!api.point.value" @click="emit('start')">{{ !ownPosition ? 'شروع و انتظار برای GPS' : api.manualOrigin.value ? 'شروع راهبری از GPS' : 'شروع سفر' }}</v-btn>
             <v-btn variant="text" color="primary" rounded="lg" @click="backToPoint" class="point-route__cancel">انصراف</v-btn>
+            <v-btn id="point-route-remove-button" class="point-route__remove" icon="mdi-close" color="error" variant="tonal"
+              aria-label="لغو سفر و حذف مقصد" title="لغو سفر" @click="requestDelete" />
             <v-btn v-if="api.error.value || (!api.routes.value.length && !api.loading.value)"
               class="point-route__retry" icon="mdi-refresh" variant="tonal" color="primary" rounded="lg"
               aria-label="محاسبهٔ دوبارهٔ مسیر" title="محاسبهٔ دوبارهٔ مسیر" :disabled="api.loading.value"
@@ -122,6 +131,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import { useShare } from "@vueuse/core";
 import { useMotion } from "@/composables/useMotion";
 import type { useReversePlace } from "@/composables/use-reverse-place";
@@ -129,8 +139,6 @@ import type { usePointRoute } from "@/composables/use-point-route";
 import type { OwnMapFix } from "@/composables/use-own-map-position";
 import { createShareAttemptFence, selectedPointShare } from "@/map/selected-point-share";
 import { transportLabel } from "@/map/transport-options";
-import { resultAppearance } from "@/map/search-result-presentation";
-import type { GeocodeResult } from "@shared/index";
 const sheetTransitionName = useMotion().transitionName("bb-motion-rise");
 const props = defineProps<{
   api: ReturnType<typeof usePointRoute>;
@@ -140,10 +148,12 @@ const props = defineProps<{
   choicesOpen: boolean;
   pickingOrigin?: boolean;
   canChooseOrigin?: boolean;
+  tripBookmarked?: boolean;
+  canBookmarkTrip?: boolean;
   showSearch: boolean;
-  searchPlace?: GeocodeResult | null;
+  searchTerm: string;
 }>();
-const emit = defineEmits<{ start: []; dismiss: []; search: []; 'choose-route': []; 'choose-transport': []; 'choose-origin': []; 'choose-destination': []; 'use-gps-origin': []; 'layout-change': [] }>();
+const emit = defineEmits<{ start: []; dismiss: []; search: []; 'search-focus': []; 'search-update': [value: string]; 'search-submit': []; 'choose-route': []; 'choose-transport': []; 'choose-origin': []; 'choose-destination': []; 'use-gps-origin': []; 'bookmark-trip': []; 'layout-change': [] }>();
 const confirmDeleteOpen = defineModel<boolean>("confirmDeleteOpen", { default: false });
 const step = ref<"point" | "plan">("point");
 const shareFeedback = ref("");
@@ -256,22 +266,20 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
   width: min(36rem, calc(100vw - 34rem)); max-width: 100%; }
 .point-route { pointer-events: auto; display: flex; flex-direction: column; max-height: min(70dvh, 36rem); overflow: hidden; }
 .point-route__header { display: flex; flex: 0 0 auto; align-items: center; gap: .35rem;
-  min-height: 54px; padding: .25rem .6rem; border-bottom: 1px solid rgba(var(--v-theme-on-surface), .12); }
-.point-route__place-icon { display: grid; place-items: center; flex: 0 0 42px; height: 42px;
-  border-radius: 14px; color: var(--result-color, rgb(var(--v-theme-primary)));
-  background: color-mix(in srgb, var(--result-color, rgb(var(--v-theme-primary))) 13%, transparent); }
-.point-route-shell--search-place .point-route__header { min-height: 70px; padding-inline: .85rem; }
-.point-route-shell--search-place .point-route__headings strong { font-size: 1.12rem; }
-.point-route__headings { display: grid; flex: 1; min-width: 0; line-height: 1.3; }
-.point-route__headings small { font-size: .8rem; color: rgb(var(--v-theme-primary)); }
-.point-route__headings strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; }
-.point-route__header :deep(.v-btn) { flex: 0 0 auto; min-width: 44px; height: 44px; }
+  min-height: 54px; padding: .65rem .85rem; border-bottom: 1px solid rgba(var(--v-theme-on-surface), .12); }
+.point-route__search--mobile { display: none; flex: 1 1 auto; min-width: 0; }
+.point-route__search--desktop { display: inline-flex; flex: 0 0 auto; min-width: 44px; height: 44px; }
+.point-route__search--mobile :deep(.v-input) { width: 100%; min-width: 0; }
+.point-route__search :deep(.v-field) { min-height: 44px; }
+.point-route__search :deep(.v-field__input) { min-height: 44px; padding-block: .45rem; }
+.point-route__search :deep(.v-field__prepend-inner),
+.point-route__search :deep(.v-field__append-inner) { align-items: center; }
 .point-route__content { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
 .point-route__endpoints { display: grid; gap: .3rem; padding: .7rem .85rem;
   border-bottom: 1px solid rgba(var(--v-theme-on-surface), .1); }
 /* A connected A-to-B rail reads as a trip, not two unrelated address form fields. */
 .point-route__endpoint { position: relative; display: grid; grid-template-columns: 12px 4.25rem minmax(0, 1fr) auto; align-items: center;
-  gap: .55rem; min-width: 0; min-height: 34px; align-items: center; }
+  column-gap: .35rem; row-gap: .55rem; min-width: 0; min-height: 34px; }
 .point-route__endpoint::before { content: ''; width: 11px; height: 11px; border: 2px solid rgb(var(--v-theme-primary));
   border-radius: 50%; background: rgb(var(--v-theme-surface)); }
 .point-route__endpoint:last-child::before { border-color: rgb(var(--v-theme-error)); background: rgb(var(--v-theme-error)); }
@@ -281,8 +289,8 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
 .point-route__endpoint-name { font-weight: 800; font-size: .82rem; }
 /* Full origin/destination details remain readable on narrow phones; the
    containing trip card scrolls when either address grows beyond the viewport. */
-.point-route__endpoint-address { display: block; min-width: 0; white-space: normal;
-  overflow-wrap: anywhere; text-align: start; font-size: .82rem; line-height: 1.5; }
+.point-route__endpoint-address { display: block; justify-self: end; width: max-content; max-width: 100%;
+  min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: start; font-size: .82rem; line-height: 1.5; }
 .point-route__origin-actions { display: flex; flex-wrap: wrap; gap: .35rem; padding: .4rem .85rem; }
 .point-route__origin-actions button { display: inline-flex; align-items: center; justify-content: center; gap: .3rem;
   min-height: 44px; padding: .4rem .7rem; border: 1px solid rgba(var(--v-theme-primary), .4);
@@ -323,11 +331,16 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
   padding: .65rem .85rem calc(.65rem + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid rgba(var(--v-theme-on-surface), .12); background: rgb(var(--v-theme-surface)); }
 .point-route__actions :deep(.v-btn) { flex: 1 1 8rem; min-height: 46px; height: auto;
-  border-radius: 14px !important; font-weight: 800; }
+  font-weight: 800; }
 .point-route__actions--plan :deep(.v-btn) { padding-inline: .5rem; }
 .point-route__actions--plan :deep(.point-route__start) { flex: 1 0 auto; }
 .point-route__actions--plan :deep(.point-route__cancel) { flex: 0 0 auto; }
-.point-route__actions--plan :deep(.point-route__retry) { flex: 0 0 46px; padding-inline: 0; }
+.point-route__actions--initial :deep(.point-route__send),
+.point-route__actions--initial :deep(.point-route__bookmark),
+.point-route__actions--initial :deep(.point-route__remove),
+.point-route__actions--plan :deep(.point-route__retry),
+.point-route__actions--plan :deep(.point-route__remove) { flex: 0 0 46px; min-width: 46px; padding-inline: 0; }
+.point-route__actions--initial :deep(.point-route__travel) { flex: 1 1 8rem; }
 /* Prefer moving a complete touch target to another row over splitting its label. */
 .point-route__actions :deep(.v-btn__content) { white-space: nowrap; text-align: center; }
 .point-route__header :deep(.v-btn:focus-visible), .point-route button:focus-visible, .point-route textarea:focus-visible {
@@ -336,14 +349,15 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
 .point-route__delete-confirm :deep(.v-card-title) { white-space: normal; overflow-wrap: anywhere; }
 .point-route__delete-confirm :deep(.v-card-text) { overflow-y: auto; overflow-wrap: anywhere; line-height: 1.65; }
 .point-route__delete-confirm :deep(.v-card-actions) { flex-wrap: wrap; gap: .4rem; padding: .5rem .75rem calc(.75rem + env(safe-area-inset-bottom, 0px)); }
-.point-route__delete-confirm :deep(.v-card-actions .v-btn) { min-height: 44px;
-  border-radius: .75rem !important; }
+.point-route__delete-confirm :deep(.v-card-actions .v-btn) { min-height: 44px; }
 @media (max-width: 1023px) {
   section.point-route-shell { left: calc(.75rem + env(safe-area-inset-left, 0px)); right: auto;
     width: min(30rem, calc(100vw - 7.5rem)); }
 }
 @media (max-width: 599px) {
   section.point-route-shell { left: 0; right: 0; bottom: 0; width: auto; }
+  .point-route__search--mobile { display: block; }
+  .point-route__search--desktop { display: none; }
   /* Match active guidance: the dock reaches the bottom edge, while two 48px
      action rows and the workspace tabs remain above its measured top. */
   .point-route.bb-map-navigation-card { border-radius: var(--bb-radius-card, 24px) var(--bb-radius-card, 24px) 0 0 !important;

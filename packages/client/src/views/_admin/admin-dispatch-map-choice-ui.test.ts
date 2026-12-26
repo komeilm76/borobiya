@@ -48,7 +48,7 @@ describe("dispatch overlap chooser and cluster count", () => {
     const chooser = markup.slice(markup.indexOf('id="dispatch-map-choices"'),
       markup.indexOf('id="dispatch-legend-toggle"'));
     expect(chooser).toContain('aria-labelledby="dispatch-map-choices-heading"');
-    expect(chooser).toContain('mapPointChoices.length.toLocaleString(\'fa-IR\')');
+    expect(chooser).toContain('formatFaNumber(mapPointChoices.length)');
     expect(chooser).toContain('aria-label="بستن فهرست نقاط"');
     expect(chooser).toContain('class="dispatch-map-choices__item"');
     expect(chooser).toContain(':aria-pressed="choice.kind === \'cluster\' ? undefined : isMapChoiceSelected(choice)"');

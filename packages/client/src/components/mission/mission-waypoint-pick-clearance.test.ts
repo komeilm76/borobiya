@@ -20,9 +20,10 @@ describe("waypoint-pick map clearance", () => {
     expect(source).toContain('activeTool.value = pickingWaypoint.value ? null : "route";');
     expect(source).toContain('cancel-id="mission-cancel-waypoint"');
     expect(source).toContain('@cancel="cancelWaypointPick"');
-    expect(source).toContain('if (!props.visible || !desk.activeMission.value || desk.terminalHold.value || pickingWaypoint.value) return;');
+    expect(source).toContain('active: () => props.visible && !!desk.activeMission.value && !desk.terminalHold.value && !pickingWaypoint.value &&');
     expect(source).toContain('() => routing.visible.value, () => desk.terminalHold.value, legendOpen, pickingWaypoint],');
-    expect(source).toContain('document.documentElement.style.removeProperty("--bb-map-mission-sheet-height")');
+    expect(source).toContain('useSheetHeightVar({');
+    expect(source).toContain('variable: "--bb-map-mission-sheet-height"');
   });
 
   it("makes Cancel a distinct 44px target above SOS on short phones without shrinking the map", () => {

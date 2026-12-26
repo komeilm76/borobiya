@@ -169,7 +169,7 @@
           <v-card-title class="d-flex flex-wrap align-center justify-space-between ga-2 text-subtitle-1 font-weight-bold">
             <span class="admin-dispatch__card-heading"><span class="admin-dispatch__section-number" aria-hidden="true">۰۱</span><span>صف درخواست‌های اضطراری</span></span>
             <v-chip id="dispatch-chip-08" v-if="adminSos.queueVerified" size="small" variant="tonal">
-              {{ adminSos.visibleRequests.length.toLocaleString('fa-IR') }} مورد در این نما
+              {{ formatFaNumber(adminSos.visibleRequests.length) }} مورد در این نما
             </v-chip>
             <v-chip id="dispatch-chip-09" v-else color="warning" size="small" variant="tonal">فهرست نامطمئن</v-chip>
           </v-card-title>
@@ -484,7 +484,7 @@
                 <span class="dispatch-map-choices__heading-icon" aria-hidden="true"><v-icon icon="mdi-map-marker-multiple-outline" size="19" /></span>
                 <div class="dispatch-map-choices__heading-copy">
                   <strong id="dispatch-map-choices-heading">نقاط این مکان</strong>
-                  <span>{{ mapPointChoices.length.toLocaleString('fa-IR') }} مورد هم‌پوشان</span>
+                  <span>{{ formatFaNumber(mapPointChoices.length) }} مورد هم‌پوشان</span>
                 </div>
                 <button id="dispatch-button-01" type="button" class="dispatch-map-choices__close"
                   aria-label="بستن فهرست نقاط" @click="closeMapPointChoices">
@@ -653,7 +653,7 @@
               </div>
             </dl>
             <p v-if="adminSos.selectedRequestProposals.length > 0" class="admin-dispatch__proposal-note">
-              {{ adminSos.selectedRequestProposals.length.toLocaleString('fa-IR') }} پیشنهاد در این نشست ارسال شد؛ وضعیت پذیرش آن‌ها در این بخش تأیید نمی‌شود.
+              {{ formatFaNumber(adminSos.selectedRequestProposals.length) }} پیشنهاد در این نشست ارسال شد؛ وضعیت پذیرش آن‌ها در این بخش تأیید نمی‌شود.
             </p>
           </v-card-text>
           <v-dialog id="dispatch-dialog-01" v-model="photoDialogOpen" max-width="min(94vw, 60rem)" aria-label="تصویر کامل پیوست حادثه">
@@ -686,6 +686,7 @@
         <div v-if="adminSos.selectedRequest" class="admin-dispatch__mission-header">
           <h2>پیگیری مأموریت</h2>
           <v-btn
+            id="dispatch-delete-request"
             v-if="['completed', 'cancelled', 'cancelled_by_requester', 'cancelled_by_rescuer'].includes(adminSos.selectedRequest.status)"
             size="small"
             variant="tonal"
@@ -709,11 +710,11 @@
         <v-skeleton-loader id="dispatch-loading-01" v-if="adminSos.selectedRequest && missionLoading && !requestMissions.length" type="article" class="mb-3"
           role="status" aria-label="در حال دریافت مأموریت‌های این درخواست" />
         <details id="dispatch-details-04" v-else-if="requestMissions.length" :key="adminSos.selectedRequest?.id" class="mb-3 pa-3 dispatch-mission-timeline">
-          <summary>خط زمانی <span>{{ requestMissions.length.toLocaleString('fa-IR') }} مأموریت</span></summary>
+          <summary>خط زمانی <span>{{ formatFaNumber(requestMissions.length) }} مأموریت</span></summary>
           <label for="dispatch-mission-timeline" class="d-block text-caption font-weight-bold mb-2">انتخاب مأموریت</label>
           <select id="dispatch-mission-timeline" v-model="timelineMissionId" class="mission-timeline-select">
             <option v-for="mission in requestMissions" :key="mission.id" :value="mission.id">
-              {{ new Date(mission.createdAt).toLocaleString('fa-IR') }} · {{ statusLabel(mission.status) }}
+              {{ formatFaLocaleDateTime(mission.createdAt) }} · {{ statusLabel(mission.status) }}
             </option>
           </select>
           <MissionTimelinePanel id="dispatch-timeline-01" v-if="selectedTimelineMission" :key="selectedTimelineMission.id"
@@ -725,7 +726,7 @@
         <section id="dispatch-section-01" v-if="activeMissions.length" class="admin-dispatch__followup mb-3">
           <button id="dispatch-button-04" type="button" class="admin-dispatch__followup-toggle" :aria-expanded="showLivePanel"
             @click="showLivePanel = !showLivePanel">
-            موقعیت زنده و اعضای مأموریت <span>{{ activeMissions.length.toLocaleString('fa-IR') }} مأموریت فعال</span>
+            موقعیت زنده و اعضای مأموریت <span>{{ formatFaNumber(activeMissions.length) }} مأموریت فعال</span>
             <v-icon :icon="showLivePanel ? 'mdi-chevron-up' : 'mdi-chevron-down'" aria-hidden="true" />
           </button>
           <template v-if="showLivePanel">
@@ -786,15 +787,15 @@
     <AdminUserProfileDialog v-model="senderProfileOpen" :user-id="profileUserId ?? adminSos.selectedRequest?.requesterId ?? null"
       title="پروفایل ارسال‌کننده" @closed="restoreMapSearchProfileFocus" />
   </main>
-  <v-dialog v-model="deleteSosDialogOpen" max-width="400" persistent>
-    <v-card dir="rtl" rounded="xl">
+  <v-dialog id="dispatch-delete-sos-dialog" v-model="deleteSosDialogOpen" max-width="400" persistent>
+    <v-card id="dispatch-delete-sos-card" dir="rtl" rounded="xl">
       <v-card-title class="text-subtitle-1 font-weight-bold">حذف درخواست امداد</v-card-title>
       <v-card-text class="text-body-2">
         آیا از حذف این درخواست امداد مطمئن هستید؟ این عمل قابل بازگشت نیست.
       </v-card-text>
       <v-card-actions class="justify-end">
-        <v-btn variant="text" :disabled="deletingSos" @click="deleteSosDialogOpen = false">انصراف</v-btn>
-        <v-btn color="error" variant="flat" :loading="deletingSos" @click="confirmDeleteSos">حذف</v-btn>
+        <v-btn id="dispatch-delete-sos-cancel" variant="text" :disabled="deletingSos" @click="deleteSosDialogOpen = false">انصراف</v-btn>
+        <v-btn id="dispatch-delete-sos-confirm" color="error" variant="flat" :loading="deletingSos" @click="confirmDeleteSos">حذف</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -805,6 +806,8 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, r
 import { useMediaQuery } from "@vueuse/core";
 import { useRoute } from "vue-router";
 import { useMotion } from "@/composables/useMotion";
+import { formatFaDateTime, formatFaLocaleDateTime } from "@/datetime/format-fa-datetime";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent, Marker as MapLibreMarker } from "maplibre-gl";
 import type { GeocodeResult, IncidentType, Severity, SosRequestRecord, UserProfile } from "@shared/index";
 import { listSosIncidentTypes } from "@/api/sos";
@@ -1679,17 +1682,20 @@ function incidentLabel(incidentTypeId: string): string {
 }
 
 function formatTimestamp(iso: string): string {
-  const parsed = new Date(iso);
-  return Number.isNaN(parsed.getTime()) ? iso : parsed.toLocaleString("fa-IR");
+  return formatFaDateTime(iso, { fallback: iso });
 }
 
 function formatQueueTimestamp(iso: string): string {
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return iso;
-  const persianYear = new Intl.DateTimeFormat("fa-IR", { year: "numeric" });
-  return parsed.toLocaleString("fa-IR", {
-    ...(persianYear.format(parsed) === persianYear.format(new Date()) ? {} : { year: "numeric" as const }),
-    month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"
+  const persianYear = formatFaDateTime(parsed, { options: { year: "numeric" } });
+  return formatFaDateTime(iso, {
+    options: {
+      ...(persianYear === formatFaDateTime(new Date(), { options: { year: "numeric" } })
+        ? {} : { year: "numeric" as const }),
+      month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"
+    },
+    fallback: iso
   });
 }
 
@@ -2276,8 +2282,8 @@ function onMapReady(map: MapLibreMap, MarkerClass: typeof import("maplibre-gl").
         const clusterId = props.cluster_id as number;
         choices.set(`cluster-${clusterId}`, { kind: "cluster", id: String(clusterId), clusterId,
           coordinates: feature.geometry.coordinates as [number, number],
-          title: `${Number(props.point_count).toLocaleString("fa-IR")} امدادگر نزدیک`,
-          label: `${Number(props.point_count).toLocaleString("fa-IR")} امدادگر نزدیک · بزرگ‌نمایی` });
+          title: `${formatFaNumber(Number(props.point_count))} امدادگر نزدیک`,
+          label: `${formatFaNumber(Number(props.point_count))} امدادگر نزدیک · بزرگ‌نمایی` });
       }
     }
     const found = [...choices.values()];
@@ -2483,7 +2489,7 @@ async function confirmDeleteSos(): Promise<void> {
 /* Match Map Search's outlined 44px fields and the Travel action rhythm.
    Emergency dispatch remains the sole error-coloured primary action. */
 .admin-dispatch :deep(.v-btn) { min-width: 44px; min-height: 44px; height: auto;
-  border-radius: 14px !important; font-family: var(--bb-font-family); font-weight: 700; letter-spacing: normal; }
+  font-family: var(--bb-font-family); font-weight: 700; letter-spacing: normal; }
 .admin-dispatch :deep(.v-btn:focus-visible) {
   outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
 .admin-dispatch :deep(.v-field), .admin-dispatch :deep(.v-field__input),
@@ -2636,7 +2642,7 @@ async function confirmDeleteSos(): Promise<void> {
 .admin-dispatch__photo-dialog-heading > span { display: inline-flex; align-items: center; gap: .5rem; min-width: 0; }
 .admin-dispatch__photo-dialog-heading > span .v-icon { color: var(--bb-color-primary); }
 .admin-dispatch__photo-dialog :deep(.v-btn), .admin-dispatch__confirmation :deep(.v-btn) {
-  min-height: 44px; min-width: 44px; border-radius: 14px; font-family: var(--bb-font-family); font-weight: 800; letter-spacing: normal; }
+  min-height: 44px; min-width: 44px; font-family: var(--bb-font-family); font-weight: 800; letter-spacing: normal; }
 .admin-dispatch__photo-dialog :deep(.v-btn:focus-visible), .admin-dispatch__confirmation :deep(.v-btn:focus-visible) {
   outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
 .admin-dispatch__confirmation :deep(.v-card-title) { font-family: var(--bb-font-family); font-weight: 800; }
@@ -2758,7 +2764,6 @@ async function confirmDeleteSos(): Promise<void> {
   position: absolute; z-index: 5; right: 1.125rem;
   bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
   width: 44px; height: 44px; min-width: 44px; min-height: 44px;
-  border-radius: var(--bb-map-action-radius, 1rem);
   box-shadow: var(--bb-shadow-overlay);
 }
 .admin-dispatch__legend-toggle:focus-visible {
@@ -3621,10 +3626,10 @@ async function confirmDeleteSos(): Promise<void> {
 .admin-dispatch__eyebrow span { padding-inline: .2rem; opacity: .6; }
 .admin-dispatch__toolbar { gap: .45rem; }
 .admin-dispatch__toolbar-actions { gap: .2rem; }
-/* The responder refresh uses the same quiet surface and shape as queue refresh. */
+/* The responder refresh uses the same quiet surface as queue refresh; its shape comes from the shared button tokens. */
 #dispatch-sidebar .admin-dispatch__toolbar-actions :deep(.v-btn),
 #dispatch-sidebar .admin-dispatch__responders :deep(.admin-dispatch__reload) {
-  border-radius: .7rem; background: var(--bb-color-inset);
+  background: var(--bb-color-inset);
 }
 #dispatch-sidebar .admin-dispatch__content {
   display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0;

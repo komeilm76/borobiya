@@ -22,7 +22,7 @@ describe("show all current POIs on the map", () => {
     const sync = body("syncResultMarkers");
     for (const part of ['resultAppearance(place)', 'clusterAppearance(group)',
       'button.append(icon, tooltip)', 'anchor: "center"', 'button.setAttribute("aria-label"',
-      '${place.name}، ${place.address}؛ انتخاب مقصد',
+      '${place.name}، ${place.address}؛ نمایش روی نقشه',
       'placeSearch.mapResults.value.find(hit => hit.placeId === place.placeId)',
       'button.addEventListener("keydown"', 'count.textContent = `+']) {
       expect(sync).toContain(part);
@@ -95,15 +95,16 @@ describe("show all current POIs on the map", () => {
     expect(css.code).toContain('outline: 3px solid');
   });
 
-  it("passes only the matching selected result to the existing route card, without invented place data", () => {
+  it("keeps the complete destination in the endpoint content and replaces the duplicate header title with search", () => {
     const card = readFileSync(new URL("../../components/map/PointRouteSheet.vue", import.meta.url), "utf8");
-    expect(view).toContain(':search-place="isSelectedSearchDestination ? journey.knownPlace.value : null"');
-    expect(view).toContain('matchesSelectedSearchDestination(\n  selectedSearchPlace.value, journey.knownPlace.value, journey.point.value)');
-    expect(view).not.toContain('selected.name === place.name && selected.address === place.address');
-    expect(card).toContain("resultAppearance(searchPlace).icon");
-    expect(card).toContain("resultAppearance(searchPlace).label");
-    expect(card).toContain("{{ api.title.value }}");
+    expect(view).not.toContain(':search-place="isSelectedSearchDestination ? journey.knownPlace.value : null"');
+    expect(view).toContain(':search-term="placeSearch.term.value"');
+    expect(view).toContain('@search-update="placeSearch.update"');
+    expect(card).toContain('aria-label="جست‌وجوی مقصد یا مکان"');
     expect(card).toContain("{{ destinationAddress }}");
+    const header = card.slice(card.indexOf('<header class="point-route__header">'), card.indexOf("</header>"));
+    expect(header).toContain("point-route__search");
+    expect(header).not.toContain("api.title.value");
     expect(card).toContain("@click=\"sendPoint\"");
     expect(card).toContain("@click=\"showPlan\"");
     expect(card).not.toContain("rating");
@@ -119,17 +120,13 @@ describe("show all current POIs on the map", () => {
     expect(hold).toContain('document.getElementById("map-point-route-sheet")?.focus({ preventScroll: true })');
   });
 
-  it("moves keyboard focus into the current route sheet when a selected map pin disappears", () => {
+  it("focuses a selected map result without changing the trip origin or destination", () => {
     const select = body("selectPlace");
-    expect(select).toContain('if (fromMap || changeTab) void tripReady.then(() => nextTick(() => {');
-    expect(select).toContain('map.value === instance && mode.value === "trips" && journey.sheetOpen.value');
-    expect(select).toContain('matchesSelectedSearchDestination(place, journey.knownPlace.value, journey.point.value)');
-    expect(select).toContain('document.getElementById("map-point-route-sheet")?.focus({ preventScroll: true })');
-    expect(select.indexOf('journey.select({ lat: place.lat, lon: place.lon }, place)'))
-      .toBeLessThan(select.indexOf('if (fromMap || changeTab) void tripReady.then(() => nextTick(() => {'));
-    const sheet = readFileSync(new URL("../../components/map/PointRouteSheet.vue", import.meta.url), "utf8");
-    expect(sheet).toContain('id="map-point-route-sheet"');
-    expect(sheet).toContain('tabindex="-1"');
+    expect(select).toContain('if (current !== place || !placeSearch.select(place)) return;');
+    expect(select).toContain('instance.flyTo({ center: [place.lon, place.lat]');
+    expect(select).not.toContain("journey.select(");
+    expect(select).not.toContain("router.push(");
+    expect(select).not.toContain("tripReady");
   });
 
   it("zooms a current cluster before opening its chooser at maximum zoom", () => {

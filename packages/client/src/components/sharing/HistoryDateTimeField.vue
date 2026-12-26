@@ -72,6 +72,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { dateForPicker, withPickerDate, withPickerTime } from "@/sharing/history-date-time";
+import { formatFaDateTime } from "@/datetime/format-fa-datetime";
 
 const props = defineProps<{ label: string; modelValue: string; min?: string; max?: string; disabled?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
@@ -79,7 +80,11 @@ const calendarOpen = ref(false);
 const clockOpen = ref(false);
 const dateLabel = computed(() => {
   const date = dateForPicker(props.modelValue);
-  return date ? new Intl.DateTimeFormat("fa-IR-u-ca-gregory", { year: "numeric", month: "2-digit", day: "2-digit" }).format(date) : "";
+  return formatFaDateTime(date, {
+    locale: "fa-IR-u-ca-gregory",
+    options: { year: "numeric", month: "2-digit", day: "2-digit" },
+    fallback: ""
+  });
 });
 const clockMin = computed(() => props.min?.slice(0, 10) === props.modelValue.slice(0, 10) ? props.min.slice(11) : undefined);
 const clockMax = computed(() => props.max?.slice(0, 10) === props.modelValue.slice(0, 10) ? props.max.slice(11) : undefined);

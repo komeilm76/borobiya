@@ -1,17 +1,16 @@
 import { computed, onScopeDispose, ref, watch, type Ref } from "vue";
 import { getMissionRouteChoices, type RouteChoice, type RoutePoint, type TransportProfile } from "@/api/mission-routing";
 import { decodeRoutePolyline, formatRouteDistance, formatRouteDuration } from "@/sos/route-preview";
+import { haversineMetres } from "@/geo/distance";
 import { navigationCamera, type NavigationCamera } from "@/sos/navigation-follow";
 import { deviationThreshold, distanceFromRoute } from "@/map/route-deviation";
 import type { GeocodeResult } from "@shared/index";
 import type { OwnMapFix } from "./use-own-map-position";
 import type { useReversePlace } from "./use-reverse-place";
 
+/** Great-circle metres; the shared implementation lives in `@/geo/distance`. */
 export function pointDistance(a: RoutePoint, b: RoutePoint): number {
-  const radians = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * radians, dLon = (b.lon - a.lon) * radians;
-  const value = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * radians) * Math.cos(b.lat * radians) * Math.sin(dLon / 2) ** 2;
-  return 12_742_000 * Math.asin(Math.min(1, Math.sqrt(value)));
+  return haversineMetres(a, b);
 }
 
 /** Routing is private, same-origin and tied to the map owner's current selection. No SOS or broadcast is started. */

@@ -23,6 +23,22 @@ function body(name: string): string {
 }
 
 describe("UserMapView live overlay", () => {
+  it("keeps bookmarked trips compact by default and provides one all-trips full-sheet action", () => {
+    expect(view).toContain('savedTrips.slice(0, 2)');
+    expect(view).not.toContain("نمایش سفرهای بیشتر");
+    expect(view).toContain("@click=\"openAllSavedTrips\"");
+    expect(view).toContain("tripPickerSavedTripsActive.value = true");
+    expect(view).toContain("tripPickerSheetExpanded.value = true");
+    expect(view).toContain('v-show="!tripPickerSavedTripsActive && (!isPhone || !tripPickerSearchActive)"');
+    expect(view).toContain('v-if="tripPickerSavedTripsActive" class="user-map-view__saved-trips-full-list"');
+    expect(view).toContain('.user-map-view__point-picker--saved-trips .user-map-view__saved-trips-full-list');
+  });
+
+  it("formats repeated route ETA updates through the shared time formatter", () => {
+    expect(view).toContain('formatFaTime(Date.now() + durationSec * 1000, { options: { hour: "2-digit", minute: "2-digit", hour12: false } })');
+    expect(view).not.toContain('toLocaleTimeString("fa-IR"');
+  });
+
   it("passes the authenticated profile to private history playback without mounting Vue", () => {
     expect(view).toMatch(/useHistoryPlayback\(\{[\s\S]*?ownerId: computed\(\(\) => auth\.user\?\.id \?\? null\)/);
   });
@@ -49,7 +65,7 @@ describe("UserMapView live overlay", () => {
     // A value import of Marker here makes the route depend on the 1MB+ chunk before mount,
     // defeating MapCanvas's concurrent dynamic import and worker startup.
     expect(view).not.toMatch(/import\s*\{[^}]*\bMarker\b[^}]*\}\s*from\s*["']maplibre-gl["']/);
-    expect(view).toContain('import type { Map as MapLibreMap, MapMovementEvent, MapMouseEvent, Marker } from "maplibre-gl"');
+    expect(view).toContain('import type { Map as MapLibreMap, MapMovementEvent, Marker } from "maplibre-gl"');
     expect(canvas).toContain('emit("ready", instance, Marker)');
     expect(body("onMapReady")).toContain("markerConstructor = MarkerClass");
     expect(body("syncOwnMarker")).toContain('new markerConstructor(');
@@ -132,7 +148,10 @@ describe("UserMapView live overlay", () => {
 
   it("renders search results and an explicit return-to-track action without mounting the map", () => {
     const search = readFileSync(new URL("../../components/map/PlaceSearchPanel.vue", import.meta.url), "utf8");
-    expect(view).toContain('<PlaceSearchPanel :api="placeSearch" :ready="!!map" @select="selectPlace" @show-all="showAllSearchResults" />');
+    expect(view).toContain('<PlaceSearchPanel :api="placeSearch" :ready="!!map" :distance-origin="searchDistanceOrigin"');
+    expect(view).toContain('class="user-map-view__trip-search-panel"');
+    expect(search).toContain('distanceLabel(place)');
+    expect(search).toContain('haversineMetres(origin, { lat: place.lat, lon: place.lon })');
     expect(view).toContain('usePlaceSearch({');
     expect(view).toContain('const library = map.value?.getMaxBounds() ?? map.value?.getBounds() ?? null'); // Unbounded mission map remains searchable.
     expect(view).toContain('placeSearchArea(library, scope === "viewport" ? map.value?.getBounds() ?? null : library)');
@@ -318,17 +337,17 @@ describe("hold-to-select destination and map navigation", () => {
     // A second touch on one of those buttons must still revoke the first hold.
     expect(hold).toContain('surface.addEventListener("pointerdown", down)');
     expect(hold).toContain('const outsideDown = (event: PointerEvent) => {');
-    expect(hold).toContain('if (event.target !== surface) hold.cancel();');
+    expect(hold).toContain('if (event.target !== surface) cancelHold();');
     expect(hold).toContain('window.addEventListener("pointerdown", outsideDown)');
     expect(hold).toContain('window.removeEventListener("pointerdown", outsideDown)');
   });
 
   it("cancels a pending hand-picked point if the camera starts moving or is already animating", () => {
     const hold = body("attachHold");
-    expect(hold).toContain('!journey.navigating.value && !instance.isMoving()');
-    expect(hold).toContain('instance.on("movestart", hold.cancel)');
-    expect(hold).toContain('instance.off("movestart", hold.cancel)');
-    expect(hold.indexOf('instance.on("movestart", hold.cancel)'))
+    expect(hold).toContain('if (journey.navigating.value || instance.isMoving()) return;');
+    expect(hold).toContain('instance.on("movestart", cancelHold)');
+    expect(hold).toContain('instance.off("movestart", cancelHold)');
+    expect(hold.indexOf('instance.on("movestart", cancelHold)'))
       .toBeLessThan(hold.indexOf('return () => {'));
   });
 
@@ -342,7 +361,7 @@ describe("hold-to-select destination and map navigation", () => {
     expect(hold).toContain('instance.getCanvasContainer()');
     expect(hold).toContain('surface.addEventListener("pointerdown", down)');
     expect(hold).toContain('window.addEventListener("pointercancel", up)');
-    expect(hold).toContain('window.addEventListener("blur", hold.cancel)');
+    expect(hold).toContain('window.addEventListener("blur", cancelHold)');
     expect(hold).toContain('instance.unproject([x - rect.left, y - rect.top])');
     expect(hold).toContain('bounds.contains(location)');
     expect(hold).toContain('journey.select({ lat: location.lat, lon: location.lng })');
@@ -433,7 +452,9 @@ describe("hold-to-select destination and map navigation", () => {
   it("presents selected-point sharing, travel planning and accessible guidance without a guessed speed limit", () => {
     const sheet = readFileSync(new URL("../../components/map/PointRouteSheet.vue", import.meta.url), "utf8");
     const transport = readFileSync(new URL("../../components/map/PointTransportChoicesSheet.vue", import.meta.url), "utf8");
-    for (const label of ["مقصد انتخاب‌شده", "زمان تقریبی سفر", "مسافت", "ارسال", "سفر", "شروع سفر", "انتخاب وسیلهٔ دیگر", "انتخاب مسیر دیگر", "حذف مقصد"]) expect(sheet).toContain(label);
+    for (const label of ["زمان تقریبی سفر", "مسافت", "ارسال", "سفر", "شروع سفر", "انتخاب وسیلهٔ دیگر", "انتخاب مسیر دیگر", "حذف مقصد"]) expect(sheet).toContain(label);
+    const header = sheet.slice(sheet.indexOf('<header class="point-route__header">'), sheet.indexOf("</header>"));
+    expect(header).not.toContain("مقصد انتخاب‌شده");
     expect(transport).toContain("transportOptions");
     expect(sheet).toContain('api.address.value');
     expect(sheet).toContain('useShare()');

@@ -164,7 +164,7 @@ async function requestLogout(): Promise<void> {
    dispatch hosts it beside the map-search field at every viewport width. */
 .map-sidebar__launcher {
   position: fixed;
-  z-index: 900;
+  z-index: 1100; /* Float above ordinary map content; fullscreen Trip sheets raise their workspace above this. */
   top: calc(0.75rem + env(safe-area-inset-top, 0px));
   left: calc(0.75rem + env(safe-area-inset-left, 0px));
 }

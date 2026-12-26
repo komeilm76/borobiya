@@ -116,21 +116,26 @@ describe("two explicit, switchable map point selection modes", () => {
   it("retains trip long-press, but never selects a center-mode gesture without confirmation or mission clearance", () => {
     expect(trips).toContain('journey.select({ lat: location.lat, lon: location.lng });');
     expect(trips).toContain('tripPickerOpen.value && tripPickMode.value === "center") return;');
-    expect(trips).toContain('if (originPickerOpen.value) { chooseOrigin({ lat: location.lat, lon: location.lng }); return; }');
+    expect(trips).toContain('if (isOriginActive) {\n      if (originPickMode.value !== "direct") return;');
+    expect(trips).toContain('chooseOrigin({ lat: location.lat, lon: location.lng });');
     expect(trips).toContain('function confirmTripCenter(): void {');
     expect(trips).toContain('journey.select(point);');
     expect(trips).toContain('missionActive.value || journey.navigating.value || journey.navigationPending.value ||');
     expect(trips).toContain('auth.user.role === "user" && !missionShare.verified');
     expect(trips).toContain('tripCenterPreview.value = centerPinPoint(map.value);');
-    expect(trips).toContain('id="map-trip-picker-cancel"');
-    expect(trips).toContain('@mode="setTripPickMode"');
+    expect(trips).toContain('id="map-trip-picker-confirm"');
+    expect(trips).toContain('@click="confirmActiveTripCenter"');
+    expect(trips).not.toContain('setTripPickMode');
+    expect(trips).not.toContain('MapPointPickerControls');
     expect(trips).toContain('top: auto; left: 0; right: 0; bottom: 0; transform: none; z-index: 15;');
     expect(trips).not.toContain('@focus-map=');
     expect(trips).toContain('tripPickerOpen.value = false;\n  tripCenterPreview.value = null;');
   });
 
   it("shares an accessible two-method chooser and separates moving from confirming", () => {
-    for (const source of [sos, mission, trips]) expect(source).toContain("<MapPointPickerControls");
+    for (const source of [sos, mission]) expect(source).toContain("<MapPointPickerControls");
+    expect(trips).not.toContain("MapPointPickerControls");
+    expect(trips).toContain('class="user-map-view__trip-picker-confirm-button"');
     expect(sos.indexOf('<MapPointPickerControls')).toBeLessThan(sos.indexOf('<MapCanvas'));
     expect(sos).toContain('<template #map>'); // SOS shows the method before the map, then confirmation after it.
     expect(controls.indexOf('<slot name="map" />')).toBeLessThan(controls.indexOf('class="point-picker__center"'));
@@ -140,6 +145,12 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(controls).not.toContain("$emit('focus-map')");
     expect(controls).toContain('dir="ltr" class="point-picker__coordinates"');
     expect(controls).toContain('role="alert"');
+    expect(controls).toContain('class="point-picker__methods" role="group" aria-label="روش انتخاب موقعیت"');
+    expect(controls).toContain(':aria-pressed="mode === \'center\'"');
+    expect(controls).toContain(':aria-pressed="mode === \'direct\'"');
+    expect(controls).toContain('@click="$emit(\'mode\', \'center\')"');
+    expect(controls).toContain('@click="$emit(\'mode\', \'direct\')"');
+    expect(trips).toContain('class="user-map-view__trip-picker-confirm-button"');
   });
 
   it("removes the impractical keyboard-movement action without disabling keyboard map navigation", () => {

@@ -24,7 +24,7 @@ describe("on-map labels for each user-workspace point state", () => {
 
   it("labels incident, route origin, numbered stops and the local-only GPS without stealing tap targets", () => {
     expect(mission).toContain('caption: "حادثه", onActivate:');
-    expect(mission).toContain('caption: `ایستگاه ${(index + 1).toLocaleString("fa-IR")}`');
+    expect(mission).toContain('caption: `ایستگاه ${formatFaNumber(index + 1)}`');
     expect(mission).toContain('{ caption: "مبدأ مسیر" }');
     expect(mission).toContain('positionMapPointLabels(map, [rescuerMarker, ...waypointMarkers, incidentMarker])');
     expect(userMap).toContain('gpsLabel.textContent = "GPS دستگاه"');
@@ -48,7 +48,7 @@ describe("on-map labels for each user-workspace point state", () => {
     expect(css).toContain('.bb-map-point[data-bb-point-edge] .bb-map-point__caption::after { display: none; }');
     expect(css).toContain('border-top: 3px solid var(--bb-pin, #1468c9);');
     expect(css).toContain('border-bottom: 3px solid var(--bb-pin, #1468c9);');
-    expect(userMap).toContain('element: createMapPointElement("end", "مکان انتخاب‌شده؛ نمایش مسیر"), anchor: "center"');
+    expect(userMap).toContain('element: createMapPointElement("end", "مکان جست‌وجوشده؛ نمایش روی نقشه"), anchor: "center"');
     expect(userMap).not.toContain('new markerConstructor({ color: "#dc483e" })');
     expect(css).toContain('var(--bb-point-label-y, 0px)');
     expect(css).toContain('[data-bb-point-edge="top"]');
@@ -56,7 +56,7 @@ describe("on-map labels for each user-workspace point state", () => {
     expect(userMap).toContain('--selected-label-y');
     expect(room).toContain('queueMicrotask(() => {');
     expect(mission).toContain('queueMicrotask(() => {');
-    expect(userMap).toContain('positionMapPointLabels(instance, [destinationMarker, routeOriginMarker, ownMarker, ...peerMarkers.values()]);');
+    expect(userMap).toContain('positionMapPointLabels(instance, [destinationMarker, routeOriginMarker, pendingOriginMarker, ownMarker, ...peerMarkers.values()]);');
     expect(userMap).toContain('if (map.value) positionVisiblePointLabelsAfterMapMove(map.value);');
     expect(userMap).toContain('.user-map-view__own-marker--mission.bb-map-point--label-flipped');
   });

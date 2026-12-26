@@ -18,7 +18,8 @@ describe("AdminDispatchView and App shell live SOS alert & dispatch console wiri
     expect(view).toContain('v-if="adminSos.listTruncated"');
     expect(view).toContain('@click="adminSos.refreshRequests()"');
     const shell = readFileSync(new URL("../../App.vue", import.meta.url), "utf8");
-    expect(shell).toContain('adminSos.queueVerified && adminSos.filterStatus !== "dispatched" && adminSos.pendingCount > 0');
+    expect(shell).toContain('const store = adminSos.value;');
+    expect(shell).toContain('store?.queueVerified && store.filterStatus !== "dispatched" && store.pendingCount > 0');
   });
   it("does not show a no-responder result until verified or a redundant count badge", () => {
     const view = readFileSync(new URL("./AdminDispatchView.vue", import.meta.url), "utf8");

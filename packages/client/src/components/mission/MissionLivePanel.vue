@@ -62,7 +62,7 @@
               <span class="live-panel__member-copy">
                 <strong>{{ memberLabel(member.role) }}</strong>
                 <small>{{ !member.entry ? 'موقعیت در دسترس نیست' : member.fresh ? 'موقعیت تازه' : 'موقعیت قدیمی' }}
-                  <template v-if="member.entry"> · {{ new Date(member.entry.timestamp).toLocaleTimeString('fa-IR') }}</template>
+                  <template v-if="member.entry"> · {{ formatFaTime(member.entry.timestamp) }}</template>
                 </small>
               </span>
               <v-icon v-if="member.fresh && member.entry && map && visible" icon="mdi-crosshairs-gps" size="18" aria-hidden="true" />
@@ -123,6 +123,7 @@ import { useRequesterMissionShareStore } from "@/stores/requester-mission-share"
 import { useMissionPresence } from "@/composables/use-mission-presence";
 import { missionPresenceLabel } from "@/mission/presence";
 import { missionLocationAnnouncement } from "@/mission/location-phase";
+import { formatFaTime } from "@/datetime/format-fa-datetime";
 import { useAuthStore } from "@/stores/auth";
 import { useThemeStore } from "@/stores/theme";
 import { useRescuerMissionShareStore } from "@/stores/rescuer-mission-share";

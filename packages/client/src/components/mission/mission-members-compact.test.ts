@@ -14,7 +14,7 @@ describe("compact mission member profiles", () => {
     expect(card).toContain('v-for="member in live.participantStatus.value"');
     expect(card).toContain('class="live-panel__avatar"');
     expect(card).toContain('class="live-panel__member-copy"');
-    expect(card).toContain('new Date(member.entry.timestamp).toLocaleTimeString(\'fa-IR\')');
+    expect(card).toContain('formatFaTime(member.entry.timestamp)');
     expect(card).toContain('aria-label="بستن پنل اعضای مأموریت"');
     expect(card).not.toContain('live.startSharing()');
     expect(card).not.toContain('locationPolicy');

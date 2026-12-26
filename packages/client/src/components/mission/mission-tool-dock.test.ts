@@ -27,11 +27,13 @@ describe('assigned-mission tools share the steps phone dock (source contracts, n
   it('measures whichever sheet is visible and clears the height on exit, keeping SOS and map controls reachable', () => {
     expect(mission).toContain("activeTool.value === 'team' ? 'mission-team-panel' : activeTool.value === 'route'");
     expect(mission).toContain("routeSection.value === 'transport' ? 'map-point-transport-choices-sheet' : 'mission-route-panel'");
-    expect(mission).toContain('observer.observe(element);');
-    expect(mission).toContain('document.documentElement.style.removeProperty("--bb-map-mission-sheet-height")');
+    expect(mission).toContain('acceptRect: (rect) => rect.height > 0 && rect.width > 0');
+    expect(mission).toContain('useSheetHeightVar({');
+    expect(mission).toContain('variable: "--bb-map-mission-sheet-height"');
     expect(mission).toContain('hasDockedToolSheet: computed(() => !!desk.activeMission.value');
     expect(map).toContain("'user-map-view--mission-docked': mode === 'missions' && !!missionWorkspace?.hasDockedToolSheet");
-    expect(map).toContain('.user-map-view--mission-docked .user-map-view__search-action {');
+    expect(map).not.toContain('.user-map-view__search-action');
+    expect(map).toContain('.user-map-view--mission-docked .user-map-view__share {');
     expect(map).toContain('.user-map-view--mission-active.user-map-view--mission-docked .user-map-view__share {');
     expect(mission).toContain('.mission-desk--docked-tool .mission-desk__info-action {');
     expect(mission).toContain('.mission-desk--active.mission-desk--docked-tool .mission-desk__map-focus,');

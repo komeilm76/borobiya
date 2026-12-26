@@ -13,6 +13,7 @@ import {
   type UserSearchResult
 } from "@shared/index";
 import { ApiError } from "../api/http";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 
 /**
  * Everything the share dialogs need to decide, kept free of Vue so it can be tested without a
@@ -375,7 +376,9 @@ export function splitDuration(totalMinutes: number): DurationParts {
 
 export function formatDuration(totalMinutes: number, units: DurationUnits = PERSIAN_DURATION_UNITS): string {
   const minutes = Number.isFinite(totalMinutes) ? Math.max(0, Math.trunc(totalMinutes)) : 0;
-  const number = (value: number) => units.numberLocale ? value.toLocaleString(units.numberLocale) : String(value);
+  const number = (value: number) => units.numberLocale
+    ? formatFaNumber(value, { locale: units.numberLocale })
+    : String(value);
   if (minutes === 0) return `${number(0)} ${units.minute}`;
   if (minutes >= MINUTES_PER_WEEK && minutes % MINUTES_PER_WEEK === 0) {
     return `${number(minutes / MINUTES_PER_WEEK)} ${units.week}`;

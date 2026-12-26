@@ -105,7 +105,7 @@
                   <template v-if="routing.selectedRoute.value">
                     <div class="mission-route__decision-heading">
                       <v-icon icon="mdi-map-check-outline" size="22" aria-hidden="true" />
-                      <div><strong>مسیر آماده است</strong><small>{{ transportProfiles.find(item => item.value === routing.profile.value)?.title }} · مسیر {{ (routing.selectedIndex.value + 1).toLocaleString('fa-IR') }} از {{ routing.routes.value.length.toLocaleString('fa-IR') }}</small></div>
+                      <div><strong>مسیر آماده است</strong><small>{{ transportProfiles.find(item => item.value === routing.profile.value)?.title }} · مسیر {{ formatFaNumber(routing.selectedIndex.value + 1) }} از {{ formatFaNumber(routing.routes.value.length) }}</small></div>
                     </div>
                     <div class="mission-route__metrics" aria-label="برآورد سفر">
                       <div><span>مسافت</span><strong>{{ formatRouteDistance(routing.selectedRoute.value.distance_m) }}</strong></div>
@@ -138,10 +138,10 @@
                         :aria-label="`انتخاب وسیله؛ ${transportProfiles.find(item => item.value === routing.profile.value)?.title}`"
                         @click="openTransportSection"><v-icon icon="mdi-car-multiple" aria-hidden="true" /><strong>وسیله</strong></button>
                       <button type="button" :disabled="!routing.routes.value.length || navigation.active.value"
-                        :aria-label="`انتخاب مسیر؛ ${routing.routes.value.length ? `مسیر ${(routing.selectedIndex.value + 1).toLocaleString('fa-IR')} از ${routing.routes.value.length.toLocaleString('fa-IR')}` : 'پس از دریافت مسیر'}`"
+                        :aria-label="`انتخاب مسیر؛ ${routing.routes.value.length ? `مسیر ${formatFaNumber(routing.selectedIndex.value + 1)} از ${formatFaNumber(routing.routes.value.length)}` : 'پس از دریافت مسیر'}`"
                         @click="openAlternativesSection"><v-icon icon="mdi-routes" aria-hidden="true" /><strong>مسیرها</strong></button>
                       <button type="button" :disabled="navigation.active.value"
-                        :aria-label="`ویرایش ایستگاه‌ها؛ ${routing.via.value.length.toLocaleString('fa-IR')} مورد`"
+                        :aria-label="`ویرایش ایستگاه‌ها؛ ${formatFaNumber(routing.via.value.length)} مورد`"
                         @click="openStopsSection"><v-icon icon="mdi-map-marker-plus-outline" aria-hidden="true" /><strong>ایستگاه‌ها</strong></button>
                     </div>
 
@@ -209,7 +209,7 @@
                       <li v-for="(point, index) in routing.via.value" :key="`${point.lat},${point.lon},${index}`"
                         draggable="true" @dragstart="onWaypointDrag(index, $event)" @dragover.prevent
                         @drop.prevent="onWaypointDrop(index)" @dragend="draggingWaypoint = null">
-                        <span>ایستگاه {{ (index + 1).toLocaleString('fa-IR') }}: <bdi dir="ltr">{{ point.lat.toFixed(5) }}, {{ point.lon.toFixed(5) }}</bdi></span>
+                        <span>ایستگاه {{ formatFaNumber(index + 1) }}: <bdi dir="ltr">{{ point.lat.toFixed(5) }}, {{ point.lon.toFixed(5) }}</bdi></span>
                         <div class="d-flex ga-1">
                           <v-btn icon="mdi-arrow-up" size="small" variant="text" :disabled="navigation.active.value || index === 0"
                             :aria-label="`جابه‌جایی ایستگاه ${index + 1} به قبل`" @click="routing.moveWaypoint(index, index - 1)" />
@@ -233,11 +233,11 @@
                     class="mission-route__choice" :class="{ 'mission-route__choice--selected': routing.selectedIndex.value === index }"
                     :aria-pressed="routing.selectedIndex.value === index" :disabled="navigation.active.value" @click="previewAlternative(index)">
                     <span class="mission-route__choice-heading">
-                      <strong>مسیر {{ (index + 1).toLocaleString('fa-IR') }}</strong>
+                      <strong>مسیر {{ formatFaNumber(index + 1) }}</strong>
                       <span v-if="routing.selectedIndex.value === index" class="mission-route__choice-selected">در حال پیش‌نمایش</span>
                     </span>
                     <span class="mission-route__choice-metrics">{{ formatRouteDuration(choice.duration_s) }} · {{ formatRouteDistance(choice.distance_m) }}</span>
-                    <small v-if="choice.elevation">صعود تخمینی: {{ Math.round(choice.elevation.gain_m).toLocaleString('fa-IR') }} متر · نزول تخمینی: {{ Math.round(choice.elevation.loss_m).toLocaleString('fa-IR') }} متر</small>
+                    <small v-if="choice.elevation">صعود تخمینی: {{ formatFaNumber(Math.round(choice.elevation.gain_m)) }} متر · نزول تخمینی: {{ formatFaNumber(Math.round(choice.elevation.loss_m)) }} متر</small>
                     <small v-else>ارتفاع: دادهٔ آفلاین برای تمام این مسیر موجود نیست.</small>
                     <span v-if="elevationCharts[index]" class="mission-route__elevation-chart">
                       <svg viewBox="0 0 240 80" preserveAspectRatio="none" aria-hidden="true">
@@ -433,9 +433,11 @@ import { missionMapCamera, missionRouteStop } from "@/sos/mission-map";
 import { incidentDistanceMetres } from "@/mission/incident-distance";
 import { missionRouteCue } from "@/mission/route-cue";
 import { formatRouteDistance, formatRouteDuration } from "@/sos/route-preview";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import { useMissionRouteGeometry } from "@/sos/mission-route-geometry";
 import { useRouteElevationCharts } from "@/sos/route-elevation-charts";
 import { needsOverlayRestore } from "@/map/overlay-restore";
+import { useSheetHeightVar } from "@/map/sheet-height";
 import type { RouteChoice, TransportProfile } from "@/api/mission-routing";
 import { useMissionDesk } from "@/composables/use-mission-desk";
 import { decodeAccessTokenClaims } from "@/composables/device-identity";
@@ -504,41 +506,19 @@ const routeSection = ref<RouteWorkspaceSection | "stops">("plan");
 // Measure the visible phone sheet (steps, information, members or route tools),
 // including its safe-area inset. Search, SOS and camera rails share one height;
 // never leave a stale measurement when switching tools or leaving Missions.
-watch([() => props.visible, () => desk.activeMission.value?.id, activeTool, routeSection,
-  () => routing.visible.value, () => desk.terminalHold.value, legendOpen, pickingWaypoint], async (_values, _previous, onCleanup) => {
-  let disposed = false;
-  let observer: ResizeObserver | undefined;
-  let onResize: (() => void) | undefined;
-  onCleanup(() => {
-    disposed = true;
-    observer?.disconnect();
-    if (onResize) window.removeEventListener("resize", onResize);
-    document.documentElement.style.removeProperty("--bb-map-mission-sheet-height");
-  });
-  if (!props.visible || !desk.activeMission.value || desk.terminalHold.value || pickingWaypoint.value) return;
-  if (activeTool.value && window.innerWidth >= 600) return;
-  await nextTick();
-  if (disposed) return;
-  const sheetId = activeTool.value === 'team' ? 'mission-team-panel' : activeTool.value === 'route'
+useSheetHeightVar({
+  sources: [() => props.visible, () => desk.activeMission.value?.id, activeTool, routeSection,
+    () => routing.visible.value, () => desk.terminalHold.value, legendOpen, pickingWaypoint],
+  active: () => props.visible && !!desk.activeMission.value && !desk.terminalHold.value && !pickingWaypoint.value &&
+    !(activeTool.value && window.innerWidth >= 600),
+  elementId: () => activeTool.value === 'team' ? 'mission-team-panel' : activeTool.value === 'route'
     ? routeSection.value === 'transport' ? 'map-point-transport-choices-sheet' : 'mission-route-panel'
-    : 'mission-steps-stack';
-  const element = document.getElementById(sheetId);
-  if (!element) return;
-  const update = () => {
-    if (activeTool.value && window.innerWidth >= 600) {
-      document.documentElement.style.removeProperty('--bb-map-mission-sheet-height');
-      return;
-    }
-    const rect = element.getBoundingClientRect();
-    if (rect.height && rect.width) document.documentElement.style.setProperty('--bb-map-mission-sheet-height',
-      `${Math.ceil(window.innerHeight - rect.top)}px`);
-  };
-  update();
-  observer = new ResizeObserver(update);
-  observer.observe(element);
-  onResize = update;
-  window.addEventListener("resize", onResize);
-}, { flush: "post" });
+    : 'mission-steps-stack',
+  variable: "--bb-map-mission-sheet-height",
+  mode: "to-bottom",
+  resize: true,
+  acceptRect: (rect) => rect.height > 0 && rect.width > 0
+});
 // Like the companion map, planning, transport and alternatives are separate views.
 // The chooser snapshots the selected route: tapping previews, Accept commits, Back restores.
 const routeWorkspace = createMissionRouteWorkspace((index) => routing.selectRoute(index));
@@ -876,7 +856,7 @@ function syncRouteMap(): void {
   if (!map || !incident || !MarkerClass) return;
   waypointMarkers = routing.via.value.map((point, index) => new MarkerClass({
     element: createMapPointElement("stop", navigation.active.value ? "باز کردن برنامهٔ مسیر" : "باز کردن فهرست ایستگاه‌ها", {
-      number: index + 1, caption: `ایستگاه ${(index + 1).toLocaleString("fa-IR")}`, onActivate: () => {
+      number: index + 1, caption: `ایستگاه ${formatFaNumber(index + 1)}`, onActivate: () => {
         openRouteWorkspace();
         if (!navigation.active.value && activeTool.value === "route") openStopsSection();
       }
@@ -1179,7 +1159,7 @@ onBeforeUnmount(() => {
 .mission-route__navigation--choice-actions { flex: none; margin-top: .45rem; padding-top: .6rem;
   border-top: 1px solid var(--bb-color-outline); }
 .mission-route__navigation--choice-actions :deep(.v-btn) { flex: 1 1 8rem; min-height: 46px; height: auto;
-  border-radius: 14px !important; font-weight: 800; }
+  font-weight: 800; }
 .mission-route__navigation--choice-actions :deep(.v-btn__content) { white-space: normal; text-align: center; }
 .mission-route__elevation-note { flex: none; line-height: 1.45; }
 .mission-route__choice small { font-size: .82rem; line-height: 1.45; color: var(--bb-color-muted); }
@@ -1358,21 +1338,14 @@ onBeforeUnmount(() => {
   }
 }
 .mission-desk--embedded .mission-desk__guidance { top: calc(9rem + env(safe-area-inset-top, 0px)); }
-/* A tonal error is translucent over green map tiles and its red copy loses
-   contrast. Use an opaque theme surface and normal readable foreground. */
+/* Keep positioning and elevation local; shared error-alert tokens own its
+   contrast, surface and semantic icon colors across every route. */
 .mission-desk__load-alert {
   pointer-events: auto;
-  background: rgb(var(--v-theme-surface)) !important;
-  color: rgb(var(--v-theme-on-surface)) !important;
   border: 2px solid rgb(var(--v-theme-error));
   box-shadow: var(--bb-shadow-overlay);
 }
-.mission-desk__load-alert :deep(.v-alert__underlay) { display: none; }
-.mission-desk__load-alert :deep(.v-alert__prepend) { color: rgb(var(--v-theme-error)); }
-.mission-desk__load-alert :deep(.v-btn) {
-  min-height: 44px; color: rgb(var(--v-theme-on-surface));
-  background: var(--bb-color-inset);
-}
+.mission-desk__load-alert :deep(.v-btn) { min-height: 44px; }
 .mission-desk--embedded :deep(.live-panel--fullscreen) { background: transparent; pointer-events: none; }
 .mission-desk--embedded :deep(.live-panel__map) { pointer-events: none; }
 .mission-desk--embedded :deep(.live-panel__members),
@@ -1567,7 +1540,6 @@ onBeforeUnmount(() => {
   top: calc(9.75rem + env(safe-area-inset-top, 0px));
   left: 50%; right: auto; transform: translateX(-50%);
   pointer-events: auto; border: 1px solid rgb(var(--v-theme-error));
-  color: rgb(var(--v-theme-on-surface)); background: rgb(var(--v-theme-surface));
   box-shadow: var(--bb-shadow-overlay);
 }
 .mission-desk__guidance {
@@ -1602,7 +1574,7 @@ onBeforeUnmount(() => {
 .mission-desk__planned-distance { color: var(--bb-color-muted); }
 .mission-desk__guidance-actions { display: flex; align-items: center; gap: .35rem; }
 .mission-desk__guidance--active :deep(.v-btn) { min-width: 44px; min-height: 44px; height: auto;
-  border-radius: 14px !important; font-weight: 800; }
+  font-weight: 800; }
 .mission-desk__guidance--active :deep(.v-btn:focus-visible) { outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
 @media (min-width: 600px) and (max-height: 700px) {
   /* A zoomed/landscape desktop still needs a clear lane above the stage dock. */
@@ -1647,7 +1619,6 @@ onBeforeUnmount(() => {
   bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
   width: 48px; min-width: 48px; height: 48px;
   border: 1px solid rgba(var(--v-theme-on-surface), .1);
-  border-radius: var(--bb-map-action-radius, 50%);
   box-shadow: var(--bb-shadow-overlay); }
 .mission-desk__legend-action:focus-visible { outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
 .mission-desk__info-action { position: absolute; z-index: 10;
@@ -1655,7 +1626,6 @@ onBeforeUnmount(() => {
   bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
   width: 48px; min-width: 48px; height: 48px;
   border: 1px solid rgba(var(--v-theme-on-surface), .1);
-  border-radius: var(--bb-map-action-radius, 50%);
   box-shadow: var(--bb-shadow-overlay); }
 .mission-desk__info-action:focus-visible { outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
 .mission-desk__map-focus {
@@ -1667,7 +1637,7 @@ onBeforeUnmount(() => {
 .mission-desk__map-focus :deep(.v-btn) {
   width: 48px; min-width: 48px; height: 48px;
   border: 1px solid var(--bb-color-outline);
-  border-radius: var(--bb-map-action-radius, 50%); box-shadow: var(--bb-shadow-overlay);
+  box-shadow: var(--bb-shadow-overlay);
 }
 .mission-desk__map-focus :deep(.v-btn:focus-visible) { outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
 @media (min-width: 600px) {

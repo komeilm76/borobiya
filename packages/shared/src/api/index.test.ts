@@ -16,8 +16,9 @@ describe("shared km-api route descriptors", () => {
   });
 
   it("registers the documented REST surface with unique operation IDs and method/URL pairs", () => {
-    // 70 routes: remote-session termination adds one owner-scoped DELETE to the documented surface.
-    expect(allApiRoutes).toHaveLength(71);
+    // 72 routes: remote-session termination adds one owner-scoped DELETE, and the legacy
+    // admin SOS delete joined the contract at its existing runtime path.
+    expect(allApiRoutes).toHaveLength(72);
     const operationIds = allApiRoutes.map((route) => route.meta.operationId);
     const methodUrls = allApiRoutes.map((route) => `${route.method} ${route.url}`);
 

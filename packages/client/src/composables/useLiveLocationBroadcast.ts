@@ -1,6 +1,10 @@
 import { computed, onScopeDispose, ref, watch, type ComputedRef, type Ref } from "vue";
 import { useGeolocation } from "@vueuse/core";
-import { LOCATION_UPDATE_EVENT, PEER_UPDATE_EVENT, type RealtimeClient } from "../services/socket";
+// Event *names* come from the import-free module: importing them as values from
+// "../services/socket" would statically pull socket.io-client into the entry
+// chunk and defeat the lazy `createRealtimeClient` dynamic import below.
+import { LOCATION_UPDATE_EVENT, PEER_UPDATE_EVENT } from "../services/socket-events";
+import type { RealtimeClient } from "../services/socket";
 import { useAuthStore } from "../stores/auth";
 import {
   LOCATION_UPDATE_INTERVAL_MS,

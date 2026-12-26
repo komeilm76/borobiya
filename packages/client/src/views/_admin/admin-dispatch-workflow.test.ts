@@ -84,7 +84,7 @@ describe("admin SOS triage flow", () => {
     expect(template).toContain('label="فیلتر SOS"');
     expect(template).not.toContain('admin-dispatch__filter-toggle');
     expect(template).toContain('v-if="adminSos.queueVerified" size="small" variant="tonal"');
-    expect(template).toContain("adminSos.visibleRequests.length.toLocaleString('fa-IR')");
+    expect(template).toContain("formatFaNumber(adminSos.visibleRequests.length)");
     expect(template).toContain(':aria-current="item.id === adminSos.selectedId ? \'true\' : undefined"');
     expect(template).toContain(':aria-pressed="item.id === adminSos.selectedId"');
     expect(template).toContain('@click="toggleQueueRequest(item)"');

@@ -70,7 +70,7 @@
                 <h3 id="share-recipients-title">انتخاب همراهان</h3>
                 <p>فقط افراد انتخاب‌شده به موقعیت شما دسترسی خواهند داشت.</p>
               </div>
-              <span class="share-dialog__count" aria-live="polite">{{ recipients.length.toLocaleString('fa-IR') }} / {{ maxTargets.toLocaleString('fa-IR') }}</span>
+              <span class="share-dialog__count" aria-live="polite">{{ formatFaNumber(recipients.length) }} / {{ formatFaNumber(maxTargets) }}</span>
             </div>
             <div class="share-dialog__field">
               <v-text-field
@@ -156,12 +156,12 @@
                     <div class="share-dialog__result-meta">
                       <span v-if="candidate.category">{{ candidate.category }}</span>
                       <span v-if="candidate.avgRating !== null" class="share-dialog__result-rating">
-                        <v-icon icon="mdi-star" size="14" aria-hidden="true" />{{ candidate.avgRating.toLocaleString('fa-IR') }}
+                        <v-icon icon="mdi-star" size="14" aria-hidden="true" />{{ formatFaNumber(candidate.avgRating) }}
                       </span>
                       <span class="share-dialog__result-presence" :class="{ 'share-dialog__result-presence--online': candidate.isOnline }">
                         <span class="share-dialog__result-dot" aria-hidden="true" />{{ candidate.isOnline ? 'آنلاین' : 'آفلاین' }}
                       </span>
-                      <span v-if="candidate.distance !== null">{{ candidate.distance.toLocaleString('fa-IR') }} کیلومتر</span>
+                      <span v-if="candidate.distance !== null">{{ formatFaNumber(candidate.distance) }} کیلومتر</span>
                     </div>
                   </div>
                   <v-btn
@@ -465,6 +465,7 @@ import { createLocationHistoryShare, createLocationShare } from "@/api/location"
 import { historyWindowFromInputs, isoToLocalInput } from "@/history/playback";
 import { historyWindowPreview } from "@/sharing/history-window-presentation";
 import { avatarInitial } from "@/live/avatar-initial";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import { durationRange, minutesForScaleValue, scaleForPreset, scaleValueForMinutes, type DurationScale } from "@/sharing/duration-slider";
 import HistoryDateTimeField from "@/components/sharing/HistoryDateTimeField.vue";
 import { useTargetSearch } from "@/composables/use-target-search";
@@ -936,8 +937,8 @@ onBeforeUnmount(() => { invalidateSubmission(); cancelPending(); });
 }
 .share-dialog__filter-switch :deep(.v-btn.share-dialog__filter-choice) {
   min-width: 0; min-height: 44px; height: auto;
-  padding-inline: var(--bb-form-dialog-buttonInline); border-radius: 12px;
-  color: var(--bb-color-text); font-size: var(--bb-form-dialog-buttonFont);
+  padding-inline: var(--bb-form-dialog-buttonInline);
+  font-size: var(--bb-form-dialog-buttonFont);
   font-weight: var(--bb-weight-bold); letter-spacing: normal;
 }
 .share-dialog__filter-switch :deep(.v-btn__content) { display: flex; align-items: center; gap: var(--bb-rhythm-r035); white-space: nowrap; }
@@ -962,7 +963,7 @@ onBeforeUnmount(() => { invalidateSubmission(); cancelPending(); });
 }
 .share-dialog__kind-switch :deep(.v-btn.share-dialog__kind-option) {
   min-width: 0; height: auto; min-height: 68px; padding: var(--bb-rhythm-r050) var(--bb-rhythm-r065);
-  border-radius: 12px; letter-spacing: normal; text-align: start; justify-content: flex-start;
+  letter-spacing: normal; text-align: start; justify-content: flex-start;
 }
 .share-dialog__kind-option :deep(.v-btn__content) {
   display: flex; align-items: center; gap: var(--bb-rhythm-r060); width: 100%; white-space: normal;

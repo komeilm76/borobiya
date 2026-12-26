@@ -1,4 +1,5 @@
 import type { LocationHistoryPoint } from "@shared/index";
+import { formatFaDateTime } from "@/datetime/format-fa-datetime";
 
 /**
  * The math behind history playback (T2.2.6), kept free of Vue and of MapLibre so every rule on this
@@ -493,12 +494,15 @@ export function playbackIssueText(issue: PlaybackIssue): string {
  * sandbox's.
  */
 export function formatLocalTime(ms: number, options: { timeZone?: string; locale?: string; withDate?: boolean } = {}): string {
-  const formatter = new Intl.DateTimeFormat(options.locale ?? "fa-IR", {
-    ...(options.timeZone ? { timeZone: options.timeZone } : {}),
-    ...(options.withDate ? { year: "numeric", month: "2-digit", day: "2-digit" } : {}),
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false
+  return formatFaDateTime(ms, {
+    locale: options.locale ?? "fa-IR",
+    options: {
+      ...(options.timeZone ? { timeZone: options.timeZone } : {}),
+      ...(options.withDate ? { year: "numeric", month: "2-digit", day: "2-digit" } : {}),
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    },
+    fallback: "—"
   });
-  return formatter.format(new Date(ms));
 }

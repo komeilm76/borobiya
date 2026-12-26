@@ -120,27 +120,28 @@ a {
   letter-spacing: normal !important;
 }
 
-/* Shared interactive primitives on every route, including dialogs teleported
-   outside v-app. Vuetify otherwise gives Persian buttons uppercase/letter
-   spacing and 4px corners, and outlines fields at only 38% (16% on auth).
-   Keep explicit rounded pills, icon circles, semantic error/focus colors and
-   the project's separate surface/elevation tiers intact. */
+/* Shared interactive typography and field/error contrast, including dialogs
+   teleported outside v-app. Vuetify's button/field corner tokens are applied
+   centrally below so component templates don't need per-control overrides. */
 :is(.app-shell, .v-overlay-container) button { font-family: inherit; }
 :is(.app-shell, .v-overlay-container) .v-btn {
   font-family: var(--bb-font-family, "Vazirmatn", "Segoe UI", Tahoma, sans-serif);
   letter-spacing: normal; text-indent: 0; text-transform: none;
 }
-/* The rendered v-app has route modifier classes, not a bare .app-shell class.
-   Match Vuetify's real root so editing radii in tokens.ts changes default
-   buttons throughout the app; keep explicit rounded, icon and tile variants. */
-:is(.v-application, .v-overlay-container) .v-btn:where(:not(.v-btn--icon):not(.v-btn--tile):not([class*="rounded-"]):is(.v-btn--variant-flat, .v-btn--variant-tonal, .v-btn--variant-outlined)) {
-  border-radius: var(--bb-radius-button, 12px);
+/* One token-backed shape rule for Vuetify controls. The default rounded-lg
+   class and unqualified controls share the same radius; explicit pill/circle
+   and other named shape variants keep their Vuetify shape. */
+:is(.v-application, .v-overlay-container) .v-btn:is(:not([class*="rounded-"]), .rounded-lg):not(.v-btn--icon):not(.v-btn--tile) {
+  border-radius: var(--bb-radius-button, 12px) !important;
 }
-:is(.v-application, .v-overlay-container) .v-btn:is(.v-btn--size-small, .v-btn--size-x-small):where(:not(.v-btn--icon):not(.v-btn--tile):not([class*="rounded-"]):is(.v-btn--variant-flat, .v-btn--variant-tonal, .v-btn--variant-outlined)) {
-  border-radius: var(--bb-radius-button-compact, 8px);
+:is(.v-application, .v-overlay-container) .v-btn:is(:not([class*="rounded-"]), .rounded-lg):not(.v-btn--icon):not(.v-btn--tile):is(.v-btn--size-small, .v-btn--size-x-small) {
+  border-radius: var(--bb-radius-button-compact, 8px) !important;
 }
-:is(.app-shell, .v-overlay-container) .v-field--variant-outlined:not([class*="rounded-"]) {
-  border-radius: var(--bb-radius-nested, 16px);
+:is(.v-application, .v-overlay-container) .v-btn.v-btn--icon:not(.rounded-circle):not(.rounded-pill) {
+  border-radius: var(--bb-map-action-radius, var(--bb-radius-control, 14px)) !important;
+}
+:is(.app-shell, .v-overlay-container) .v-field--variant-outlined:is(:not([class*="rounded-"]), .rounded-lg) {
+  border-radius: var(--bb-radius-nested, 16px) !important;
 }
 :is(.app-shell, .v-overlay-container) .v-field--variant-outlined:not(.v-field--focused):not(.v-field--error):not(.v-field--disabled) .v-field__outline {
   color: var(--bb-color-outline);
@@ -643,14 +644,14 @@ a {
   body:has(.app-shell--map .admin-dispatch) {
     min-height: 100dvh; height: 100dvh; overflow: hidden;
   }
-  /* Keep the 48px SOS one row above the shared Search action. */
+  /* Keep the SOS action one row above the map's Location control. */
   .app-shell--map .sos-fab.sos-fab {
     inset-block-end: calc(4.25rem + env(safe-area-inset-bottom, 0px));
     inset-inline-start: calc(0.75rem + env(safe-area-inset-right, 0px));
   }
   /* The measured sheet height already includes safe-area padding. Keep SOS
-   * above the dock without adding that inset twice; Search remains reachable
-   * below it and route alternatives are available inside the trip planner. */
+   * above the dock without adding that inset twice; route alternatives remain
+   * available inside the trip planner. */
   .app-shell--map:has(.user-map-view--route-preview) .sos-fab.sos-fab {
     inset-block-end: calc(var(--bb-map-point-sheet-height, 48dvh) + 4rem);
   }
@@ -788,8 +789,4 @@ a {
   border-top-color: var(--bb-shell-footerEdge);
   color: var(--bb-shell-footerInk);
   background: var(--bb-shell-footerFill);
-}
-
-.v-btn.v-btn--icon {
-  border-radius: var(--bb-radius-control, 14px) !important;
 }

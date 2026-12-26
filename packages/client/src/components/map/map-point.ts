@@ -1,4 +1,5 @@
 import type { Map as MapLibreMap, Marker as MapLibreMarker } from "maplibre-gl";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 
 // Semantic map vocabulary for the user workspaces. Dispatch has separate
 // cluster-aware labels beside its WebGL pins. Color and the key are secondary.
@@ -31,7 +32,7 @@ export function createMapPointElement(kind: MapPointKind, detail: string, option
   if (interactive) (element as HTMLButtonElement).type = "button";
   element.className = `bb-map-point bb-map-point--${kind}${options.stale ? " bb-map-point--stale" : ""}`;
   const name = kind === "stop" && options.number
-    ? `${MAP_POINT_META.stop.label} ${options.number.toLocaleString("fa-IR")}` : MAP_POINT_META[kind].label;
+    ? `${MAP_POINT_META.stop.label} ${formatFaNumber(options.number)}` : MAP_POINT_META[kind].label;
   element.setAttribute("aria-label", `${name}${options.caption ? `، ${options.caption}` : ""}${detail ? `؛ ${detail}` : ""}`);
   if (!interactive) element.setAttribute("role", "img");
   const sign = document.createElement("span");
@@ -47,7 +48,7 @@ export function createMapPointElement(kind: MapPointKind, detail: string, option
     pictogram.setAttribute("aria-hidden", "true");
     sign.append(pictogram);
   } else {
-    sign.textContent = kind === "stop" && options.number ? options.number.toLocaleString("fa-IR") : MAP_POINT_META[kind].glyph;
+    sign.textContent = kind === "stop" && options.number ? formatFaNumber(options.number) : MAP_POINT_META[kind].glyph;
   }
   element.append(sign);
   if (options.caption) {

@@ -43,9 +43,10 @@ describe("mission steps beside Navigate's bottom dock", () => {
     expect(steps).toContain('padding-bottom: env(safe-area-inset-bottom, 0px);');
     expect(steps).toContain('border-radius: var(--bb-radius-card, 24px) var(--bb-radius-card, 24px) 0 0;');
     expect(steps).toContain('.mission-desk--steps-visible #mission-steps-stack {'); // Beats short-phone cap.
-    expect(mission).toContain('observer.observe(element);');
-    expect(mission).toContain('window.innerHeight - rect.top');
-    expect(mission).toContain('document.documentElement.style.removeProperty("--bb-map-mission-sheet-height")');
+    expect(mission).toContain('mode: "to-bottom"');
+    expect(mission).toContain('acceptRect: (rect) => rect.height > 0 && rect.width > 0');
+    expect(mission).toContain('useSheetHeightVar({');
+    expect(mission).toContain('variable: "--bb-map-mission-sheet-height"');
     expect(mission).toContain('hasStepsSheet: computed(() => !!desk.activeMission.value && !desk.terminalHold.value && !activeTool.value && !pickingWaypoint.value)');
     expect(mission).toContain("'mission-desk--steps-guidance': !!desk.activeMission.value");
     expect(map).toContain("'user-map-view--mission-steps': mode === 'missions' && !!missionWorkspace?.hasStepsSheet");
@@ -54,8 +55,8 @@ describe("mission steps beside Navigate's bottom dock", () => {
     expect(steps).toContain('.mission-desk--steps-visible.mission-desk--steps-guidance #mission-steps-stack {');
     expect(rule(shell, '.app-shell--map:has(.user-map-view--mission-steps) .sos-fab.sos-fab'))
       .toContain('var(--bb-map-mission-sheet-height, 15rem) + 4rem');
-    expect(rule(map, '.user-map-view--mission-steps .user-map-view__search-action'))
-      .toContain('var(--bb-map-mission-sheet-height, 15rem) + .5rem');
+    expect(map).not.toContain('.user-map-view__search-action');
+    expect(map).toContain('.user-map-view__point-picker--open');
     expect(rule(steps, '.mission-desk--steps-visible .mission-desk__legend-action'))
       .toContain('var(--bb-map-mission-sheet-height, 15rem) + 4rem');
     expect(rule(steps, '.mission-desk--steps-visible .mission-desk__info-action'))

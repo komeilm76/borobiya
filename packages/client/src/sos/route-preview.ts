@@ -1,3 +1,6 @@
+import { formatDistanceFa } from "@/geo/distance";
+import { formatFaNumber } from "@/datetime/format-fa-number";
+
 /** Decode OSRM's polyline5 locally, with strict bounds so malformed routing replies cannot exhaust the UI. */
 export function decodeRoutePolyline(encoded: string): [number, number][] {
   if (!encoded || encoded.length > 200_000) throw new Error("INVALID_ROUTE");
@@ -33,10 +36,16 @@ export function decodeRoutePolyline(encoded: string): [number, number][] {
   return points;
 }
 
+/**
+ * Route distance label. Delegates to the one canonical formatter
+ * (`formatDistanceFa`): the unit is chosen after rounding (999.6 m reads
+ * «۱٫۰ کیلومتر», not «۱٬۰۰۰ متر») and invalid input reads «نامشخص» instead of
+ * leaking a raw NaN/∞ into the UI. Inputs here are schema-validated route
+ * metres, so only the 999.5 m boundary and whole-kilometre decimal change.
+ */
 export function formatRouteDistance(metres: number): string {
-  return metres < 1000 ? `${Math.round(metres).toLocaleString("fa-IR")} متر` :
-    `${(metres / 1000).toLocaleString("fa-IR", { maximumFractionDigits: 1 })} کیلومتر`;
+  return formatDistanceFa(metres);
 }
 export function formatRouteDuration(seconds: number): string {
-  return `${Math.max(1, Math.ceil(seconds / 60)).toLocaleString("fa-IR")} دقیقهٔ تقریبی`;
+  return `${formatFaNumber(Math.max(1, Math.ceil(seconds / 60)))} دقیقهٔ تقریبی`;
 }

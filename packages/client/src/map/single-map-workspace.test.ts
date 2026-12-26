@@ -58,9 +58,10 @@ describe("one persistent user map workspace", () => {
     expect(mission).toContain('if (next) closeRoutes(); // Same mounted canvas, new private incident.');
   });
   it("never routes a mission search result to a personal destination or changes the incident", () => {
-    const branch = map.slice(map.indexOf('if (missionActive.value || mode.value === "missions")'), map.indexOf('journey.select({ lat: place.lat'));
+    const branch = map.slice(map.indexOf('function requestMissionStop('), map.indexOf('async function addMissionStop('));
     expect(branch).toContain('pendingMissionStop.value = place');
-    expect(branch).toContain('return;');
+    expect(branch).toContain('mode.value !== "missions" || missionActive.value || !missionShare.mission');
+    expect(map).not.toContain('journey.select({ lat: place.lat, lon: place.lon }, place)'); // Search selection never assigns a personal destination.
     expect(map).toContain('فقط به‌عنوان ایستگاه میانی افزوده می‌شود؛ محل حادثه مقصد نهایی می‌ماند.');
     expect(mission).toContain('if (navigation.active.value) stopGuidance();');
     expect(mission).toContain('routing.via.value.length >= 6');

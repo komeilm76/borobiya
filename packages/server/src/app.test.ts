@@ -99,7 +99,7 @@ describe("Fastify server skeleton", () => {
     const app = await makeApp();
     const document = (await app.inject({ method: "GET", url: "/docs/json" })).json();
     const adminRoutes = Object.values(apiRoutes.admin);
-    expect(adminRoutes).toHaveLength(22);
+    expect(adminRoutes).toHaveLength(23);
     for (const route of adminRoutes) {
       const path = route.url.replace(/:([A-Za-z_][A-Za-z0-9_]*)/g,
         "00000000-0000-4000-8000-000000000001");

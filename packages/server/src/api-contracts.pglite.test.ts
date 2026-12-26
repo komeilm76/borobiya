@@ -1280,6 +1280,23 @@ describe("All implemented HTTP API contracts end-to-end against migrated PGlite"
       .from(schema.users).where(eq(schema.users.id, suspended!.id));
     expect(afterUnsuspend?.isSuspended).toBe(false);
 
+    // The legacy admin delete route is part of the contract. Pending requests are protected;
+    // auth and terminal-state failures are checked before this request's successful removal.
+    const deleteSosUrl = apiRoutes.admin.deleteSosRequest.url.replace(":id", createdSos.requestId);
+    const forbiddenDelete = await app.inject({ method: "DELETE", url: deleteSosUrl, headers: requesterHeaders });
+    expect(forbiddenDelete.statusCode).toBe(403);
+    apiRoutes.admin.deleteSosRequest.schema.responses[403]!.parse(forbiddenDelete.json());
+    const pendingDelete = await app.inject({ method: "DELETE", url: deleteSosUrl, headers: adminHeaders });
+    expect(pendingDelete.statusCode).toBe(409);
+    apiRoutes.admin.deleteSosRequest.schema.responses[409]!.parse(pendingDelete.json());
+    await pg.query(`UPDATE "sos_requests" SET "status" = 'cancelled_by_requester' WHERE "id" = $1`, [createdSos.requestId]);
+    const deletedSos = await callContract<{ deleted: true; id: string }>(apiRoutes.admin.deleteSosRequest, 200, {
+      url: apiRoutes.admin.deleteSosRequest.url.replace(":id", createdSos.requestId),
+      headers: adminHeaders
+    });
+    expect(deletedSos).toEqual({ deleted: true, id: createdSos.requestId });
+    expect((await pg.query(`SELECT "id" FROM "sos_requests" WHERE "id" = $1`, [createdSos.requestId])).rows).toHaveLength(0);
+
     // Exhaustiveness proof: EVERY implemented API operation in @borobiya/shared was exercised & schema-validated!
     expect(verifiedOperationIds).toEqual(implementedOperationIds);
 

@@ -14,10 +14,10 @@ const appCss = appSfc.styles[0]!.content;
 
 describe("compact, consistent admin SOS notifications", () => {
   it("uses one neutral toast pattern for both SOS events without long red banners", () => {
-    const latest = appMarkup.slice(appMarkup.indexOf(':model-value="Boolean(adminSos.latestAlert) && !adminSos.urgentReplacement"'),
-      appMarkup.indexOf('</v-snackbar>', appMarkup.indexOf(':model-value="Boolean(adminSos.latestAlert) && !adminSos.urgentReplacement"')));
-    const replacement = appMarkup.slice(appMarkup.indexOf(':model-value="Boolean(adminSos.urgentReplacement) && route.name !== \'admin-dispatch\'"'),
-      appMarkup.indexOf('</v-snackbar>', appMarkup.indexOf(':model-value="Boolean(adminSos.urgentReplacement) && route.name !== \'admin-dispatch\'"')));
+    const latest = appMarkup.slice(appMarkup.indexOf(':model-value="Boolean(adminSos?.latestAlert) && !adminSos?.urgentReplacement"'),
+      appMarkup.indexOf('</v-snackbar>', appMarkup.indexOf(':model-value="Boolean(adminSos?.latestAlert) && !adminSos?.urgentReplacement"')));
+    const replacement = appMarkup.slice(appMarkup.indexOf(':model-value="Boolean(adminSos?.urgentReplacement) && route.name !== \'admin-dispatch\'"'),
+      appMarkup.indexOf('</v-snackbar>', appMarkup.indexOf(':model-value="Boolean(adminSos?.urgentReplacement) && route.name !== \'admin-dispatch\'"')));
     for (const toast of [latest, replacement]) {
       expect(toast).toContain(':content-props="{ class: \'admin-sos-toast__wrapper\' }"');
       expect(toast).toContain('location="top" variant="flat" :timeout="-1"');
@@ -26,10 +26,10 @@ describe("compact, consistent admin SOS notifications", () => {
       expect(toast).not.toContain('color="error"');
       expect(toast).not.toContain('NEEDS REPLACEMENT');
     }
-    expect(latest).toContain('shortSosNotice(adminSos.latestAlert.description)');
+    expect(latest).toContain('shortSosNotice(adminSos.latestAlert?.description ?? "")');
     expect(app).toContain('description.replace(/\\s+/g, " ").trim()');
     expect(replacement).toContain("route.name !== 'admin-dispatch'"); // The sidebar already shows this alert on the dispatch page.
-    expect(replacement).toContain('adminSos.urgentReplacement.reviewRequired');
+    expect(replacement).toContain('adminSos.urgentReplacement?.reviewRequired');
     expect(replacement).toContain('openReplacementOnMap');
     expect(replacement).toContain('dismissUrgentReplacement()');
     expect(appCss).toContain(':global(.v-snackbar__wrapper.admin-sos-toast__wrapper) {');

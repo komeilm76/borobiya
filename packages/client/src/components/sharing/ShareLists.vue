@@ -221,6 +221,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { formatFaDateTime } from "@/datetime/format-fa-datetime";
 import type {
   LocationHistoryShare,
   LocationShare,
@@ -516,7 +517,10 @@ function historyDetail(row: HistoryRowView): string[] {
 
 /** Local time on purpose: "until 15:30" is what the owner meant, and UTC would read as a lie. */
 function formatInstant(value: string): string {
-  return new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
+  return formatFaDateTime(value, {
+    options: { dateStyle: "short", timeStyle: "short" },
+    fallback: "زمان نامشخص"
+  });
 }
 
 const canApplyAll = computed(() => {

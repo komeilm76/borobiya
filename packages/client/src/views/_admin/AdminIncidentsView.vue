@@ -525,7 +525,7 @@ onUnmounted(() => {
   border-radius: 50%;
   box-shadow: 0 0 0 2.5px rgba(15, 23, 42, 0.72);
 }
-:global(:root.dark) .admin-incidents__swatch {
+:global(:root.dark .admin-incidents__swatch) {
   box-shadow: 0 0 0 2.5px #82aaa5;
   border: 1px solid rgb(0 0 0 / 0.15);
   vertical-align: middle;

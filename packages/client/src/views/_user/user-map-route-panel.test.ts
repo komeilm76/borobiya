@@ -10,6 +10,7 @@ const transport = readFileSync(new URL("../../components/map/PointTransportChoic
 const app = readFileSync(new URL("../../App.vue", import.meta.url), "utf8");
 const shell = readFileSync(new URL("../../styles/tailwind.css", import.meta.url), "utf8");
 const map = readFileSync(new URL("./UserMapView.vue", import.meta.url), "utf8");
+const clearRoute = map.slice(map.indexOf("function clearPointRoute(): void {"), map.indexOf("function focusDestinationMarker(): void {"));
 const route = readFileSync(new URL("../../composables/use-point-route.ts", import.meta.url), "utf8");
 const css = (source: string, filename: string) => {
   const { descriptor } = parse(source, { filename });
@@ -19,6 +20,24 @@ const css = (source: string, filename: string) => {
 };
 
 describe("progressive trip planning and editing", () => {
+  it("preserves the opposite endpoint while editing and bookmarks reusable trips", () => {
+    const originEdit = map.slice(map.indexOf("function openOriginPicker()"), map.indexOf("function cancelOriginPicker("));
+    const destinationEdit = map.slice(map.indexOf("function openDestinationPicker()"), map.indexOf("function openTripPicker()"));
+    expect(originEdit).toContain("Keep the destination and its route state");
+    expect(originEdit).not.toContain("journey.point.value = null");
+    expect(originEdit).not.toContain("journey.setManualOrigin(null)");
+    expect(map).toContain("(!journey.point.value || originPickerOpen)");
+    expect(destinationEdit).toContain("journey.manualOrigin.value ?? journey.plannedFrom.value ?? own.position.value");
+    expect(destinationEdit).toContain("pendingTripOrigin.value = origin ? { lat: origin.lat, lon: origin.lon } : null;");
+    expect(destinationEdit).toContain("syncPendingOriginMarker();");
+    expect(sheet).toContain("@click=\"emit('bookmark-trip')\"");
+    expect(sheet).toContain(":aria-pressed=\"tripBookmarked\"");
+    expect(map).toContain("borobiya:saved-trips:");
+    expect(map).toContain("@bookmark-trip=\"bookmarkCurrentTrip\"");
+    expect(map).toContain("function chooseSavedTrip(trip: SavedTrip): void");
+    expect(map).toContain('aria-label="سفرهای ذخیره‌شده"');
+  });
+
   it("uses one nonmodal responsive sheet for point and travel, with full-size controls", () => {
     expect(sheet).toContain('<section v-if="api.point.value && api.sheetOpen.value && !choicesOpen && !pickingOrigin"');
     expect(sheet).toContain('role="region" aria-label="مقصد و برنامه‌ریزی سفر"');
@@ -35,7 +54,7 @@ describe("progressive trip planning and editing", () => {
     expect(sheet).toContain('step.value = "point"');
     expect(sheet).toContain('props.api.routesVisible.value = false');
     expect(sheet).toContain('props.api.routesVisible.value = true');
-    expect(sheet).toContain('ارسال</v-btn>');
+    expect(sheet).toContain('class="point-route__send" icon="mdi-share-variant"');
     expect(sheet).toContain('سفر</v-btn>');
     expect(sheet).toContain('انتخاب وسیلهٔ دیگر');
     expect(sheet).toContain('انتخاب مسیر دیگر');
@@ -45,7 +64,7 @@ describe("progressive trip planning and editing", () => {
     expect(sheet).toContain('انصراف');
     expect(sheet).not.toContain('جزئیات و وسیلهٔ حرکت');
     expect(sheet).not.toContain('زمان و مسافت، برآورد آخرین موقعیت GPS هستند و ترافیک زنده یا رسیدن قطعی را نشان نمی‌دهند.');
-    expect(map).toContain('@search="openRouteSearch" @choose-route="openRouteChoices"');
+    expect(map).toContain('@search-update="placeSearch.update" @search-submit="placeSearch.run()"');
     const styles = css(sheet, "PointRouteSheet.vue");
     expect(styles).toContain('section.point-route-shell[data-v-route-panel] { position: fixed; z-index: 7');
     expect(styles).toContain('left: 0; right: 0; bottom: 0; width: auto;');
@@ -65,8 +84,11 @@ describe("progressive trip planning and editing", () => {
     const start = styles.indexOf(selector);
     expect(start).toBeGreaterThan(-1);
     const address = styles.slice(start, styles.indexOf('}', start));
+    expect(address).toContain('justify-self: end; width: max-content; max-width: 100%;');
     expect(address).toContain('min-width: 0; white-space: normal;');
     expect(address).toContain('overflow-wrap: anywhere;');
+    const endpoint = styles.slice(styles.indexOf('.point-route__endpoint[data-v-route-panel] {'));
+    expect(endpoint).toContain('column-gap: .35rem;');
     expect(address).toContain('font-size: .82rem; line-height: 1.5;');
     expect(address).not.toMatch(/text-overflow|overflow:\s*hidden|white-space:\s*nowrap|line-clamp/);
     expect(styles).toMatch(/\.point-route__content\[data-v-route-panel\]\s*\{[^}]*overflow-y: auto;[^}]*overscroll-behavior: contain;[^}]*min-height: 0;/);
@@ -98,7 +120,7 @@ describe("progressive trip planning and editing", () => {
     expect(map).toContain('v-if="journey.point.value && journey.navigating.value && !journey.sheetOpen.value"');
     expect(map).not.toContain('VBottomSheet');
     expect(bar).not.toContain('map-navigation-search-toggle');
-    expect(map).toContain('id="map-tool-search" class="user-map-view__search-action"');
+    expect(map).not.toContain('id="map-tool-search"');
     expect(bar).toContain('سرعت فعلی');
     expect(bar).toContain('حد مجاز');
     expect(bar).toContain('زمان باقی‌مانده');
@@ -120,10 +142,13 @@ describe("progressive trip planning and editing", () => {
   });
 
   it("preserves search, Back, GPS warnings and arrival while changing steps", () => {
-    expect(sheet).toContain('icon="mdi-magnify" variant="text" aria-label="جست‌وجوی مکان"');
+    expect(sheet).toContain('class="point-route__search point-route__search--mobile" :model-value="searchTerm"');
+    expect(sheet).toContain('@keydown.enter.prevent="emit(\'search-submit\')"');
+    expect(map).toContain(':search-term="placeSearch.term.value"');
+    expect(map).toContain('@search-update="placeSearch.update" @search-submit="placeSearch.run()"');
     expect(map).toContain('function openRouteSearch(): void { void selectTool("search"); }');
-    expect(map).toContain('aria-controls="map-search-panel"');
-    expect(map.match(/<PlaceSearchPanel :api="placeSearch"/g)).toHaveLength(1);
+    expect(map).toContain('class="user-map-view__trip-search-panel"');
+    expect(map.match(/<PlaceSearchPanel\b/g)).toHaveLength(2);
     expect(map).toContain('function openRouteSearch(): void { void selectTool("search"); }');
     expect(map).toContain('journey.gpsWarning.value');
     expect(map).toContain('navigationAlert.playArrival()');
@@ -156,7 +181,7 @@ describe("progressive trip planning and editing", () => {
     expect(shell).not.toContain('user-map-view__route-choices-toggle');
     expect(app).toContain('<SosTriggerButton v-if="showSosButton"');
     expect(sheet).toContain('title="انتخاب مسیر دیگر" @click="emit(\'choose-route\')"');
-    expect(map).toContain('@search="openRouteSearch" @choose-route="openRouteChoices"');
+    expect(map).toContain('@search-update="placeSearch.update" @search-submit="placeSearch.run()"');
     const phone = shell.slice(shell.indexOf('@media (max-width: 599px) {', shell.indexOf('/* Tablet panels still scroll')));
     expect(phone).toContain('inset-block-end: calc(4.25rem + env(safe-area-inset-bottom, 0px))');
     expect(phone).toContain('inset-block-end: calc(var(--bb-map-navigation-sheet-height, 15rem) + 4rem)');
@@ -167,8 +192,9 @@ describe("progressive trip planning and editing", () => {
     expect(map).toContain('function measurePointSheet(): void {');
     expect(map).toContain('function pointSheetId(): string {');
     expect(shell).toContain(':root { --bb-map-point-sheet-height: min(48dvh, max(7rem, calc(100dvh - 12.25rem');
-    expect(map).toContain('new ResizeObserver(measurePointSheet)');
-    expect(map).toContain('document.documentElement.style.removeProperty("--bb-map-point-sheet-height")');
+    expect(map).toContain('pointSheetHeight.measure();');
+    expect(map).toContain('useSheetHeightVar({');
+    expect(map).toContain('variable: "--bb-map-point-sheet-height"');
     expect(map).toContain('function onPointRouteLayoutChange(): void {\n  measurePointSheet();');
     expect(map).toContain('watch([routeChoicesOpen, transportChoicesOpen], async () => { await nextTick(); fitPointRoute(); });');
     const phone = shell.slice(shell.indexOf('@media (max-width: 599px) {', shell.indexOf('/* Tablet panels still scroll')));
@@ -188,8 +214,9 @@ describe("progressive trip planning and editing", () => {
     expect(sheet).toContain('role="region"'); // No overlay focus trap: the map and actions remain reachable.
   });
 
-  it("keeps Search below SOS and above trip sheets; History and Sharing use their tabs", () => {
-    expect(map).toContain('v-if="isPhone" id="map-tool-search" class="user-map-view__search-action"');
+  it("keeps search inside the trip sheet; History and Sharing use their tabs", () => {
+    expect(map).not.toContain('id="map-tool-search"');
+    expect(map).toContain('user-map-view__point-picker--expanded');
     expect(map).toContain(':id="`map-mode-${item.id}`"');
     expect(map).toContain('modelValue: activeTool.value === "search"');
     expect(map).toContain('modelValue: activeTool.value === "history"');
@@ -274,7 +301,9 @@ describe("progressive trip planning and editing", () => {
     expect(mapLine).toContain('if (!routeChoicesOpen.value) openRouteChoices();\n  selectPointRoute(index);');
     expect(mapLine).not.toContain('journey.choose(index)');
     expect(map).toContain("document.getElementById('map-point-route-sheet')?.focus({ preventScroll: true })");
-    expect(map).toContain('routeChoicesOpen.value = false;\n  transportChoicesOpen.value = false;\n  routeChoiceSnapshot = null;\n  cancelOriginPicker(false);\n  journey.clear();');
+    for (const cleanup of ["routeChoicesOpen.value = false;", "transportChoicesOpen.value = false;",
+      "routeChoiceSnapshot = null;", "cancelOriginPicker(false);", "journey.setManualOrigin(null);", "journey.clear();"])
+      expect(clearRoute).toContain(cleanup);
     expect(map).toContain('watch([routeChoicesOpen, transportChoicesOpen], async () => { await nextTick(); fitPointRoute(); });');
     expect(map).toContain('function pointSheetId(): string {');
     expect(choices).toContain('<section v-if="open && api.point.value" class="point-route-choices-shell"');
@@ -325,7 +354,11 @@ describe("progressive trip planning and editing", () => {
     expect(accept).toContain('closeTransportChoices()');
     expect(map).toContain('if (transportChoicesOpen.value) { closeTransportChoices(); return false; }');
     expect(map).toContain('if (next !== previous) { routeChoicesOpen.value = false; transportChoicesOpen.value = false; routeChoiceSnapshot = null; }');
-    expect(map).toContain('transportChoicesOpen.value = false;\n  routeChoiceSnapshot = null;\n  cancelOriginPicker(false);\n  journey.clear()');
+    expect(clearRoute).toContain("transportChoicesOpen.value = false;");
+    expect(clearRoute).toContain("routeChoiceSnapshot = null;");
+    expect(clearRoute).toContain("cancelOriginPicker(false);");
+    expect(clearRoute).toContain("journey.setManualOrigin(null);");
+    expect(clearRoute).toContain("journey.clear();");
     const styles = css(transport, "PointTransportChoicesSheet.vue");
     expect(styles).toContain('section.point-transport-choices-shell[data-v-route-panel] { left: calc(.75rem + env(safe-area-inset-left, 0px));');
     expect(styles).toContain('right: calc(.75rem + env(safe-area-inset-right, 0px));');

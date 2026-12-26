@@ -32,8 +32,8 @@
             {{ peer.stale ? 'موقعیت قدیمی یا بدون زمان' : 'موقعیت تازه' }} · {{ ageWords(peer.ageMs) }}
           </p>
           <dl class="companion-detail__facts">
-            <div><dt>زمان ثبت</dt><dd>{{ observedAtMs === null ? 'نامشخص (آخرین موقعیت ثبت‌شده)' : new Date(observedAtMs).toLocaleString('fa-IR') }}</dd></div>
-            <div><dt>دقت GPS</dt><dd>{{ peer.accuracy === null ? 'نامشخص' : `±${Math.round(peer.accuracy).toLocaleString('fa-IR')} متر` }}</dd></div>
+            <div><dt>زمان ثبت</dt><dd>{{ observedAtMs === null ? 'نامشخص (آخرین موقعیت ثبت‌شده)' : formatFaLocaleDateTime(observedAtMs) }}</dd></div>
+            <div><dt>دقت GPS</dt><dd>{{ peer.accuracy === null ? 'نامشخص' : `±${formatFaNumber(Math.round(peer.accuracy))} متر` }}</dd></div>
             <div><dt>مختصات</dt><dd dir="ltr">{{ peer.position[1].toFixed(6) }}, {{ peer.position[0].toFixed(6) }}</dd></div>
           </dl>
         </div>
@@ -66,6 +66,8 @@ import type { ReverseGeocodeResult, UserSearchResult } from "@shared/index";
 import type { CompanionView } from "@/live/companion-locations";
 import { ageWords } from "@/live/companion-locations";
 import { avatarInitial } from "@/live/avatar-initial";
+import { formatFaLocaleDateTime } from "@/datetime/format-fa-datetime";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import PublicProfileFacts from "@/components/sharing/PublicProfileFacts.vue";
 
 defineProps<{

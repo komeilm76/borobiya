@@ -79,7 +79,10 @@ describe("dispatch pinned rail and uncluttered map", () => {
     expect(nearbyRefresh).toContain('class="admin-dispatch__reload"');
     expect(nearbyRefresh).toContain(':loading="adminSos.nearestLoading"');
     expect(nearbyRefresh).toContain(":aria-label=\"adminSos.responderSearch ? 'بازخوانی نتایج جست‌وجوی امدادگر' : 'بازخوانی امدادگران نزدیک'\"");
-    expect(css).toContain('#dispatch-sidebar .admin-dispatch__toolbar-actions :deep(.v-btn),\n#dispatch-sidebar .admin-dispatch__responders :deep(.admin-dispatch__reload) {\n  border-radius: .7rem; background: var(--bb-color-inset);');
+    expect(css).toContain('#dispatch-sidebar .admin-dispatch__toolbar-actions :deep(.v-btn),\n#dispatch-sidebar .admin-dispatch__responders :deep(.admin-dispatch__reload) {\n  background: var(--bb-color-inset);');
+    expect(css).not.toMatch(/#dispatch-sidebar \.admin-dispatch__toolbar-actions :deep\(\.v-btn\)[^{]*\{[^}]*border-radius:/s);
+    expect(readFileSync(new URL("../../styles/tailwind.css", import.meta.url), "utf8"))
+      .toContain("var(--bb-radius-button-compact, 8px) !important");
   });
 
   it("keeps SOS rows compact and legible, with accessible icon-only location and a distinct status badge", () => {

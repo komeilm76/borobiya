@@ -52,6 +52,7 @@ describe("guest-facing public experience", () => {
   it("makes health a genuine, bounded same-origin API probe without claiming other services are healthy", () => {
     expect(router).toContain('import("@client/views/_public/PublicHealthView.vue")');
     expect(health).toContain('apiRoutes.public.health.url');
+    expect(health).toContain('formatFaTime(checkedAt)');
     expect(health).toContain('requestJson');
     expect(health).toContain('cache: "no-store"');
     expect(health).toContain('AbortController');

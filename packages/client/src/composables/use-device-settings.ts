@@ -1,6 +1,7 @@
 import { computed, onScopeDispose, ref, watch, type ComputedRef, type Ref } from "vue";
 import type { CreateLocationShareInput, LocationShare, OwnedLocationShare, UserDevice } from "@shared/index";
 import { fetchUserDevices } from "@/api/devices";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import { friendlyErrorMessage } from "@/api/error-message";
 import { createLocationShare, listLocationShares } from "@/api/location";
 import { decodeAccessTokenClaims, ownDeviceId } from "@/composables/device-identity";
@@ -46,7 +47,7 @@ export interface UseDeviceSettingsOptions {
   includeShares?: boolean;
 }
 
-const faNumber = (value: number) => value.toLocaleString("fa-IR");
+const faNumber = (value: number) => formatFaNumber(value);
 
 export function useDeviceSettings(options: UseDeviceSettingsOptions) {
   const devices = ref<UserDevice[]>([]);

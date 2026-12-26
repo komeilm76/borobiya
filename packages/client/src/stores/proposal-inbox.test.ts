@@ -89,8 +89,8 @@ describe("proposal inbox", () => {
     expect(view).toContain('به‌روزرسانی پیشنهادها انجام نشد');
     expect(view).toContain('variant="text" :loading="inbox.loading" @click="inbox.refresh()"');
     expect(view).toContain("تعداد تأیید نشده");
-    expect(app).toContain('!proposalInbox.failed && proposalInbox.total > 0');
-    expect(app).toContain("proposalInbox.failed ? 'نامشخص' : proposalInbox.total");
+    expect(app).toContain('!proposalInbox?.failed && (proposalInbox?.total ?? 0) > 0');
+    expect(app).toContain("proposalInbox?.failed ? 'نامشخص' : proposalInbox?.total ?? 0");
     const sidebar = readFileSync(new URL("../components/shell/MapProposalSidebar.vue", import.meta.url), "utf8");
     expect(sidebar).toContain("props.inbox.failed");
     expect(sidebar).toContain("'تعداد نامشخص'");

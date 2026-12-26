@@ -203,8 +203,7 @@ const colors = computed(() => liveMarkerColors(theme.isDark));
 .live-companions__peer-button:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: -2px; }
 .live-companions__peer-button.v-btn--disabled { opacity: 1; }
 .live-companions__peer-button.v-btn--disabled :deep(.v-btn__content) { opacity: 1; }
-.live-companions__peer-button.v-btn--disabled .live-companions__name { color: #536d6c; }
-:global(:root.dark .live-companions__peer-button.v-btn--disabled .live-companions__name) { color: var(--bb-color-muted); }
+.live-companions__peer-button.v-btn--disabled .live-companions__name { color: var(--bb-color-muted); }
 .live-companions__avatar {
   flex: 0 0 auto; display: grid; place-items: center;
   width: 2.25rem; height: 2.25rem; border-radius: 50%;

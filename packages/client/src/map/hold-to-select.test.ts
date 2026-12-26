@@ -8,8 +8,10 @@ describe("hold to select destination", () => {
   it.each(["mouse", "touch", "pen"])("selects only after an uninterrupted %s hold", (type) => {
     vi.useFakeTimers();
     const select = vi.fn(); const hold = createHoldToSelect(select);
-    hold.down(point(type)); vi.advanceTimersByTime(549); expect(select).not.toHaveBeenCalled();
+    hold.down(point(type)); expect(hold.isPending()).toBe(true);
+    vi.advanceTimersByTime(549); expect(select).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1); expect(select).toHaveBeenCalledExactlyOnceWith(10, 20, type);
+    expect(hold.isPending()).toBe(false);
     hold.up(1); vi.advanceTimersByTime(1000); expect(select).toHaveBeenCalledTimes(1);
   });
   it("ignores ordinary taps, right clicks, secondary touches, drags and cancelled gestures", () => {

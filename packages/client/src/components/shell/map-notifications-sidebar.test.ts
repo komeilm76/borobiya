@@ -25,7 +25,7 @@ describe("map-only proposal notifications", () => {
   it("keeps the original bell on non-map pages and offers a dedicated right sidebar only to eligible users", () => {
     expect(app).toContain('<v-app-bar v-if="!isMapRoute && !isAuthRoute && !isPublicRoute"');
     expect(app).toContain('<MapProposalSidebar');
-    expect(app).toContain('v-if="route.name === \'user-map\' && auth.isAuthenticated && auth.user?.role === \'user\' && !auth.mustCompleteSecurityQuestions"');
+    expect(app).toContain('v-if="route.name === \'user-map\' && auth.isAuthenticated && auth.user?.role === \'user\' && !auth.mustCompleteSecurityQuestions && proposalInbox"');
     expect(app).toContain(':inbox="proposalInbox"');
     expect(app).toContain('aria-label="پیشنهادهای مأموریت"'); // Original app-bar inbox stays intact.
   });
@@ -72,7 +72,13 @@ describe("map-only proposal notifications", () => {
     expect(map).toContain('inset-block-start: calc(5rem + env(safe-area-inset-top, 0px))'); // Left search.
     expect(map).toMatch(/\.user-map-view__playback\s*\{[^}]*inset-block-start: calc\(5rem/); // Right history.
     expect(sidebar).toContain('right: calc(0.75rem + env(safe-area-inset-right, 0px));');
+    const launcher = css.split(".map-proposal__bell {")[1]?.split("}")[0] ?? "";
+    expect(launcher).not.toMatch(/border-radius|(?<!-)\bcolor\s*:/);
+    expect(app).not.toContain('style="border-radius: 14px !important"');
+    expect(app).not.toContain('.top-nav__bell-btn.v-btn--icon) { border-radius:');
     const menu = readFileSync(new URL("./MapSidebar.vue", import.meta.url), "utf8");
+    expect(menu).toContain('z-index: 1100; /* Float above ordinary map content; fullscreen Trip sheets raise their workspace above this. */');
+    expect(sidebar).toContain('z-index: 1100; /* Pair with the menu; fullscreen Trip sheets raise their workspace above both. */');
     expect(menu).toContain('<NetworkStatusIcon class="map-sidebar__network" />');
     expect(menu).toContain('position: absolute; top: -3px; right: -3px; pointer-events: none;');
     expect(network).toContain('width: 10px; height: 10px; border-radius: 50%');
@@ -81,7 +87,9 @@ describe("map-only proposal notifications", () => {
     // Two-row rail: compass is to the left of SOS, below the notification bell.
     expect(phone).toMatch(/\.maplibregl-ctrl-top-right\)\s*\{[^}]*inset-block-end: calc\(4\.25rem/);
     expect(phone).toContain('right: calc(7.75rem + env(safe-area-inset-right, 0px));');
-    expect(phone).toContain('.user-map-view__search-action');
+    expect(phone).not.toContain('.user-map-view__search-action');
+    expect(phone).toContain('.user-map-view__trip-sheet-handle');
+    expect(phone).toContain('bottom: calc(var(--bb-map-trip-picker-height, 21rem) + .75rem)');
     expect(phone).toContain('.maplibregl-ctrl-bottom-right');
   });
 });

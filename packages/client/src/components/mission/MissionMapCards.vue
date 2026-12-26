@@ -14,7 +14,7 @@
       <div class="mission-desk__phase-heading">
         <div class="mission-desk__phase-copy">
           <strong>مراحل مأموریت</strong>
-          <span role="status" aria-live="polite">{{ activeStep >= 0 ? `مرحلهٔ ${(activeStep + 1).toLocaleString('fa-IR')} از ${steps.length.toLocaleString('fa-IR')}` : 'در حال بررسی' }} · {{ currentStatusLabel }}</span>
+          <span role="status" aria-live="polite">{{ activeStep >= 0 ? `مرحلهٔ ${formatFaNumber(activeStep + 1)} از ${formatFaNumber(steps.length)}` : 'در حال بررسی' }} · {{ currentStatusLabel }}</span>
         </div>
         <v-btn class="mission-map-cards__expand" variant="tonal" color="primary" size="small"
           :icon="expanded ? 'mdi-chevron-down' : 'mdi-chevron-up'"
@@ -43,7 +43,7 @@
           :aria-current="index === activeStep ? 'step' : undefined">
           <span class="mission-desk__phase-marker" aria-hidden="true">
             <v-icon v-if="index < activeStep" icon="mdi-check" size="15" />
-            <template v-else>{{ (index + 1).toLocaleString('fa-IR') }}</template>
+            <template v-else>{{ formatFaNumber(index + 1) }}</template>
           </span>
           <span class="mission-desk__phase-label">{{ step.label }}</span>
           <span v-if="index === activeStep" class="mission-desk__phase-now">اکنون</span>
@@ -61,6 +61,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import type { useMissionDesk } from "@/composables/use-mission-desk";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 
 const props = defineProps<{
   desk: ReturnType<typeof useMissionDesk>;

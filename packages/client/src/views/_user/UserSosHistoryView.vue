@@ -18,7 +18,7 @@
       </v-alert>
       <div class="history__toolbar">
         <div><h2>درخواست‌های ثبت‌شده</h2>
-          <p v-if="history.listVerified.value">{{ history.total.value.toLocaleString('fa-IR') }} درخواست</p>
+          <p v-if="history.listVerified.value">{{ formatFaNumber(history.total.value) }} درخواست</p>
           <p v-else>{{ history.loading.value ? 'در حال بررسی شمار درخواست‌ها…' : 'شمار درخواست‌ها تأیید نشده است' }}</p>
         </div>
         <v-btn color="primary" variant="tonal" rounded="lg" prepend-icon="mdi-refresh"
@@ -49,7 +49,7 @@
               <span class="history__item-icon"><v-icon icon="mdi-lifebuoy" size="21" /></span>
               <span class="history__item-copy">
                 <strong>{{ item.description }}</strong>
-                <small>{{ new Date(item.createdAt).toLocaleString('fa-IR') }}</small>
+                <small>{{ formatFaLocaleDateTime(item.createdAt) }}</small>
               </span>
               <v-chip size="small" :color="statusInfo(item.status).color" variant="tonal">{{ statusInfo(item.status).label }}</v-chip>
             </button>
@@ -57,7 +57,7 @@
           <div v-if="history.listVerified.value && history.totalPages.value > 1" class="history__pages">
             <v-btn variant="text" icon="mdi-chevron-right" aria-label="صفحهٔ قبل" :disabled="history.page.value <= 1 || history.loading.value"
               @click="history.load(history.page.value - 1)" />
-            <span>صفحهٔ {{ history.page.value.toLocaleString('fa-IR') }} از {{ history.totalPages.value.toLocaleString('fa-IR') }}</span>
+            <span>صفحهٔ {{ formatFaNumber(history.page.value) }} از {{ formatFaNumber(history.totalPages.value) }}</span>
             <v-btn variant="text" icon="mdi-chevron-left" aria-label="صفحهٔ بعد"
               :disabled="history.page.value >= history.totalPages.value || history.loading.value"
               @click="history.load(history.page.value + 1)" />
@@ -67,7 +67,7 @@
         <Transition :name="detailTransitionName" mode="out-in">
           <section v-if="history.selected.value" :key="history.selected.value.id" class="history__panel" aria-label="جزئیات درخواست">
           <div class="history__panel-head">
-            <span class="history__eyebrow">پروندهٔ امداد · {{ new Date(history.selected.value.createdAt).toLocaleString('fa-IR') }}</span>
+            <span class="history__eyebrow">پروندهٔ امداد · {{ formatFaLocaleDateTime(history.selected.value.createdAt) }}</span>
             <h2>{{ history.selected.value.description }}</h2>
             <v-chip :color="statusInfo(history.selected.value.status).color" variant="tonal" size="large">
               {{ statusInfo(history.selected.value.status).label }}
@@ -100,7 +100,7 @@
               <label for="request-mission-timeline">سابقهٔ کدام مأموریت را ببینیم؟</label>
               <select id="request-mission-timeline" v-model="timelineMissionId">
                 <option v-for="mission in selectedMissions" :key="mission.id" :value="mission.id">
-                  {{ new Date(mission.createdAt).toLocaleString('fa-IR') }} · {{ statusLabel(mission.status) }}
+                  {{ formatFaLocaleDateTime(mission.createdAt) }} · {{ statusLabel(mission.status) }}
                 </option>
               </select>
             </div>
@@ -142,6 +142,8 @@ import SosCancellationDialog from "@/components/sos/SosCancellationDialog.vue";
 import { getSosPhotoSrc } from "@/api/admin-sos";
 import { useSosHistory } from "@/composables/use-sos-history";
 import { useAuthStore } from "@/stores/auth";
+import { formatFaLocaleDateTime } from "@/datetime/format-fa-datetime";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 
 const auth = useAuthStore();
 const route = useRoute();

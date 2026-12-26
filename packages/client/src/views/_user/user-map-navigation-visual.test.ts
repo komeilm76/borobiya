@@ -49,13 +49,15 @@ describe("map navigation card visual language (nonmounted)", () => {
     expect(guidance).toContain('transform: none; bottom: 0; width: auto;');
     expect(guidance).toContain('padding: .65rem .75rem calc(.65rem + env(safe-area-inset-bottom, 0px))');
     expect(guidance).toContain('border-radius: var(--bb-radius-card, 24px) var(--bb-radius-card, 24px) 0 0 !important');
-    expect(map).toContain('Math.ceil(window.innerHeight - element.getBoundingClientRect().top)');
-    expect(map).toContain('window.addEventListener("resize", onResize)');
-    expect(map).toContain('window.removeEventListener("resize", onResize)');
+    // Height arithmetic and the resize listener live in map/sheet-height.ts (pinned by sheet-height.test.ts).
+    expect(map).toContain('variable: "--bb-map-navigation-sheet-height"');
+    expect(map).toContain('mode: "to-bottom"');
+    expect(map).toContain('resize: true');
     expect(point).toContain('.point-route.bb-map-navigation-card {\n    max-height: max(7rem');
     expect(transport).toContain('.point-transport-choices.bb-map-navigation-card { max-height: max(7rem');
     // One search surface is shared by guidance and the normal map; phones use the same modal.
-    expect(map).toContain('id="map-tool-search" class="user-map-view__search-action"');
+    expect(map).not.toContain('id="map-tool-search"');
+    expect(map).toContain('class="user-map-view__trip-search-panel"');
     expect(map).toContain('class="user-map-view__search-dialog"');
     expect(map).toContain('PlaceSearchPanel :api="placeSearch"');
     expect(map).not.toContain('id="map-navigation-search"');
@@ -63,17 +65,16 @@ describe("map navigation card visual language (nonmounted)", () => {
     expect(map).toContain('.user-map-view__search-dialog .place-search__content) {\n    flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto;');
     expect(map).toContain('بازگشت به برنامهٔ سفر');
     expect(map).toContain('توقف و پایان سفر');
-    expect(point).toContain('aria-label="حذف مقصد و مسیر"');
+    expect(point).toContain('aria-label="لغو سفر و حذف مقصد"');
     expect(routes).toContain('بازگشت بدون تغییر');
     expect(transport).toContain('تأیید وسیلهٔ انتخابی');
   });
 
-  it("gives real action buttons the same rounded-rectangle shape and tactile size as the other widgets", () => {
-    for (const [source, selector] of [[point, ".point-route__actions"],
-      [routes, ".point-route-choices__footer"],
-      [transport, ".point-transport-choices__footer"],
-      [map, ".user-map-view__journey-actions"]] as const) {
-      expect(source).toMatch(new RegExp(`${selector.replaceAll('.', '\\.')}[^\\n]*:deep\\(\\.v-btn\\)\\s*\\{[^}]*border-radius: 14px !important;`));
+  it("uses the shared shape token for actions instead of per-widget Vuetify overrides", () => {
+    expect(common).toContain("var(--bb-radius-button, 12px) !important");
+    expect(common).toContain("var(--bb-radius-button-compact, 8px) !important");
+    for (const source of [point, routes, transport, map]) {
+      expect(source).not.toMatch(/:deep\(\.v-btn[^)]*\)[^{]*\{[^}]*border-radius:/s);
     }
     expect(point).toContain('variant="text" color="primary" rounded="lg" @click="backToPoint"');
     expect(point).toContain('class="point-route__start" color="primary" variant="flat" rounded="lg"');

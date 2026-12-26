@@ -19,7 +19,7 @@ describe("category edit/create dialog", () => {
     expect(form).toContain('role="group" aria-labelledby="admin-category-types-title"');
     expect(form).toContain('aria-describedby="admin-category-types-hint"');
     expect(form).toContain('هنگام ذخیره جایگزین فهرست فعلی می‌شوند');
-    expect(form).toContain("draft.incidentTypeIds.length.toLocaleString('fa-IR')");
+    expect(form).toContain("formatFaNumber(draft.incidentTypeIds.length)");
     expect(form).toContain('بدون انتخاب نوع رویداد هم می‌توانید گروه را ذخیره کنید');
     expect(form).toContain('افزودن یا حذف اعضا در بخش جداگانهٔ فهرست انجام می‌شود');
     expect(form).toContain("editing ? 'ذخیرهٔ تغییرات' : 'ساخت گروه'");

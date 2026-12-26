@@ -4,10 +4,10 @@
     elevation="2"
     rounded="xl"
     :class="{ 'place-search--active': api.results.value.length > 0, 'place-search--warn': api.loading.value,
-      'place-search--error': api.failed.value }"
+      'place-search--error': api.failed.value, 'place-search--compact': compact }"
     aria-label="جست‌وجوی مکان"
   >
-    <div class="place-search__body">
+    <div v-if="!compact" class="place-search__body">
       <span class="place-search__indicator" aria-hidden="true" />
       <div class="place-search__copy">
         <h2 class="place-search__headline">جست‌وجوی مکان</h2>
@@ -21,8 +21,8 @@
     <form class="place-search__form" role="search" @submit.prevent="api.run(api.mapActive.value)">
       <v-text-field
         :model-value="api.term.value"
-        label="نام مکان یا خیابان"
-        placeholder="حداقل ۲ حرف"
+        :label="compact ? undefined : 'نام مکان یا خیابان'"
+        :placeholder="compact ? 'نام مکان یا خیابان' : 'حداقل ۲ حرف'"
         aria-label="نام مکان یا خیابان"
         density="compact"
         variant="outlined"
@@ -33,6 +33,7 @@
         :disabled="!ready"
         :loading="api.loading.value"
         @update:model-value="api.update(String($event ?? ''))"
+        @focus="$emit('focus')"
         @keydown.esc="api.clear()"
       >
         <template #append-inner>
@@ -47,7 +48,8 @@
         </template>
       </v-text-field>
     </form>
-    <div class="place-search__content" role="region" aria-label="نتایج و وضعیت جست‌وجو"
+    <div v-if="resultsVisible" class="place-search__content" :class="{ 'place-search__content--expanded': compact }"
+      role="region" aria-label="نتایج و وضعیت جست‌وجو"
       :tabindex="api.term.value.trim().length >= 2 ? 0 : -1">
       <div v-if="api.term.value.trim().length >= 2" class="place-search__results">
         <p v-if="api.loading.value && !api.results.value.length" class="place-search__feedback" role="status">در حال جست‌وجو…</p>
@@ -65,6 +67,8 @@
             <v-btn size="small" variant="tonal" color="primary" rounded="lg" @click="api.retry()">تلاش دوباره</v-btn>
           </div>
           <p v-else class="place-search__feedback" role="status">نتایج را از فهرست انتخاب کنید یا همه را روی نقشه ببینید.</p>
+          <v-btn v-if="api.results.value.length" class="place-search__show-results" size="small" variant="tonal" color="primary"
+            rounded="lg" @click="$emit('show-all')">نمایش نتایج روی نقشه</v-btn>
           <ul aria-label="نتایج جست‌وجوی مکان" role="list">
             <li v-for="place in api.results.value" :key="place.placeId">
               <button
@@ -79,7 +83,13 @@
                   <small v-if="api.selectedPlaceId.value === place.placeId">انتخاب‌شده</small>
                 </span>
                 <span class="place-search__address">{{ place.address }}</span>
+                <small v-if="distanceLabel(place)" class="place-search__distance">{{ distanceCaption }} · {{ distanceLabel(place) }}</small>
               </button>
+              <div v-if="missionActions && api.selectedPlaceId.value === place.placeId" class="place-search__result-actions"
+                role="group" :aria-label="`اقدام برای ${place.name}`">
+                <v-btn size="small" variant="tonal" color="primary"
+                  @click="$emit('suggest-mission-stop', place)">افزودن ایستگاه میانی</v-btn>
+              </div>
             </li>
           </ul>
         </template>
@@ -106,9 +116,18 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import type { GeocodeResult } from "@shared/index";
+import { formatDistanceFa, haversineMetres, type LatLon } from "@/geo/distance";
 import type { usePlaceSearch } from "@/composables/use-place-search";
 
-const props = defineProps<{ api: ReturnType<typeof usePlaceSearch>; ready: boolean }>();
+const props = withDefaults(defineProps<{
+  api: ReturnType<typeof usePlaceSearch>;
+  ready: boolean;
+  compact?: boolean;
+  resultsVisible?: boolean;
+  distanceOrigin?: LatLon | null;
+  distanceCaption?: string;
+  missionActions?: boolean;
+}>(), { compact: false, resultsVisible: true, distanceOrigin: null, distanceCaption: "از موقعیت شما", missionActions: false });
 const copyStatus = ref<"copied" | "manual" | null>(null);
 watch(() => props.api.diagnostic.value, () => { copyStatus.value = null; });
 async function copyDiagnostic(): Promise<void> {
@@ -123,7 +142,16 @@ async function copyDiagnostic(): Promise<void> {
     copyStatus.value = "manual";
   }
 }
-defineEmits<{ select: [place: GeocodeResult]; 'show-all': [] }>();
+defineEmits<{
+  select: [place: GeocodeResult];
+  'show-all': [];
+  focus: [];
+  'suggest-mission-stop': [place: GeocodeResult];
+}>();
+function distanceLabel(place: GeocodeResult): string | null {
+  const origin = props.distanceOrigin;
+  return origin ? formatDistanceFa(haversineMetres(origin, { lat: place.lat, lon: place.lon })) : null;
+}
 </script>
 
 <style scoped>
@@ -136,6 +164,14 @@ defineEmits<{ select: [place: GeocodeResult]; 'show-all': [] }>();
   backdrop-filter: blur(10px);
 }
 
+.place-search--compact {
+  width: 100%; height: 100%; min-width: 0;
+  padding: 0; border: 0; background: transparent; box-shadow: none;
+}
+.place-search--compact .place-search__form { flex: 0 0 auto; width: 100%; min-width: 0; margin-top: 0; }
+.place-search--compact .place-search__content--expanded {
+  flex: 1 1 auto; min-width: 0; max-height: none; margin-top: .55rem;
+}
 .place-search__body { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 0.65rem 0.85rem; }
 .place-search__indicator { flex: 0 0 auto; width: 0.65rem; height: 0.65rem; border-radius: 50%; background: #7d9291; }
 .place-search--active .place-search__indicator { background: #1f8a5b; box-shadow: 0 0 0 4px rgba(31, 138, 91, 0.18); }
@@ -150,6 +186,7 @@ defineEmits<{ select: [place: GeocodeResult]; 'show-all': [] }>();
 /* The map action is visually compact inside the field, with a 40px tap target. */
 .place-search__show-all { flex: none; min-width: 40px; width: 40px; min-height: 40px; height: 40px; padding: 0; }
 .place-search__show-all :deep(.v-icon) { font-size: 18px; }
+.place-search__show-results { width: 100%; min-height: 40px; margin: .25rem 0 .5rem; }
 .place-search__diagnostic { margin-top: 0.6rem; padding: 0.5rem; border-radius: 0.5rem; background: rgba(var(--v-theme-error), 0.09); }
 .place-search__diagnostic p { margin: 0 0 0.25rem; }
 .place-search__diagnostic-details summary { display: list-item; min-height: 44px; padding-block: .55rem; cursor: pointer; font-weight: 600; }
@@ -179,6 +216,9 @@ defineEmits<{ select: [place: GeocodeResult]; 'show-all': [] }>();
 .place-search__result-title strong { font-size: 0.82rem; line-height: 1.5; }
 .place-search__result-title small { color: rgb(var(--v-theme-primary)); font-size: 0.82rem; font-weight: 700; }
 .place-search__address { display: block; color: #536d6c; font-size: 0.82rem; line-height: 1.55; }
+.place-search__distance { display: block; margin-top: .25rem; color: rgb(var(--v-theme-primary)); font-size: .8rem; font-weight: 700; }
+.place-search__result-actions { display: flex; gap: .25rem; margin-top: .25rem; }
+.place-search__result-actions :deep(.v-btn) { min-width: 0; min-height: 38px; height: auto; }
 
 @container (max-width: 380px) {
   .place-search__body { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }

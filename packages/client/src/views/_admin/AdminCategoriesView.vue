@@ -64,7 +64,7 @@
             <td class="admin-categories-actions">
               <div class="admin-categories-actions__buttons">
                 <v-btn size="small" variant="tonal" color="primary" prepend-icon="mdi-account-plus-outline" @click="openMembers(category, $event)">
-                  افزودن عضو ({{ category.members.length.toLocaleString('fa-IR') }})
+                  افزودن عضو ({{ formatFaNumber(category.members.length) }})
                 </v-btn>
                 <v-btn size="small" variant="tonal" color="primary" prepend-icon="mdi-pencil-outline" @click="openEdit(category, $event)">ویرایش</v-btn>
               </div>
@@ -98,7 +98,7 @@
           </dl>
           <div class="admin-categories-mobile__actions">
             <v-btn variant="tonal" color="primary" prepend-icon="mdi-account-plus-outline" @click="openMembers(category, $event)">
-              افزودن عضو ({{ category.members.length.toLocaleString('fa-IR') }})
+              افزودن عضو ({{ formatFaNumber(category.members.length) }})
             </v-btn>
             <v-btn variant="tonal" color="primary" prepend-icon="mdi-pencil-outline" @click="openEdit(category, $event)">ویرایش</v-btn>
           </div>
@@ -187,7 +187,7 @@
                 <h3 id="admin-category-types-title">نوع رویدادهای مرتبط</h3>
                 <p id="admin-category-types-hint">انتخاب‌های این بخش هنگام ذخیره جایگزین فهرست فعلی می‌شوند.</p>
               </div>
-              <span class="admin-category-form__count" aria-live="polite">{{ draft.incidentTypeIds.length.toLocaleString('fa-IR') }} انتخاب‌شده</span>
+              <span class="admin-category-form__count" aria-live="polite">{{ formatFaNumber(draft.incidentTypeIds.length) }} انتخاب‌شده</span>
             </div>
             <div v-if="incidentTypes.length === 0" class="admin-category-form__empty" role="status">
               <v-icon icon="mdi-information-outline" size="21" aria-hidden="true" />
@@ -314,7 +314,7 @@
               </template>
             </div>
             <div v-if="selectedIds.length" class="admin-category-members__selection" role="group" aria-label="حساب‌های انتخاب‌شده برای افزودن">
-              <strong class="admin-category-members__selection-heading">انتخاب‌شده ({{ selectedIds.length.toLocaleString('fa-IR') }})</strong>
+              <strong class="admin-category-members__selection-heading">انتخاب‌شده ({{ formatFaNumber(selectedIds.length) }})</strong>
               <div class="admin-category-members__selection-chips">
                 <v-chip v-for="id in selectedIds" :key="id" closable color="primary" variant="tonal"
                   :disabled="saving || removingMemberId !== null" :close-label="`حذف ${selectedUsernames[id] ?? 'کاربر'} از انتخاب‌ها`"
@@ -328,7 +328,7 @@
               aria-controls="admin-category-current-list" @click="currentMembersExpanded = !currentMembersExpanded">
               <span class="admin-category-members__section-icon" aria-hidden="true"><v-icon icon="mdi-account-check-outline" size="20" /></span>
               <span id="admin-category-current-title">اعضای فعلی</span>
-              <span class="admin-category-members__count">{{ (membersFor?.members.length ?? 0).toLocaleString('fa-IR') }} عضو</span>
+              <span class="admin-category-members__count">{{ formatFaNumber(membersFor?.members.length ?? 0) }} عضو</span>
               <v-icon :icon="currentMembersExpanded ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="20" aria-hidden="true" />
             </button>
             <div v-show="currentMembersExpanded" id="admin-category-current-list" class="admin-category-members__current-content">
@@ -355,7 +355,7 @@
           <v-btn variant="text" rounded="lg" :disabled="saving || removingMemberId !== null" @click="membersOpen = false">بستن</v-btn>
           <v-btn color="primary" variant="flat" rounded="lg" :loading="saving"
             :disabled="saving || removingMemberId !== null || selectedIds.length === 0" @click="addMembers">
-            {{ selectedIds.length ? `افزودن ${selectedIds.length.toLocaleString('fa-IR')} عضو` : 'افزودن عضو' }}
+            {{ selectedIds.length ? `افزودن ${formatFaNumber(selectedIds.length)} عضو` : 'افزودن عضو' }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -373,6 +373,7 @@ import { useIsPhone } from "@/composables/useMediaQuery";
 import { useMotion } from "@/composables/useMotion";
 import type { Category, CategoryMember, IncidentType, ResponderIcon } from "@shared/index";
 import { responderIconName, responderIconOptions } from "@/admin/responder-icons";
+import { formatFaNumber } from "@/datetime/format-fa-number";
 import { friendlyErrorMessage } from "../../api/error-message";
 import { ApiError } from "../../api/http";
 import { listAdminUsers } from "../../api/admin-users";

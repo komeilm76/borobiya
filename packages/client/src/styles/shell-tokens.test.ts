@@ -40,7 +40,7 @@ describe("shared chrome and workspace welcome tokens", () => {
       expect(output).toContain(`--bb-shell-radius-${key}: ${value}px`);
     }
     expect(profile).toContain("border-radius: var(--bb-shell-radius-profileTheme)");
-    expect(app).toContain("border-radius: var(--bb-shell-radius-toastAction)");
+    expect(app).not.toContain("border-radius: var(--bb-shell-radius-toastAction)");
     expect(shell).toContain("--bb-map-action-radius: var(--bb-radius-nested)");
   });
 
