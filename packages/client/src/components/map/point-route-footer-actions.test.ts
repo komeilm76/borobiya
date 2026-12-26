@@ -7,7 +7,7 @@ describe("selected trip footer actions", () => {
   it("uses an icon-only send action and keeps the bookmark immediately beside it", () => {
     const actions = sheet.slice(sheet.indexOf('<div class="point-route__actions point-route__actions--initial">'), sheet.indexOf("</div>", sheet.indexOf('<div class="point-route__actions point-route__actions--initial">')));
     expect(actions).toContain('class="point-route__send" icon="mdi-share-variant"');
-    expect(actions).toContain('aria-label="ارسال مقصد سفر"');
+    expect(actions).toContain('aria-label="اشتراک‌گذاری سفر"');
     // The footer is RTL, so its first DOM action sits at the right edge.
     // Close is rightmost and Send is immediately beside it to the left.
     expect(actions.indexOf("point-route__remove")).toBeLessThan(actions.indexOf("point-route__send"));
@@ -15,6 +15,19 @@ describe("selected trip footer actions", () => {
     expect(actions.indexOf("point-route__bookmark")).toBeLessThan(actions.indexOf("point-route__travel"));
     expect(actions).toContain('class="point-route__travel"');
     expect(actions).toContain('class="point-route__remove" icon="mdi-close"');
+  });
+
+  it("offers separate share actions for the start, destination and complete trip", () => {
+    expect(sheet).toContain('<v-menu v-model="shareMenuOpen" location="top"');
+    expect(sheet).toContain('aria-label="گزینه‌های اشتراک‌گذاری سفر"');
+    expect(sheet).toContain('title="اشتراک‌گذاری مبدأ" :disabled="!startSharePayload"');
+    expect(sheet).toContain('title="اشتراک‌گذاری مقصد" :disabled="!destinationSharePayload"');
+    expect(sheet).toContain('title="اشتراک‌گذاری مسیر سفر" :disabled="!travelSharePayload"');
+    expect(sheet).toContain("const startSharePayload = computed(() => originPointShare(startPoint.value));");
+    expect(sheet).toContain("const destinationSharePayload = computed(() => selectedPointShare(props.api.point.value));");
+    expect(sheet).toContain("const travelSharePayload = computed(() => travelShare(startPoint.value, props.api.point.value));");
+    expect(sheet).toContain("function resetShare(): void {");
+    expect(sheet).toContain("shareMenuOpen.value = false;");
   });
 
   it("keeps search in the phone header but removes the desktop header and search icon", () => {

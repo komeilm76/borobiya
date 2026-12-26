@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createShareAttemptFence, selectedPointShare } from "./selected-point-share";
+import { createShareAttemptFence, originPointShare, selectedPointShare, travelShare } from "./selected-point-share";
 
 describe("share selected destination", () => {
   it("shares only valid destination coordinates in a portable map URL", () => {
@@ -7,6 +7,26 @@ describe("share selected destination", () => {
     expect(share?.url).toBe("https://www.openstreetmap.org/?mlat=35.68920&mlon=51.38900#map=16/35.68920/51.38900");
     expect(JSON.stringify(share)).not.toContain("origin");
   });
+  it("shares an explicitly chosen start point as its own marker link", () => {
+    const share = originPointShare({ lat: 35.6892, lon: 51.389 });
+    expect(share).toEqual({
+      title: "مبدأ سفر",
+      text: "مبدأ سفر روی نقشه",
+      url: "https://www.openstreetmap.org/?mlat=35.68920&mlon=51.38900#map=16/35.68920/51.38900",
+    });
+  });
+
+  it("shares a route-directions link for the selected origin and destination", () => {
+    const share = travelShare({ lat: 35.6892, lon: 51.389 }, { lat: 35.7, lon: 51.4 });
+    expect(share).toEqual({
+      title: "مسیر سفر",
+      text: "مسیر سفر از مبدأ تا مقصد",
+      url: "https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=35.68920,51.38900;35.70000,51.40000",
+    });
+    expect(travelShare(null, { lat: 35.7, lon: 51.4 })).toBeNull();
+    expect(travelShare({ lat: 35.6892, lon: 51.389 }, { lat: 91, lon: 0 })).toBeNull();
+  });
+
   it("refuses missing, invalid and nonfinite points", () => {
     for (const point of [null, { lat: 91, lon: 0 }, { lat: 0, lon: -181 }, { lat: NaN, lon: 1 }])
       expect(selectedPointShare(point)).toBeNull();

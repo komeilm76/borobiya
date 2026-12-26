@@ -59,8 +59,20 @@
           <div class="point-route__actions point-route__actions--initial">
             <v-btn id="point-route-remove-button" class="point-route__remove" icon="mdi-close" color="error" variant="tonal"
               aria-label="لغو سفر و حذف مقصد" title="لغو سفر" @click="requestDelete" />
-            <v-btn class="point-route__send" icon="mdi-share-variant" variant="tonal" color="primary"
-              :disabled="sharePending" aria-label="ارسال مقصد سفر" title="ارسال مقصد سفر" @click="sendPoint" />
+            <v-menu v-model="shareMenuOpen" location="top" :close-on-content-click="true">
+              <template #activator="{ props: menuProps }">
+                <v-btn v-bind="menuProps" class="point-route__send" icon="mdi-share-variant" variant="tonal" color="primary"
+                  :disabled="sharePending" aria-label="اشتراک‌گذاری سفر" title="اشتراک‌گذاری سفر" />
+              </template>
+              <v-list density="compact" dir="rtl" aria-label="گزینه‌های اشتراک‌گذاری سفر">
+                <v-list-item prepend-icon="mdi-map-marker-outline" title="اشتراک‌گذاری مبدأ" :disabled="!startSharePayload"
+                  @click="sendStartPoint" />
+                <v-list-item prepend-icon="mdi-map-marker" title="اشتراک‌گذاری مقصد" :disabled="!destinationSharePayload"
+                  @click="sendPoint" />
+                <v-list-item prepend-icon="mdi-map-marker-path" title="اشتراک‌گذاری مسیر سفر" :disabled="!travelSharePayload"
+                  @click="sendTravel" />
+              </v-list>
+            </v-menu>
             <v-btn class="point-route__bookmark" :icon="tripBookmarked ? 'mdi-bookmark-outline' : 'mdi-bookmark-plus-outline'"
               variant="tonal" color="primary" :disabled="!canBookmarkTrip || tripBookmarked"
               :aria-label="tripBookmarked ? 'این سفر در فهرست ذخیره‌شده‌هاست' : 'ذخیرهٔ این سفر در نشانک‌ها'"
@@ -135,7 +147,7 @@ import { useMotion } from "@/composables/useMotion";
 import type { useReversePlace } from "@/composables/use-reverse-place";
 import type { usePointRoute } from "@/composables/use-point-route";
 import type { OwnMapFix } from "@/composables/use-own-map-position";
-import { createShareAttemptFence, selectedPointShare } from "@/map/selected-point-share";
+import { createShareAttemptFence, originPointShare, selectedPointShare, travelShare, type PointSharePayload } from "@/map/selected-point-share";
 import { transportLabel } from "@/map/transport-options";
 const sheetTransitionName = useMotion().transitionName("bb-motion-rise");
 const props = defineProps<{
@@ -157,10 +169,17 @@ const step = ref<"point" | "plan">("point");
 const shareFeedback = ref("");
 const shareFallback = ref("");
 const sharePending = ref(false);
+const shareMenuOpen = ref(false);
+const startPoint = computed(() => props.api.manualOrigin.value ?? props.api.plannedFrom.value ??
+  (props.ownPosition ? { lat: props.ownPosition.lat, lon: props.ownPosition.lon } : null));
+const startSharePayload = computed(() => originPointShare(startPoint.value));
+const destinationSharePayload = computed(() => selectedPointShare(props.api.point.value));
+const travelSharePayload = computed(() => travelShare(startPoint.value, props.api.point.value));
 const shareFence = createShareAttemptFence();
 const { isSupported, share } = useShare();
 function resetShare(): void {
   shareFence.reset();
+  shareMenuOpen.value = false;
   sharePending.value = false;
   shareFeedback.value = "";
   shareFallback.value = "";
@@ -169,6 +188,7 @@ watch(() => props.api.point.value, () => {
   resetShare(); step.value = "point";
   confirmDeleteOpen.value = false;
 }, { flush: "sync" });
+watch(() => [props.api.manualOrigin.value, props.api.plannedFrom.value], resetShare, { flush: "sync" });
 watch(() => props.api.sheetOpen.value, (open) => {
   if (!open) { resetShare(); confirmDeleteOpen.value = false; }
 }, { flush: "sync" });
@@ -198,15 +218,21 @@ function selectShareFallback(event: FocusEvent): void {
 }
 async function sendPoint(): Promise<void> {
   const point = props.api.point.value;
-  const payload = selectedPointShare(point);
+  await sendShare(selectedPointShare(point));
+}
+async function sendStartPoint(): Promise<void> { await sendShare(startSharePayload.value); }
+async function sendTravel(): Promise<void> { await sendShare(travelSharePayload.value); }
+async function sendShare(payload: PointSharePayload | null): Promise<void> {
+  const point = props.api.point.value;
   if (!point || !payload) return;
   const attempt = shareFence.begin();
   if (attempt === null) return;
+  shareMenuOpen.value = false;
   sharePending.value = true;
   shareFeedback.value = ""; shareFallback.value = "";
   try {
     if (isSupported.value) {
-      try { await share(payload); return; } // Called directly from the click gesture, before any await.
+      try { await share(payload); return; } // Called directly from the action click, before any other await.
       catch (error) { if ((error as { name?: string })?.name === "AbortError") return; }
     }
     if (!shareFence.isCurrent(attempt) || props.api.point.value !== point) return;
@@ -214,7 +240,7 @@ async function sendPoint(): Promise<void> {
       if (!navigator.clipboard?.writeText) throw new Error("NO_CLIPBOARD");
       await navigator.clipboard.writeText(payload.url);
       if (shareFence.isCurrent(attempt) && props.api.point.value === point)
-        shareFeedback.value = "پیوند موقعیت انتخاب‌شده کپی شد؛ آن را برای مخاطب بفرستید.";
+        shareFeedback.value = "پیوند انتخاب‌شده کپی شد؛ آن را برای مخاطب بفرستید.";
     } catch {
       if (!shareFence.isCurrent(attempt) || props.api.point.value !== point) return;
       shareFallback.value = payload.url;
