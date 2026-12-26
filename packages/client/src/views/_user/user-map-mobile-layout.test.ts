@@ -138,7 +138,7 @@ describe("mobile map viewport and overlay tools", () => {
     expect(phoneMap).toContain("flex: 1 1 auto; min-height: 0; overflow: hidden; overscroll-behavior: contain;");
     expect(phoneMap).toContain(".user-map-view__point-picker--expanded:not(.user-map-view__point-picker--searching):not(.user-map-view__point-picker--saved-trips) .user-map-view__point-picker-content {");
     expect(phoneMap).toContain("overflow-y: auto; -webkit-overflow-scrolling: touch;");
-    expect(phoneMap).toContain("max-height: min(82dvh, 38rem)");
+    expect(phoneMap).toContain("max-height: min(96dvh, 44rem)");
     expect(view).toContain("class=\"user-map-view__trip-sheet-step\"");
     expect(phoneMap).toContain(".user-map-view__point-picker--searching .user-map-view__point-picker-content { display: none; }");
     expect(phoneMap).toContain(".user-map-view__trip-picker-confirm { padding-top: .5rem; }");
@@ -148,6 +148,8 @@ describe("mobile map viewport and overlay tools", () => {
     expect(view).toContain("function measureCollapsedTripPickerHeight(el: HTMLElement): number");
     expect(view).toContain('el.style.removeProperty("--bb-trip-picker-collapsed-height");');
     expect(view).toContain("watch([savedPlaces, savedTrips]");
+    expect(view).toContain("requestAnimationFrame(() => tripPickerObserverUpdate?.())");
+    expect(view).toContain("{ deep: true, flush: \"post\" }");
     expect(view).not.toContain("user-map-view__point-picker-controls");
     expect(view).toContain(".user-map-view--trip-sheet-fullscreen { z-index: 1200; }");
     expect(sidebar).toContain("z-index: 1100");

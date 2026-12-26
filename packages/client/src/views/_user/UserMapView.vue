@@ -950,8 +950,10 @@ function loadSavedPlaces(): SavedPlace[] {
 const savedPlaces = ref<SavedPlace[]>(loadSavedPlaces());
 const savedTrips = ref<SavedTrip[]>(loadSavedTrips());
 watch([savedPlaces, savedTrips], () => {
-  void nextTick(() => tripPickerObserverUpdate?.());
-}, { deep: true });
+  // Wait for the list cards/footer to render before measuring the collapsed
+  // sheet; the pre-render height may have been cached before local data loaded.
+  void nextTick(() => requestAnimationFrame(() => tripPickerObserverUpdate?.()));
+}, { deep: true, flush: "post" });
 const editSavedTripDialogOpen = ref(false);
 const editingSavedTripId = ref<string | null>(null);
 const editSavedTripOriginLabel = ref("");
@@ -4002,7 +4004,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view__point-picker--open {
     top: auto; left: 0; right: 0; bottom: 0; transform: none; z-index: 15;
     display: flex; flex-direction: column; gap: .4rem; box-sizing: border-box;
-    width: 100%; height: var(--bb-trip-picker-collapsed-height, auto); max-height: min(82dvh, 38rem);
+    width: 100%; height: var(--bb-trip-picker-collapsed-height, auto); max-height: min(96dvh, 44rem);
     background: rgb(var(--v-theme-surface));
     border-radius: 22px 22px 0 0;
     padding: .45rem .85rem calc(.85rem + env(safe-area-inset-bottom, 0px));
