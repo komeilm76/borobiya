@@ -410,7 +410,7 @@
       :can-choose-origin="!!map && !!auth.user?.id && (auth.user?.role !== 'user' || missionShare.verified)"
       :show-search="true" :search-term="placeSearch.term.value" :trip-bookmarked="tripBookmarked"
       :can-bookmark-trip="!!bookmarkOrigin && !!journey.point.value" v-model:confirm-delete-open="routeDeleteConfirmOpen"
-      @start="startPointNavigation" @search="openRouteSearch" @search-focus="openRouteSearch"
+      @start="startPointNavigation" @search-focus="openRouteSearch"
       @search-update="placeSearch.update" @search-submit="placeSearch.run()"
       @choose-route="openRouteChoices" @choose-transport="openTransportChoices"
       @choose-origin="openOriginPicker" @choose-destination="openDestinationPicker" @use-gps-origin="useGpsOrigin"

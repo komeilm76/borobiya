@@ -12,8 +12,6 @@
           hide-details clearable autocomplete="off" maxlength="200"
           @update:model-value="emit('search-update', String($event ?? ''))"
           @focus="emit('search-focus')" @keydown.enter.prevent="emit('search-submit')" />
-        <v-btn v-if="showSearch" class="point-route__search--desktop" icon="mdi-magnify" variant="text"
-          aria-label="جست‌وجوی مکان" title="جست‌وجوی مکان" @click="emit('search')" />
       </header>
 
       <div class="point-route__content">
@@ -153,7 +151,7 @@ const props = defineProps<{
   showSearch: boolean;
   searchTerm: string;
 }>();
-const emit = defineEmits<{ start: []; dismiss: []; search: []; 'search-focus': []; 'search-update': [value: string]; 'search-submit': []; 'choose-route': []; 'choose-transport': []; 'choose-origin': []; 'choose-destination': []; 'use-gps-origin': []; 'bookmark-trip': []; 'layout-change': [] }>();
+const emit = defineEmits<{ start: []; dismiss: []; 'search-focus': []; 'search-update': [value: string]; 'search-submit': []; 'choose-route': []; 'choose-transport': []; 'choose-origin': []; 'choose-destination': []; 'use-gps-origin': []; 'bookmark-trip': []; 'layout-change': [] }>();
 const confirmDeleteOpen = defineModel<boolean>("confirmDeleteOpen", { default: false });
 const step = ref<"point" | "plan">("point");
 const shareFeedback = ref("");
@@ -265,10 +263,9 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
   right: calc(5.5rem + env(safe-area-inset-right, 0px)); bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   width: min(36rem, calc(100vw - 34rem)); max-width: 100%; }
 .point-route { pointer-events: auto; display: flex; flex-direction: column; max-height: min(70dvh, 36rem); overflow: hidden; }
-.point-route__header { display: flex; flex: 0 0 auto; align-items: center; gap: .35rem;
+.point-route__header { display: none; flex: 0 0 auto; align-items: center; gap: .35rem;
   min-height: 54px; padding: .65rem .85rem; border-bottom: 1px solid rgba(var(--v-theme-on-surface), .12); }
 .point-route__search--mobile { display: none; flex: 1 1 auto; min-width: 0; }
-.point-route__search--desktop { display: inline-flex; flex: 0 0 auto; min-width: 44px; height: 44px; }
 .point-route__search--mobile :deep(.v-input) { width: 100%; min-width: 0; }
 .point-route__search :deep(.v-field) { min-height: 44px; }
 .point-route__search :deep(.v-field__input) { min-height: 44px; padding-block: .45rem; }
@@ -356,8 +353,8 @@ section.point-route-shell { position: fixed; z-index: 7; pointer-events: none;
 }
 @media (max-width: 599px) {
   section.point-route-shell { left: 0; right: 0; bottom: 0; width: auto; }
+  .point-route__header { display: flex; }
   .point-route__search--mobile { display: block; }
-  .point-route__search--desktop { display: none; }
   /* Match active guidance: the dock reaches the bottom edge, while two 48px
      action rows and the workspace tabs remain above its measured top. */
   .point-route.bb-map-navigation-card { border-radius: var(--bb-radius-card, 24px) var(--bb-radius-card, 24px) 0 0 !important;

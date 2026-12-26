@@ -17,16 +17,16 @@ describe("selected trip footer actions", () => {
     expect(actions).toContain('class="point-route__remove" icon="mdi-close"');
   });
 
-  it("replaces repeated destination title details in the header with the editable search field", () => {
+  it("keeps search in the phone header but removes the desktop header and search icon", () => {
     const header = sheet.slice(sheet.indexOf("<header class=\"point-route__header\">"), sheet.indexOf("</header>"));
     expect(header).toContain('class="point-route__search point-route__search--mobile" :model-value="searchTerm"');
     expect(header).toContain('aria-label="جست‌وجوی مقصد یا مکان"');
-    expect(header).toContain('class="point-route__search--desktop" icon="mdi-magnify"');
-    expect(header).toContain('@click="emit(\'search\')"');
+    expect(sheet).not.toContain("point-route__search--desktop");
+    expect(sheet).not.toContain("emit('search')");
+    expect(sheet).toContain(".point-route__header { display: none;");
+    expect(sheet).toContain(".point-route__header { display: flex; }");
     expect(sheet).toContain(".point-route__search--mobile { display: none;");
-    expect(sheet).toContain(".point-route__search--desktop { display: inline-flex;");
     expect(sheet).toContain(".point-route__search--mobile { display: block; }");
-    expect(sheet).toContain(".point-route__search--desktop { display: none; }");
     expect(header).not.toContain("api.title.value");
     expect(header).not.toContain("point-route__headings");
   });

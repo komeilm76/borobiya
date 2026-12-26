@@ -24,8 +24,10 @@ describe("map place search handoff", () => {
     expect(view).toContain('@search-update="placeSearch.update" @search-submit="placeSearch.run()"');
     expect(view).toContain('<PointRouteChoicesSheet :api="journey" :open="routeChoicesOpen && mode === \'trips\' && !missionActive" :show-search="false"');
     expect(point).toContain('<v-text-field v-if="showSearch" class="point-route__search point-route__search--mobile"');
-    expect(point).toContain('<v-btn v-if="showSearch" class="point-route__search--desktop" icon="mdi-magnify"');
-    expect(point).toContain('@click="emit(\'search\')"');
+    expect(point).not.toContain('class="point-route__search--desktop"'); // No desktop header or magnifier on the route card.
+    expect(point).not.toContain('emit(\'search\')');
+    const pointRouteUsage = view.slice(view.indexOf("<PointRouteSheet"), view.indexOf("<PointRouteChoicesSheet"));
+    expect(pointRouteUsage).not.toContain('@search="openRouteSearch"');
     expect(view).toContain('@search="openRouteSearch"');
     expect(point).toContain("@media (max-width: 599px)");
     expect(point).toContain('@keydown.enter.prevent="emit(\'search-submit\')"');
