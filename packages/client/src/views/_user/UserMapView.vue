@@ -127,7 +127,7 @@
         aria-label="سفرهای ذخیره‌شده">
         <h3 class="user-map-view__saved-trips-title">سفرهای نشانک‌شده</h3>
         <div class="user-map-view__saved-trips-list" role="list">
-          <SavedTripBookmarkCard v-for="trip in savedTrips" :key="trip.id" :trip="trip"
+          <SavedTripBookmarkCard v-for="trip in savedTrips.slice(0, 2)" :key="trip.id" :trip="trip"
             @select="chooseSavedTrip" @edit="openSavedTripEditor" @delete="requestDeleteSavedTrip" />
         </div>
         <div v-if="savedTrips.length > 2" class="user-map-view__saved-trips-actions">
@@ -3350,8 +3350,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 .user-map-view__saved-trips { margin-bottom: .55rem; }
 .user-map-view__saved-trips--desktop { display: none; }
 .user-map-view__saved-trips-title { margin: 0 0 .35rem; color: rgb(var(--v-theme-on-surface)); font-size: .8rem; font-weight: 800; }
-.user-map-view__saved-trips-list { display: grid; gap: .4rem; min-width: 0; max-height: 9rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.user-map-view__saved-trips-list--mobile { max-height: 9rem; }
+.user-map-view__saved-trips-list { display: grid; gap: .4rem; min-width: 0; }
 .user-map-view__saved-trips-actions { margin-top: .2rem; }
 .user-map-view__saved-trips-actions .v-btn { width: 100%; min-height: 38px; font-size: .8rem; }
 .user-map-view__saved-trips-full-list { display: none; }
@@ -3366,7 +3365,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   .user-map-view__saved-trips--mobile { display: none; }
   .user-map-view__saved-trips--desktop { display: grid; }
   .user-map-view__saved-trips--desktop .user-map-view__saved-trips-list {
-    max-height: 9rem; padding: .05rem .15rem .15rem .05rem;
+    padding: .05rem .15rem .15rem .05rem;
   }
   .user-map-view__point-picker--open { max-height: min(72dvh, 34rem); }
   .user-map-view__point-picker--saved-trips .user-map-view__saved-trips-full-list {

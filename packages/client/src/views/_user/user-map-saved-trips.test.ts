@@ -5,16 +5,23 @@ const view = readFileSync(new URL("./UserMapView.vue", import.meta.url), "utf8")
 const card = readFileSync(new URL("../../components/map/SavedTripBookmarkCard.vue", import.meta.url), "utf8");
 
 describe("saved trip bookmarks", () => {
-  it("shows two mobile trips by default and keeps a single full-sheet all-trips action", () => {
+  it("shows at most two trips without a pre-open scrollbar and keeps a full-list action", () => {
+    const desktopSection = view.slice(
+      view.indexOf('class="user-map-view__saved-trips user-map-view__saved-trips--desktop"'),
+      view.indexOf('class="user-map-view__saved-trips user-map-view__saved-trips--mobile"'),
+    );
+    expect(desktopSection).toContain("savedTrips.slice(0, 2)");
     expect(view).toContain("savedTrips.slice(0, 2)");
     expect(view).not.toContain("نمایش سفرهای بیشتر");
     expect(view).toContain("class=\"user-map-view__saved-trips-all\"");
-    expect(view).toContain(".user-map-view__saved-trips-list { display: grid; gap: .4rem; min-width: 0; max-height: 9rem; overflow-y: auto;");
+    expect(view).toContain(".user-map-view__saved-trips-list { display: grid; gap: .4rem; min-width: 0; }");
+    expect(view).not.toContain(".user-map-view__saved-trips-list { display: grid; gap: .4rem; min-width: 0; max-height:");
     expect(view).toContain("@click=\"openAllSavedTrips\"");
     expect(view).toContain("'user-map-view__point-picker--saved-trips': tripPickerSavedTripsActive");
     expect(view).toContain("user-map-view__saved-trips-full-list");
     expect(view).not.toContain("user-map-view__saved-trips-dialog");
-    expect(view).toContain("max-height: 9rem; padding: .05rem .15rem .15rem .05rem");
+    expect(view).toContain("padding: .05rem .15rem .15rem .05rem");
+    expect(view).toContain("overflow-y: auto; overscroll-behavior: contain; padding: .1rem .1rem .25rem"); // Scrolling belongs to the opened full list only.
     expect(view).toContain("max-height: min(72dvh, 34rem)");
     expect(view).toContain("class=\"user-map-view__saved-trips user-map-view__saved-trips--desktop\"");
     expect(view).toContain("v-if=\"savedTrips.length > 2\" class=\"user-map-view__saved-trips-actions\"");
