@@ -223,11 +223,16 @@ describe("UserMapView live overlay", () => {
     }
     expect(search).toContain("place-search__actions");
     expect(broadcast).not.toContain("broadcast-bar__actions");
+    expect(search).toContain(":elevation=\"compact ? 0 : 2\"");
+    expect(search).toContain("'bb-floating-card': !compact"); // The inset trip-search wrapper has no overlay shadow.
     const { descriptor } = parse(search);
     const css = compileStyle({ source: descriptor.styles[0]!.content, filename: "PlaceSearchPanel.vue",
       id: "data-v-place-test", scoped: true });
     expect(css.errors).toEqual([]);
     expect(css.code).toContain("container-type: inline-size");
+    const compactStyles = css.code.match(/\.place-search--compact\[data-v-place-test\]\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(compactStyles).toContain("overflow: visible"); // Keep the nested field outline clear at all four corners.
+    expect(compactStyles).toContain("border-radius: var(--bb-radius-card, 24px)");
     expect(css.code).toContain("min-height: 44px");
     expect(css.code).toContain("place-search__result--selected");
     expect(css.code).toContain(".place-search__result[data-v-place-test]:focus-visible");

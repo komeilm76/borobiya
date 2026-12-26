@@ -1,9 +1,9 @@
 <template>
   <v-card
-    class="place-search bb-floating-card"
-    elevation="2"
+    class="place-search"
     rounded="xl"
-    :class="{ 'place-search--active': api.results.value.length > 0, 'place-search--warn': api.loading.value,
+    :elevation="compact ? 0 : 2"
+    :class="{ 'bb-floating-card': !compact, 'place-search--active': api.results.value.length > 0, 'place-search--warn': api.loading.value,
       'place-search--error': api.failed.value, 'place-search--compact': compact }"
     aria-label="جست‌وجوی مکان"
   >
@@ -166,6 +166,9 @@ function distanceLabel(place: GeocodeResult): string | null {
 
 .place-search--compact {
   width: 100%; height: 100%; min-width: 0;
+  /* The compact card is only a layout wrapper. Do not let its larger xl radius
+     clip the nested, token-rounded field that fills the wrapper. */
+  overflow: visible; border-radius: var(--bb-radius-card, 24px);
   padding: 0; border: 0; background: transparent; box-shadow: none;
 }
 .place-search--compact .place-search__form { flex: 0 0 auto; width: 100%; min-width: 0; margin-top: 0; }
