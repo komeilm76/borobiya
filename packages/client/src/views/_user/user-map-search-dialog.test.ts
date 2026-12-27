@@ -60,6 +60,8 @@ describe("map place search handoff", () => {
     expect(view).toContain("tripPickerObserver = new ResizeObserver(update)");
     expect(view).toContain("map.value?.setPadding({ top: 0, right: 0, bottom: nextPadding, left: 0 })");
     expect(panel).toContain('role="search"');
+    expect(panel).toContain('class="place-search__compact-divider" role="separator"');
+    expect(panel).toContain(".place-search__compact-divider { flex: 0 0 1px; width: 100%;");
     expect(panel).toContain(`:label="'نام مکان یا خیابان'"`);
     expect(panel).toContain(":placeholder=\"compact ? '' : 'حداقل ۲ حرف'\"");
     expect(field).toContain(':label="label"');

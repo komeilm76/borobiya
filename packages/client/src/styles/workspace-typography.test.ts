@@ -41,6 +41,7 @@ describe("user/admin workspace typography", () => {
     let compactDispatchFacts = 0;
     let compactSosHeadings = 0;
     let compactSavedPlaceLabels = 0;
+    let compactSavedPlaceCounts = 0;
     for (const directory of [...pages, ...widgets]) {
       for (const name of readdirSync(join(src, directory)).filter((file) => file.endsWith(".vue"))) {
         const path = `${directory}/${name}`;
@@ -63,11 +64,15 @@ describe("user/admin workspace typography", () => {
           const savedPlaceLabelStart = source.indexOf(".trip-picker__place-select > span:last-child {");
           const isCompactSavedPlaceLabel = path === "components/map/TripPointPickerSheet.vue" &&
             savedPlaceLabelStart !== -1 && match.index > savedPlaceLabelStart && match.index < source.indexOf("}", savedPlaceLabelStart);
+          const savedPlaceCountStart = source.indexOf(".trip-picker__count {");
+          const isCompactSavedPlaceCount = path === "components/map/TripPointPickerSheet.vue" &&
+            savedPlaceCountStart !== -1 && match.index > savedPlaceCountStart && match.index < source.indexOf("}", savedPlaceCountStart);
           if (isDispatchFacts) compactDispatchFacts++;
           if (isSosHeading) compactSosHeadings++;
           if (isCompactSavedPlaceLabel) compactSavedPlaceLabels++;
+          if (isCompactSavedPlaceCount) compactSavedPlaceCounts++;
           expect(Number(match[1]), `${path}: ${match[0]}`).toBeGreaterThanOrEqual(
-            isDispatchFacts || isSosHeading ? 0.75 : isCompactSavedPlaceLabel ? 0.72 : 0.8
+            isDispatchFacts || isSosHeading ? 0.75 : isCompactSavedPlaceLabel ? 0.72 : isCompactSavedPlaceCount ? 0.65 : 0.8
           );
           count++;
         }
@@ -75,7 +80,8 @@ describe("user/admin workspace typography", () => {
     }
     expect(compactDispatchFacts).toBe(2); // Only distance and the one-line date/rating; both scale with rem.
     expect(compactSosHeadings).toBe(2); // Incident description and fact labels only.
-    expect(compactSavedPlaceLabels).toBe(1); // The compact map chip label is the only reviewed workspace exception.
+    expect(compactSavedPlaceLabels).toBe(1); // Compact saved-location labels are intentional.
+    expect(compactSavedPlaceCounts).toBe(1); // The saved-location count is a compact numeric badge.
     expect(count).toBeGreaterThan(200);
     const playback = read("components/map/HistoryPlaybackPanel.vue");
     expect(playback).toMatch(/\.history-playback__field input\s*\{[^}]*font-size: 1rem;/);

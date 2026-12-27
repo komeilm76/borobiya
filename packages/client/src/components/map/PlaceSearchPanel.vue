@@ -32,6 +32,7 @@
         @submit="api.run(api.mapActive.value)"
       />
     </form>
+    <div v-if="compact" class="place-search__compact-divider" role="separator" aria-orientation="horizontal" />
     <div v-if="resultsVisible" class="place-search__content" :class="{ 'place-search__content--expanded': compact }"
       role="region" aria-label="نتایج و وضعیت جست‌وجو"
       :tabindex="api.term.value.trim().length >= 2 ? 0 : -1">
@@ -161,6 +162,8 @@ function distanceLabel(place: GeocodeResult): string | null {
   padding: 0; border: 0; background: transparent; box-shadow: none;
 }
 .place-search--compact .place-search__form { flex: 0 0 auto; width: 100%; min-width: 0; margin-top: 0; }
+.place-search__compact-divider { flex: 0 0 1px; width: 100%; margin: .55rem 0 .15rem;
+  background: rgba(var(--v-theme-on-surface), .13); }
 .place-search--compact .place-search__content--expanded {
   flex: 1 1 auto; min-width: 0; max-height: none; margin-top: .55rem;
 }

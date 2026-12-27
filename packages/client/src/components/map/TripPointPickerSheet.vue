@@ -42,12 +42,12 @@
               :aria-pressed="savePlacePickPending" :aria-label="savePlacePickPending ? 'لغو انتخاب نقطه برای ذخیره' : 'ذخیرهٔ مکان'"
               :disabled="pickMode === 'center' && !preview" @click="beginSavePlace">{{ savePlacePickPending ? 'لغو انتخاب' : 'ذخیرهٔ مکان' }}</v-btn>
           </div>
-          <div class="trip-picker__places" role="list">
+          <div class="trip-picker__places" role="list" aria-label="مکان‌های ذخیره‌شده" tabindex="0" @wheel="scrollSavedPlaces">
             <div v-for="place in savedPlaces" :key="place.id" class="trip-picker__place" role="listitem">
               <button type="button" class="trip-picker__place-select" :aria-label="`انتخاب ${place.label} به‌عنوان ${endpointName}`"
                 @click="$emit('select-saved-place', place)">
                 <span class="trip-picker__place-icon" :style="place.color ? { '--place-color': place.color } : undefined" aria-hidden="true">
-                  <v-icon :icon="place.icon || 'mdi-map-marker-outline'" size="18" />
+                  <v-icon :icon="place.icon || 'mdi-map-marker-outline'" size="15" />
                 </span>
                 <span>{{ place.label }}</span>
               </button>
@@ -279,6 +279,12 @@ function cancelPlaceEditor(): void { onPlaceEditorVisibilityChange(false); }
 watch(() => props.savePoint, (point) => {
   if (point) openSavePlaceEditor();
 });
+function scrollSavedPlaces(event: WheelEvent): void {
+  const list = event.currentTarget as HTMLElement;
+  if (Math.abs(event.deltaY) <= Math.abs(event.deltaX) || list.scrollWidth <= list.clientWidth) return;
+  event.preventDefault();
+  list.scrollBy({ left: event.deltaY, behavior: "auto" });
+}
 function beginEditPlace(place: SavedPlace): void {
   placeBeingEdited.value = place;
   placeDraft.value = { label: place.label, icon: place.icon ?? "mdi-star", color: place.color ?? "#7C3AED" };
@@ -339,23 +345,28 @@ function confirmDeleteTrip(): void {
 .trip-picker__search-panel { width: 100%; min-width: 0; }
 .trip-picker__overview, .trip-picker__all-trips { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: .35rem .8rem .65rem; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
-.trip-picker__section { min-width: 0; margin-top: .3rem; }
+.trip-picker__section { width: 100%; min-width: 0; margin-top: .3rem; }
 .trip-picker__section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; min-height: 32px; }
 .trip-picker__section-title { display: flex; align-items: center; gap: .4rem; min-width: 0; }
 .trip-picker__section-title h3 { margin: 0; font-size: .82rem; font-weight: 850; }
 .trip-picker__count { display: inline-grid; place-items: center; flex: 0 0 auto; min-width: 1.15rem; height: 1.15rem;
   padding-inline: .28rem; border: 0; border-radius: 999px; background: rgba(var(--v-theme-primary), .14);
   color: rgb(var(--v-theme-on-surface)); font-size: .66rem; font-variant-numeric: tabular-nums; font-weight: 800; line-height: 1; }
-.trip-picker__places { display: flex; flex-wrap: nowrap; gap: .4rem; overflow-x: auto; padding: .15rem 0 .3rem; scrollbar-width: none; }
-.trip-picker__places::-webkit-scrollbar { display: none; }
-.trip-picker__place { display: flex; align-items: center; flex: 0 0 auto; min-width: 0; min-height: 32px; max-width: 13rem;
-  border: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .14)); border-radius: 12px; background: rgb(var(--v-theme-surface)); }
-.trip-picker__place-select { display: flex; align-items: center; gap: .18rem; min-width: 0; min-height: 32px; padding: .1rem .18rem;
+.trip-picker__places { display: flex; flex-wrap: nowrap; gap: .3rem; width: 100%; min-width: 0;
+  overflow-x: auto; overflow-y: hidden; padding: .15rem 0 .35rem; scrollbar-width: thin;
+  scrollbar-color: rgba(var(--v-theme-primary), .45) transparent; scroll-snap-type: x proximity; }
+.trip-picker__places::-webkit-scrollbar { height: 5px; }
+.trip-picker__places::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(var(--v-theme-primary), .42); }
+.trip-picker__places::-webkit-scrollbar-track { background: transparent; }
+.trip-picker__place { display: flex; align-items: center; flex: 0 0 auto; min-width: 0; min-height: 30px; max-width: 10rem;
+  border: 1px solid rgba(var(--v-theme-on-surface), .08); border-radius: 10px; background: rgb(var(--v-theme-surface));
+  scroll-snap-align: start; }
+.trip-picker__place-select { display: flex; align-items: center; gap: .15rem; min-width: 0; min-height: 30px; padding: .08rem .16rem;
   border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.trip-picker__place-select > span:last-child { overflow: hidden; max-width: 8rem; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; font-weight: 700; }
-.trip-picker__place-icon { display: grid; place-items: center; flex: 0 0 20px; width: 20px; height: 20px; border-radius: 9px;
-  color: var(--place-color, rgb(var(--v-theme-primary))); background: color-mix(in srgb, var(--place-color, rgb(var(--v-theme-primary))) 14%, transparent); }
-.trip-picker__place :deep(.v-btn) { flex: 0 0 30px; width: 30px; height: 30px; }
+.trip-picker__place-select > span:last-child { overflow: hidden; max-width: 6.5rem; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; font-weight: 700; }
+.trip-picker__place-icon { display: grid; place-items: center; flex: 0 0 18px; width: 18px; height: 18px; border-radius: 7px;
+  color: var(--place-color, rgb(var(--v-theme-primary))); background: color-mix(in srgb, var(--place-color, rgb(var(--v-theme-primary))) 12%, transparent); }
+.trip-picker__place :deep(.v-btn) { flex: 0 0 28px; width: 28px; height: 28px; }
 .trip-picker__trip-list, .trip-picker__all-trips { display: flex; flex-direction: column; gap: .25rem; }
 .trip-picker__empty { margin: .4rem 0; color: rgb(var(--v-theme-on-surface)); font-size: .8rem; line-height: 1.5; }
 .trip-picker__footer { flex: 0 0 auto; padding: .35rem .7rem calc(.4rem + env(safe-area-inset-bottom, 0px));
@@ -380,7 +391,11 @@ function confirmDeleteTrip(): void {
 @media (max-width: 599px) {
   .trip-picker, .trip-picker__card { border-radius: 22px 22px 0 0 !important; }
   .trip-picker--expanded, .trip-picker--expanded .trip-picker__card { height: 100dvh; max-height: 100dvh; border-radius: 0 !important; }
-  .trip-picker__overview { overscroll-behavior: contain; }
+  .trip-picker__overview { overscroll-behavior: contain; padding-inline: .25rem; }
+  .trip-picker__places { flex-direction: column; overflow-x: hidden; overflow-y: auto; max-width: 100%; padding-inline: .1rem; }
+  .trip-picker__place { width: 100%; max-width: none; box-sizing: border-box; }
+  .trip-picker__place-select { flex: 1 1 auto; }
+  .trip-picker__place-select > span:last-child { flex: 1 1 auto; max-width: none; }
   .trip-picker__search--results { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .trip-picker__search--results :deep(.place-search) { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; }
   .trip-picker__search--results :deep(.place-search__content) { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; }

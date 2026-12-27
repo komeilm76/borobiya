@@ -46,9 +46,9 @@ function selectTrip(): void {
 <style scoped>
 .saved-trip-card {
   display: flex; align-items: stretch; min-width: 0; gap: .05rem;
-  border: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .16));
+  border: 1px solid rgba(var(--v-theme-on-surface), .08);
   border-radius: 13px; background: rgb(var(--v-theme-surface));
-  box-shadow: 0 1px 5px rgba(8, 21, 38, .07);
+  box-shadow: 0 1px 4px rgba(8, 21, 38, .045);
 }
 .saved-trip-card__select {
   display: flex; flex: 1; align-items: center; min-width: 0; gap: .35rem;

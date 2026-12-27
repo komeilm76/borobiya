@@ -35,14 +35,21 @@ describe("saved trip bookmarks", () => {
   });
 
   it("keeps saved items compact and helper text high-contrast", () => {
-    expect(sheet).toContain("min-height: 32px; max-width: 13rem");
-    expect(sheet).toContain("min-height: 32px; padding: .1rem .18rem");
-    expect(sheet).toContain("gap: .18rem; min-width: 0; min-height: 32px");
-    expect(sheet).toContain("font-size: .75rem; font-weight: 700");
+    expect(sheet).toContain("min-height: 30px; max-width: 10rem");
+    expect(sheet).toContain("min-height: 30px; padding: .08rem .16rem");
+    expect(sheet).toContain("gap: .15rem; min-width: 0; min-height: 30px");
+    expect(sheet).toContain("font-size: .72rem; font-weight: 700");
+    expect(sheet).toContain("scrollbar-width: thin;");
+    expect(sheet).toContain("function scrollSavedPlaces(event: WheelEvent): void {");
+    expect(sheet).toContain("list.scrollBy({ left: event.deltaY, behavior: \"auto\" });");
+    expect(sheet).toContain(".trip-picker__places { flex-direction: column; overflow-x: hidden; overflow-y: auto; max-width: 100%;");
+    expect(sheet).toContain(".trip-picker__place { width: 100%; max-width: none;");
     expect(sheet).not.toContain("trip-picker__search-hint");
     expect(sheet).not.toContain("use-gps-origin");
     expect(sheet).not.toContain("مبدأ من GPS");
     expect(sheet).toContain("min-height: 40px; height: 40px; padding-inline: .7rem; font-size: .82rem");
+    expect(card).toContain("border: 1px solid rgba(var(--v-theme-on-surface), .08);");
+    expect(card).toContain("0 1px 4px rgba(8, 21, 38, .045)");
     expect(card).toContain("width: 28px; height: 28px");
     expect(card).toContain("font-size: .82rem; font-weight: 650");
     expect(card).toContain("width: 36px; height: 36px");
