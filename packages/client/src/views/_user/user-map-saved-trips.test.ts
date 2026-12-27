@@ -56,6 +56,16 @@ describe("saved trip bookmarks", () => {
     expect(card).toContain("width: 36px; height: 36px");
   });
 
+  it("centers a saved place as a preview without immediately choosing the trip endpoint", () => {
+    const selectSavedPlace = view.slice(view.indexOf("function chooseSavedPlace("), view.indexOf("const pendingTripOrigin", view.indexOf("function chooseSavedPlace(")));
+    expect(selectSavedPlace).toContain("instance.easeTo({ center: [point.lon, point.lat], duration: 500 });");
+    expect(selectSavedPlace).toContain('savedPlacePointerVisible.value = globalPickMode.value === "direct";');
+    expect(selectSavedPlace).not.toContain("chooseOrigin(");
+    expect(selectSavedPlace).not.toContain("applyTripDestination(");
+    expect(view).toContain("(globalPickMode === 'center' || savedPlacePointerVisible)");
+    expect(view).toContain('if (globalPickMode.value === "direct") savedPlacePointerVisible.value = false;');
+  });
+
   it("shows a readable count alongside save, and supports saving a directly touched map point", () => {
     expect(sheet).toContain("savedPlaces.length || preview || pickMode === 'direct'");
     expect(sheet).toContain('class="trip-picker__count"');
@@ -81,7 +91,8 @@ describe("saved trip bookmarks", () => {
     expect(view).toContain("if (savePlacePickPending.value) {");
     expect(view).toContain('savePlacePoint.value = { lat: location.lat, lon: location.lng };');
     expect(view).toContain('@save-place="savePickedPlace"');
-    expect(view).toContain('watch(tripPickerHostVisible, (visible) => { if (!visible) cancelSavePlacePick(); });');
+    expect(view).toContain("watch(tripPickerHostVisible, (visible) => {");
+    expect(view).toContain("savedPlacePointerVisible.value = false;");
     expect(view.indexOf("const journey = usePointRoute")).toBeLessThan(view.indexOf("watch(tripPickerHostVisible"));
   });
 

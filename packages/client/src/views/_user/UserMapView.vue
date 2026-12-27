@@ -26,7 +26,7 @@
       aria-hidden="true">
       <span />
     </div>
-    <MapCenterPin v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && (!journey.point.value || originPickerOpen) && !activeTool && globalPickMode === 'center'"
+    <MapCenterPin v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && (!journey.point.value || originPickerOpen) && !activeTool && (globalPickMode === 'center' || savedPlacePointerVisible)"
       :marker-class="workspaceMarker" :moving="mapMoving" />
     <div v-if="tripPickerMapControlsVisible" class="user-map-view__trip-picker-map-controls"
       role="group" aria-label="ابزارهای انتخاب روی نقشه">
@@ -592,8 +592,10 @@ onBeforeUnmount(() => {
 });
 const originPickMode = globalPickMode;
 const tripPickMode = globalPickMode;
+const savedPlacePointerVisible = ref(false);
 function toggleGlobalPickMode(): void {
   cancelSavePlacePick();
+  savedPlacePointerVisible.value = false;
   const next: MapPickMode = globalPickMode.value === "center" ? "direct" : "center";
   globalPickMode.value = next;
   originPickError.value = null;
@@ -813,10 +815,20 @@ function deleteSavedPlace(id: string): void {
   persistSavedPlaces();
 }
 function chooseSavedPlace(place: SavedPlace): void {
-  cancelSavePlacePick();
+  const instance = map.value;
+  if (!instance) return;
   const point = { lat: place.lat, lon: place.lon };
-  if (tripStep.value === "origin") chooseOrigin(point);
-  else applyTripDestination(point);
+  const bounds = instance.getMaxBounds();
+  if (bounds && !bounds.contains([point.lon, point.lat])) {
+    const error = tripStep.value === "origin" ? originPickError : tripPickError;
+    error.value = "این مکان بیرون از محدودهٔ فعلی نقشه است.";
+    return;
+  }
+  cancelSavePlacePick();
+  instance.stop();
+  userControlledCamera.value = true;
+  savedPlacePointerVisible.value = globalPickMode.value === "direct";
+  instance.easeTo({ center: [point.lon, point.lat], duration: 500 });
 }
 const pendingTripOrigin = ref<PickedMapPoint | null>(null);
 const searchDistanceOrigin = computed(() => pendingTripOrigin.value ?? journey.manualOrigin.value ??
@@ -1385,7 +1397,12 @@ function followNavigationCamera(camera: NavigationCamera): void {
 const journey = usePointRoute(computed(() => auth.user?.id ?? null), own.position, own.error, reverse,
   followNavigationCamera, undefined,
   () => map.value?.easeTo({ pitch: 0, bearing: 0, duration: 450 }), () => navigationAlert.play());
-watch(tripPickerHostVisible, (visible) => { if (!visible) cancelSavePlacePick(); });
+watch(tripPickerHostVisible, (visible) => {
+  if (!visible) {
+    cancelSavePlacePick();
+    savedPlacePointerVisible.value = false;
+  }
+});
 watch(() => journey.sheetOpen.value, (open) => {
   if (!open) cancelOriginPicker(false);
 }, { flush: "sync" });
@@ -2568,6 +2585,7 @@ function attachHold(instance: MapLibreMap): () => void {
       if (bounds && !bounds.contains(location)) return;
       savePlacePoint.value = { lat: location.lat, lon: location.lng };
       savePlacePickPending.value = false;
+      savedPlacePointerVisible.value = false;
       return;
     }
     const isOriginActive = originPickerOpen.value ||
@@ -2576,6 +2594,7 @@ function attachHold(instance: MapLibreMap): () => void {
       if (originPickMode.value !== "direct") return;
       const rect = canvas.getBoundingClientRect();
       const location = instance.unproject([x - rect.left, y - rect.top]);
+      savedPlacePointerVisible.value = false;
       chooseOrigin({ lat: location.lat, lon: location.lng });
       return;
     }
@@ -2592,6 +2611,7 @@ function attachHold(instance: MapLibreMap): () => void {
     routeChoicesOpen.value = false;
     closeNearbyResults(); // A maximum-zoom chooser must not cover the new point's route sheet.
     placeSearch.deselect();
+    savedPlacePointerVisible.value = false;
     journey.select({ lat: location.lat, lon: location.lng });
     if (pendingTripOrigin.value && journey.point.value) {
       journey.setManualOrigin(pendingTripOrigin.value);
@@ -2760,6 +2780,7 @@ function markUserCameraMove(event: MapMovementEvent): void {
   // while the user is still dragging cannot snap the camera back to the track.
   if (event.originalEvent) {
     userControlledCamera.value = true;
+    if (globalPickMode.value === "direct") savedPlacePointerVisible.value = false;
     if (journey.navigating.value) navigationFollowEnabled.value = false;
   }
 }
