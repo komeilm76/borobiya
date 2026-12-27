@@ -142,8 +142,9 @@ describe("progressive trip planning and editing", () => {
   });
 
   it("preserves search, Back, GPS warnings and arrival while changing steps", () => {
-    expect(sheet).toContain('class="point-route__search point-route__search--mobile" :model-value="searchTerm"');
-    expect(sheet).toContain('@keydown.enter.prevent="emit(\'search-submit\')"');
+    expect(sheet).toContain('<PointSearchField v-if="showSearch" class="point-route__search point-route__search--mobile" :model-value="searchTerm"');
+    const field = readFileSync(new URL("../../components/map/PointSearchField.vue", import.meta.url), "utf8");
+    expect(field).toContain(`@keydown.enter.prevent="$emit('submit')"`);
     expect(map).toContain(':search-term="placeSearch.term.value"');
     expect(map).toContain('@search-update="placeSearch.update" @search-submit="placeSearch.run()"');
     expect(map).toContain('function openRouteSearch(): void { void selectTool("search"); }');

@@ -22,7 +22,7 @@ describe("floating map action shape", () => {
     const user = css("./_user/UserMapView.vue");
     expect(rule(user, ".user-map-view__recenter, .user-map-view__share")).not.toContain("border-radius:");
     expect(user).not.toContain(".user-map-view__search-action");
-    expect(user).toContain(".user-map-view__trip-sheet-handle");
+    expect(user).not.toContain(".user-map-view__trip-sheet-handle");
 
     const mission = css("./_user/UserMissionView.vue");
     for (const selector of [".mission-desk__legend-action", ".mission-desk__info-action"]) {

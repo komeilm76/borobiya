@@ -1,9 +1,9 @@
 <template>
   <v-card
-    class="place-search"
+    class="place-search bb-floating-card"
     rounded="xl"
     :elevation="compact ? 0 : 2"
-    :class="{ 'bb-floating-card': !compact, 'place-search--active': api.results.value.length > 0, 'place-search--warn': api.loading.value,
+    :class="{ 'place-search--active': api.results.value.length > 0, 'place-search--warn': api.loading.value,
       'place-search--error': api.failed.value, 'place-search--compact': compact }"
     aria-label="جست‌وجوی مکان"
   >
@@ -19,34 +19,17 @@
       </div>
     </div>
     <form class="place-search__form" role="search" @submit.prevent="api.run(api.mapActive.value)">
-      <v-text-field
+      <PointSearchField
         :model-value="api.term.value"
-        :label="compact ? undefined : 'نام مکان یا خیابان'"
-        :placeholder="compact ? 'نام مکان یا خیابان' : 'حداقل ۲ حرف'"
-        aria-label="نام مکان یا خیابان"
-        density="compact"
-        variant="outlined"
-        rounded="lg"
-        hide-details
-        autocomplete="off"
-        maxlength="200"
+        :placeholder="'نام مکان یا خیابان'"
+        ariaLabel="نام مکان یا خیابان"
         :disabled="!ready"
         :loading="api.loading.value"
-        @update:model-value="api.update(String($event ?? ''))"
+        @update:model-value="api.update"
         @focus="$emit('focus')"
-        @keydown.esc="api.clear()"
-      >
-        <template #append-inner>
-          <v-btn
-            v-if="api.term.value"
-            icon="mdi-close"
-            variant="text"
-            size="small"
-            aria-label="پاک کردن جست‌وجو"
-            @click="api.clear()"
-          />
-        </template>
-      </v-text-field>
+        @clear="api.clear()"
+        @submit="api.run(api.mapActive.value)"
+      />
     </form>
     <div v-if="resultsVisible" class="place-search__content" :class="{ 'place-search__content--expanded': compact }"
       role="region" aria-label="نتایج و وضعیت جست‌وجو"
@@ -85,9 +68,11 @@
                 <span class="place-search__address">{{ place.address }}</span>
                 <small v-if="distanceLabel(place)" class="place-search__distance">{{ distanceCaption }} · {{ distanceLabel(place) }}</small>
               </button>
-              <div v-if="missionActions && api.selectedPlaceId.value === place.placeId" class="place-search__result-actions"
+              <div v-if="(missionActions || tripActionLabel) && api.selectedPlaceId.value === place.placeId" class="place-search__result-actions"
                 role="group" :aria-label="`اقدام برای ${place.name}`">
-                <v-btn size="small" variant="tonal" color="primary"
+                <v-btn v-if="tripActionLabel" size="small" variant="tonal" color="primary"
+                  @click="$emit('select-for-trip', place)">{{ tripActionLabel }}</v-btn>
+                <v-btn v-if="missionActions" size="small" variant="tonal" color="primary"
                   @click="$emit('suggest-mission-stop', place)">افزودن ایستگاه میانی</v-btn>
               </div>
             </li>
@@ -118,6 +103,7 @@ import { ref, watch } from "vue";
 import type { GeocodeResult } from "@shared/index";
 import { formatDistanceFa, haversineMetres, type LatLon } from "@/geo/distance";
 import type { usePlaceSearch } from "@/composables/use-place-search";
+import PointSearchField from "@/components/map/PointSearchField.vue";
 
 const props = withDefaults(defineProps<{
   api: ReturnType<typeof usePlaceSearch>;
@@ -127,7 +113,8 @@ const props = withDefaults(defineProps<{
   distanceOrigin?: LatLon | null;
   distanceCaption?: string;
   missionActions?: boolean;
-}>(), { compact: false, resultsVisible: true, distanceOrigin: null, distanceCaption: "از موقعیت شما", missionActions: false });
+  tripActionLabel?: string;
+}>(), { compact: false, resultsVisible: true, distanceOrigin: null, distanceCaption: "از موقعیت شما", missionActions: false, tripActionLabel: undefined });
 const copyStatus = ref<"copied" | "manual" | null>(null);
 watch(() => props.api.diagnostic.value, () => { copyStatus.value = null; });
 async function copyDiagnostic(): Promise<void> {
@@ -147,6 +134,7 @@ defineEmits<{
   'show-all': [];
   focus: [];
   'suggest-mission-stop': [place: GeocodeResult];
+  'select-for-trip': [place: GeocodeResult];
 }>();
 function distanceLabel(place: GeocodeResult): string | null {
   const origin = props.distanceOrigin;
@@ -220,8 +208,8 @@ function distanceLabel(place: GeocodeResult): string | null {
 .place-search__result-title small { color: rgb(var(--v-theme-primary)); font-size: 0.82rem; font-weight: 700; }
 .place-search__address { display: block; color: #536d6c; font-size: 0.82rem; line-height: 1.55; }
 .place-search__distance { display: block; margin-top: .25rem; color: rgb(var(--v-theme-primary)); font-size: .8rem; font-weight: 700; }
-.place-search__result-actions { display: flex; gap: .25rem; margin-top: .25rem; }
-.place-search__result-actions :deep(.v-btn) { min-width: 0; min-height: 38px; height: auto; }
+.place-search__result-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
+.place-search__result-actions :deep(.v-btn) { min-width: 0; min-height: 40px; height: auto; font-size: .8rem; }
 
 @container (max-width: 380px) {
   .place-search__body { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }

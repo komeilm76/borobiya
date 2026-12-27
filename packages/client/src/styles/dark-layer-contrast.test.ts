@@ -66,8 +66,8 @@ describe("dark surfaces and widget boundaries", () => {
     const files = ["App.vue", "views/PlaceholderPage.vue", ...directories.flatMap((directory) =>
       readdirSync(join(root, directory)).filter((file) => file.endsWith(".vue"))
         .map((name) => `${directory}/${name}`))];
-    // 56 after OwnPositionBar, ReverseAddressSheet and the two placeholder views moved to junk_finded_codes/.
-    expect(files).toHaveLength(56); // Includes the center pin, saved-trip cards, shared picker controls and admin create-user dialog.
+    // 57 after adding the shared point-search field and moving the legacy overlays/placeholders to junk_finded_codes/.
+    expect(files).toHaveLength(57); // Includes the center pin, saved-trip cards, shared picker controls and admin create-user dialog.
     for (const path of files) {
       expect(source(path), path).not.toMatch(/rgba?\(27,\s*41,\s*42(?:,|\))/);
     }

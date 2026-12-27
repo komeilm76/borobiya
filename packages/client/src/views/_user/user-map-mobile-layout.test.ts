@@ -81,7 +81,7 @@ describe("mobile map viewport and overlay tools", () => {
     expect(view).toContain('tripPickerSearchActive');
     expect(view).toContain('user-map-view__point-picker--expanded');
     expect(view).toContain('@focus="openTripPickerSearch"');
-    expect(view).toContain('function toggleTripPickerSheet(): void');
+    expect(view).not.toContain('function toggleTripPickerSheet(): void');
     expect(view).not.toContain('user-map-view__dock-frame');
     expect(view).not.toContain('v-bottom-navigation');
     expect(view).not.toContain('user-map-view__mission-search');
@@ -142,8 +142,8 @@ describe("mobile map viewport and overlay tools", () => {
     expect(phoneMap).toContain("flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;");
     expect(phoneMap).toContain("max-height: min(100dvh, 44rem)");
     expect(view.indexOf("class=\"user-map-view__point-picker-content\"")).toBeLessThan(view.indexOf("class=\"user-map-view__trip-picker-confirm\""));
-    expect(phoneMap).toContain("flex: 0 0 24px; align-items: center; justify-content: center; gap: .4rem;");
-    expect(phoneMap).toContain("width: 44px; min-width: 44px; height: 24px; min-height: 24px;");
+    expect(view).not.toContain("trip-sheet-handle");
+    expect(view).not.toContain("toggleTripPickerSheet");
     expect(view).not.toContain("user-map-view__trip-sheet-step");
     expect(phoneMap).toContain(".user-map-view__point-picker--searching .user-map-view__point-picker-content { display: none; }");
     expect(phoneMap).toContain(".user-map-view__trip-picker-confirm { padding-top: .5rem; }");
@@ -213,10 +213,9 @@ describe("mobile map viewport and overlay tools", () => {
     expect(drawerCss).toContain('safe-area-inset-bottom');
     expect(drawerCss).toContain('forced-colors: active');
     const phoneMap = view.split("@media (max-width: 599px) {")[1]!;
-    expect(phoneMap).toContain('.user-map-view__trip-sheet-handle {');
-    expect(phoneMap).toContain('width: 2.35rem; height: .25rem; border-radius: 999px;');
+    expect(phoneMap).not.toContain('.user-map-view__trip-sheet-handle');
     expect(phoneMap).toContain('bottom: calc(var(--bb-map-trip-picker-height, 21rem) + 4.25rem)');
-    expect(css(view, "UserMapView.vue")).toContain('.user-map-view__trip-sheet-handle[data-v-map-mobile]');
+    expect(css(view, "UserMapView.vue")).not.toContain('.user-map-view__trip-sheet-handle[data-v-map-mobile]');
   });
 
   it("keeps the SOS and map action row above the measured guidance sheet", () => {
@@ -242,7 +241,7 @@ describe("mobile map viewport and overlay tools", () => {
     expect(phoneMap).toContain(".maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib");
     expect(phoneMap).toContain("max-width: calc(100vw - 11.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));"); // Real OSM/OpenMapTiles credit must not cover the action rail.
     expect(phoneMap).toMatch(/\.maplibregl-ctrl-bottom-left\)\s*\{\s*bottom: calc\(\.75rem/);
-    expect(phoneMap).toContain('.user-map-view__trip-sheet-handle {');
+    expect(phoneMap).not.toContain('.user-map-view__trip-sheet-handle');
     expect(view).not.toContain('.user-map-view__search-action');
     expect(view).toContain('.user-map-view__point-picker--expanded');
     expect(phoneMap).not.toContain('.user-map-view__dock-frame');

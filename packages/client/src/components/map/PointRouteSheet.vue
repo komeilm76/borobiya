@@ -6,12 +6,10 @@
     role="region" aria-label="مقصد و برنامه‌ریزی سفر" @keydown.esc.stop.prevent="onEscape">
     <v-card id="map-point-route-sheet" class="point-route bb-floating-card bb-map-navigation-card bb-motion-rise" elevation="3" rounded="xl" dir="rtl" tabindex="-1">
       <header class="point-route__header">
-        <v-text-field v-if="showSearch" class="point-route__search point-route__search--mobile" :model-value="searchTerm"
-          placeholder="جست‌وجوی نام مکان یا خیابان" aria-label="جست‌وجوی مقصد یا مکان"
-          prepend-inner-icon="mdi-magnify" density="compact" variant="outlined" rounded="lg"
-          hide-details clearable autocomplete="off" maxlength="200"
-          @update:model-value="emit('search-update', String($event ?? ''))"
-          @focus="emit('search-focus')" @keydown.enter.prevent="emit('search-submit')" />
+        <PointSearchField v-if="showSearch" class="point-route__search point-route__search--mobile" :model-value="searchTerm"
+          placeholder="جست‌وجوی مقصد یا مکان" ariaLabel="جست‌وجوی مقصد یا مکان"
+          @update:model-value="emit('search-update', $event)"
+          @focus="emit('search-focus')" @submit="emit('search-submit')" />
       </header>
 
       <div class="point-route__content">
@@ -143,6 +141,7 @@
 import { computed, nextTick, ref, watch } from "vue";
 import { formatFaNumber } from "@/datetime/format-fa-number";
 import { useShare } from "@vueuse/core";
+import PointSearchField from "@/components/map/PointSearchField.vue";
 import { useMotion } from "@/composables/useMotion";
 import type { useReversePlace } from "@/composables/use-reverse-place";
 import type { usePointRoute } from "@/composables/use-point-route";
