@@ -55,7 +55,7 @@ describe("shared map icon clearance", () => {
     expect(mapCss).toContain('inset-block-end: calc(.75rem + env(safe-area-inset-bottom, 0px));');
     expect(mapCss).toContain('inset-block-end: calc(4.25rem + env(safe-area-inset-bottom, 0px));');
     expect(mapCss).not.toContain('.user-map-view__search-action');
-    expect(mapCss).toContain('.user-map-view__point-picker--expanded');
+    expect(mapCss).toContain('.user-map-view__trip-picker-host--expanded');
     expect(mapCss).toContain('right: calc(7.75rem + env(safe-area-inset-right, 0px));');
     const missionCss = parse(mission).descriptor.styles[0]!.content;
     const phone = missionCss.slice(missionCss.indexOf('@media (max-width: 599px) {'));

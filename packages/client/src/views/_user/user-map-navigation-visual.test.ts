@@ -57,7 +57,8 @@ describe("map navigation card visual language (nonmounted)", () => {
     expect(transport).toContain('.point-transport-choices.bb-map-navigation-card { max-height: max(7rem');
     // One search surface is shared by guidance and the normal map; phones use the same modal.
     expect(map).not.toContain('id="map-tool-search"');
-    expect(map).toContain('class="user-map-view__trip-search-panel"');
+    const picker = from("../../components/map/TripPointPickerSheet.vue");
+    expect(picker).toContain('class="trip-picker__search-panel"');
     expect(map).toContain('class="user-map-view__search-dialog"');
     expect(map).toContain('PlaceSearchPanel :api="placeSearch"');
     expect(map).not.toContain('id="map-navigation-search"');

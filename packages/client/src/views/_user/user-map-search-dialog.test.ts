@@ -14,85 +14,79 @@ function body(name: string): string {
 }
 
 describe("map place search handoff", () => {
-  it("uses an embedded Trip search field and keeps the wide-screen widget", () => {
+  it("uses a shared accessible search field across the route and trip picker", () => {
     const point = readFileSync(new URL("../../components/map/PointRouteSheet.vue", import.meta.url), "utf8");
-    const choices = readFileSync(new URL("../../components/map/PointRouteChoicesSheet.vue", import.meta.url), "utf8");
-    expect(view).toContain('v-show="!isPhone || activeTool === \'search\'"'); // Persistent tablet/desktop widget.
-    expect(view).toContain('<PointRouteSheet v-show="mode === \'trips\' && !missionActive" ref="pointSheetRef" :api="journey"');
-    expect(view).toContain(':choices-open="routeChoicesOpen || transportChoicesOpen" :picking-origin="originPickerOpen"');
+    const field = readFileSync(new URL("../../components/map/PointSearchField.vue", import.meta.url), "utf8");
+    const picker = readFileSync(new URL("../../components/map/TripPointPickerSheet.vue", import.meta.url), "utf8");
+    const panel = readFileSync(new URL("../../components/map/PlaceSearchPanel.vue", import.meta.url), "utf8");
+    expect(view).toContain(`<PointRouteSheet v-show="mode === 'trips' && !missionActive" ref="pointSheetRef" :api="journey"`);
     expect(view).toContain(':show-search="true" :search-term="placeSearch.term.value"');
     expect(view).toContain('@search-update="placeSearch.update" @search-submit="placeSearch.run()"');
-    expect(view).toContain('<PointRouteChoicesSheet :api="journey" :open="routeChoicesOpen && mode === \'trips\' && !missionActive" :show-search="false"');
-    expect(point).toContain('<v-text-field v-if="showSearch" class="point-route__search point-route__search--mobile"');
-    expect(point).not.toContain('class="point-route__search--desktop"'); // No desktop header or magnifier on the route card.
-    expect(point).not.toContain('emit(\'search\')');
-    const pointRouteUsage = view.slice(view.indexOf("<PointRouteSheet"), view.indexOf("<PointRouteChoicesSheet"));
-    expect(pointRouteUsage).not.toContain('@search="openRouteSearch"');
-    expect(view).toContain('@search="openRouteSearch"');
-    expect(point).toContain("@media (max-width: 599px)");
-    expect(point).toContain('@keydown.enter.prevent="emit(\'search-submit\')"');
-    expect(choices).toContain('<v-btn v-if="showSearch" icon="mdi-magnify"');
+    expect(point).toContain('<PointSearchField v-if="showSearch"');
+    expect(field).toContain('ariaLabel: string;');
+    expect(field).toContain(`@keydown.enter.prevent="$emit('submit')"`);
+    expect(field).toContain(`@keydown.esc.prevent="$emit('clear')"`);
+    expect(view).toContain('<TripPointPickerSheet');
+    expect(picker).toContain('<PlaceSearchPanel class="trip-picker__search-panel"');
+    expect(picker).toContain('@focus="openSearch"');
+    expect(picker).toContain(`@select="$emit('focus-result', $event)"`);
+    expect(picker).toContain(`@select-for-trip="$emit('select-search-result', $event)"`);
+    expect(view).toContain('@focus-result="selectPlace"');
+    expect(view).toContain('@select-search-result="chooseTripSearchResult"');
+    expect(panel).toContain('tripActionLabel?: string;');
+    expect(panel).toContain("$emit('select-for-trip', place)");
+    expect(panel).toContain('distanceLabel(place)');
+    expect(panel).toContain('haversineMetres(origin, { lat: place.lat, lon: place.lon })');
+    expect(view).toContain('function openRouteSearch(): void { void selectTool("search"); }');
     expect(view).not.toContain('id="map-tool-search"');
-    expect(view).toContain('class="user-map-view__trip-search-panel"');
-    expect(view).toContain('@focus="openTripPickerSearch"');
-    expect(view).toContain('function openTripPickerSearch(): void {');
-    expect(view).toContain('tripPickerSheetExpanded.value = true');
-    expect(view).toContain('@show-all="showTripSearchResultsOnMap"');
-    expect(view).toContain('searchDistanceOrigin');
-    expect(view).toContain('searchDistanceCaption');
-    expect(view).not.toContain('map-navigation-search-toggle');
-    expect(view).not.toContain('user-map-view__mission-search');
-    expect(view).toContain('const wasSearching = activeTool.value === "search";'); // Resize reuses the one search surface.
-    expect(view).toContain('if (wasSearching) void nextTick(');
-    expect(view.match(/<PlaceSearchPanel\b/g)).toHaveLength(2);
-    expect(view).not.toContain('id="map-navigation-search"');
-    expect(view).toContain("document.getElementById('map-search-panel')?.focus({ preventScroll: true })");
   });
 
-  it("keeps Trip search inside an adjustable bottom sheet without per-result trip actions", () => {
+  it("keeps trip search within its expandable sheet and separates focus from endpoint assignment", () => {
+    const picker = readFileSync(new URL("../../components/map/TripPointPickerSheet.vue", import.meta.url), "utf8");
     const panel = readFileSync(new URL("../../components/map/PlaceSearchPanel.vue", import.meta.url), "utf8");
-    expect(view).toContain('class="user-map-view__trip-sheet-handle"');
-    expect(view).toContain('@pointerdown="startTripPickerDrag" @pointermove="moveTripPickerDrag"');
-    expect(view).toContain('@pointerup="endTripPickerDrag" @pointercancel="cancelTripPickerDrag"');
-    expect(view).not.toContain('user-map-view__trip-sheet-title');
-    expect(view).toContain('height: var(--bb-trip-picker-collapsed-height, auto)');
-    expect(view).toContain('transition: height .52s cubic-bezier(.22, 1, .36, 1)');
-    expect(view).toContain('setTimeout(finishTripPickerSheetTransition, 560)');
-    expect(view).not.toContain('MapPointPickerControls');
-    expect(view).toContain('class="user-map-view__trip-picker-confirm-button"');
-    expect(view.indexOf('class="user-map-view__trip-search-panel"')).toBeLessThan(view.indexOf('class="user-map-view__saved-places"'));
-    expect(view).toContain('height: var(--bb-trip-picker-drag-height) !important');
-    expect(view).not.toContain('.user-map-view__point-picker--expanded .user-map-view__point-picker-content');
-    expect(view).not.toContain('user-map-view__trip-search-close');
-    expect(view).toContain('class="user-map-view__trip-search-back"');
-    expect(view).toContain('@click="tripPickerSavedTripsActive ? closeTripPickerSavedTrips() : closeTripPickerSearch()"');
-    expect(view).toContain("'user-map-view--trip-sheet-fullscreen': tripPickerSheetExpanded && (tripPickerSearchActive || tripPickerSavedTripsActive)");
-    expect(view).toContain('.user-map-view--trip-sheet-fullscreen { z-index: 1200; }');
-    expect(view).toContain('tripPickerSheetExpanded.value = !tripPickerSheetExpanded.value');
-    expect(view).toContain('tripPickerSearchActive.value = true');
-    expect(view).toContain('v-show="!tripPickerSavedTripsActive && (!isPhone || !tripPickerSearchActive)"');
-    expect(view).toContain('height: 100dvh; max-height: 100dvh; border-radius: 0;');
-    expect(view).toContain('tripPickerObserver = new ResizeObserver(update)');
-    expect(view).toContain('map.value?.setPadding({ top: 0, right: 0, bottom: nextPadding, left: 0 })');
-    expect(view).toContain('bottom: calc(var(--bb-map-trip-picker-height, 21rem) + 4.25rem)');
-    expect(panel).toContain(':label="compact ? undefined : \'نام مکان یا خیابان\'"');
-    expect(panel).toContain('variant="outlined"');
-    expect(panel).toContain('rounded="lg"');
-    expect(panel).not.toContain(':deep(.v-field)');
-    expect(panel).toContain('width: 100%; height: 100%; min-width: 0;');
-    expect(panel).toContain('haversineMetres(origin, { lat: place.lat, lon: place.lon })');
-    expect(view).toContain('pendingTripOrigin.value ?? journey.manualOrigin.value');
-    expect(panel).not.toContain('tripActions');
-    expect(panel).not.toContain('set-origin');
-    expect(panel).not.toContain('set-destination');
-    expect(panel).not.toContain('share-place');
-    expect(panel).not.toContain('اشتراک‌گذاری');
-    expect(panel).toContain('suggest-mission-stop'); // Mission-only actions remain separate from Trip search.
-    expect(view).not.toContain('chooseSearchPlaceAsOrigin');
-    expect(view).not.toContain('chooseSearchPlaceAsDestination');
-    expect(view).not.toContain('shareSearchPlace');
-    expect(body("selectPlace")).not.toContain('journey.select(');
-    expect(body("selectPlace")).toContain('tripPickerSheetExpanded.value = false');
+    expect(view).toContain('class="user-map-view__trip-picker-host"');
+    expect(view).toContain('@update:expanded="tripPickerSheetExpanded = $event"');
+    expect(view).toContain("function showTripSearchResultsOnMap(): void {");
+    expect(view).toContain("function chooseTripSearchResult(place: GeocodeResult): void {");
+    expect(view).toContain("void selectPlace(place);");
+    expect(view).toContain("function selectPlace(place: GeocodeResult, fromMap = false): Promise<void>");
+    expect(picker).toContain("function openSearch(): void {");
+    expect(picker).toContain("setExpanded(true)");
+    expect(picker).toContain("function returnToOverview(): void {");
+    expect(picker).toContain(`emit("search-active", false)`);
+    expect(picker).toContain(".trip-picker__search--results { flex: 1 1 auto; min-height: 0;");
+    expect(picker).toContain("height: 100dvh; max-height: 100dvh");
+    expect(view).toContain("tripPickerObserver = new ResizeObserver(update)");
+    expect(view).toContain("map.value?.setPadding({ top: 0, right: 0, bottom: nextPadding, left: 0 })");
+    expect(panel).toContain('role="search"');
+    expect(panel).toContain('role="list"');
+    expect(panel).toContain('aria-pressed="api.selectedPlaceId.value === place.placeId"');
+    expect(panel).toContain("tripActionLabel");
+    expect(panel).toContain("select-for-trip");
+    expect(panel).not.toContain("set-origin");
+    expect(panel).not.toContain("set-destination");
+    expect(panel).not.toContain("share-place");
+    expect(panel).not.toContain("اشتراک‌گذاری");
+  });
+
+  it("uses a responsive picker sheet with scrollable search and measured map clearance", () => {
+    const picker = readFileSync(new URL("../../components/map/TripPointPickerSheet.vue", import.meta.url), "utf8");
+    const panel = readFileSync(new URL("../../components/map/PlaceSearchPanel.vue", import.meta.url), "utf8");
+    expect(view).toContain('@transitionend.self="onTripPickerTransitionEnd"');
+    expect(view).toContain("function onTripPickerTransitionEnd(event: TransitionEvent): void {");
+    expect(view).toContain("tripPickerObserver = new ResizeObserver(update)");
+    expect(view).toContain("map.value?.setPadding({ top: 0, right: 0, bottom: nextPadding, left: 0 })");
+    expect(view).toContain('class="user-map-view__trip-picker-host"');
+    expect(picker).toContain(".trip-picker__search--results { flex: 1 1 auto; min-height: 0;");
+    expect(picker).toContain(".trip-picker__overview, .trip-picker__all-trips { flex: 1 1 auto; min-height: 0; overflow-y: auto;");
+    expect(picker).toContain(".trip-picker--expanded, .trip-picker--expanded .trip-picker__card { height: 100dvh; max-height: 100dvh;");
+    expect(picker).toContain("@media (max-width: 599px)");
+    expect(picker).not.toContain("@pointerdown");
+    expect(view).not.toContain("startTripPickerDrag");
+    expect(panel).not.toContain("tripActions");
+    expect(panel).not.toContain("set-origin");
+    expect(panel).not.toContain("set-destination");
+    expect(panel).not.toContain("share-place");
   });
 
   it("opens a real full-screen, scrollable search dialog on phones without changing history or desktop panels", () => {

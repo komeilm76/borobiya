@@ -1,57 +1,68 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { parse } from "vue/compiler-sfc";
 
 const view = readFileSync(new URL("./UserMapView.vue", import.meta.url), "utf8");
+const sheet = readFileSync(new URL("../../components/map/TripPointPickerSheet.vue", import.meta.url), "utf8");
 const card = readFileSync(new URL("../../components/map/SavedTripBookmarkCard.vue", import.meta.url), "utf8");
 
 describe("saved trip bookmarks", () => {
-  it("shows at most two trips without a pre-open scrollbar and keeps a full-list action", () => {
-    const desktopSection = view.slice(
-      view.indexOf('class="user-map-view__saved-trips user-map-view__saved-trips--desktop"'),
-      view.indexOf('class="user-map-view__saved-trips user-map-view__saved-trips--mobile"'),
-    );
-    expect(desktopSection).toContain("savedTrips.slice(0, 2)");
-    expect(view).toContain("savedTrips.slice(0, 2)");
-    expect(view).not.toContain("نمایش سفرهای بیشتر");
-    expect(view).toContain("class=\"user-map-view__saved-trips-all\"");
-    expect(view).toContain(".user-map-view__saved-trips-list { display: grid; gap: .4rem; min-width: 0; }");
-    expect(view).not.toContain(".user-map-view__saved-trips-list { display: grid; gap: .4rem; min-width: 0; max-height:");
-    expect(view).toContain("@click=\"openAllSavedTrips\"");
-    expect(view).toContain("'user-map-view__point-picker--saved-trips': tripPickerSavedTripsActive");
-    expect(view).toContain("user-map-view__saved-trips-full-list");
-    expect(view).not.toContain("user-map-view__saved-trips-dialog");
-    expect(view).toContain("padding: .05rem .15rem .15rem .05rem");
-    expect(view).toContain("overflow-y: auto; overscroll-behavior: contain; padding: .1rem .1rem .25rem"); // Scrolling belongs to the opened full list only.
-    expect(view).toContain("max-height: min(72dvh, 34rem)");
-    expect(view).toContain("class=\"user-map-view__saved-trips user-map-view__saved-trips--desktop\"");
-    expect(view).toContain("v-if=\"savedTrips.length > 2\" class=\"user-map-view__saved-trips-actions\"");
-    expect(view).toContain("user-map-view__point-picker--saved-trips .user-map-view__saved-trips-full-list");
-    expect(view).toContain("class=\"user-map-view__saved-trips-full-back\"");
-    expect(view).toContain("class=\"user-map-view__saved-trips-actions user-map-view__saved-trips-actions--mobile-footer\"");
-    expect(view).toContain("</div>\n      <div v-if=\"isPhone && savedTrips.length > 2 && !tripPickerSavedTripsActive && !tripPickerSearchActive\"");
-    expect(view).toContain("@media (min-width: 600px)");
+  it("keeps a short preview in the picker and opens the complete list as a dedicated sheet view", () => {
+    expect(sheet).toContain("savedTrips.slice(0, 2)");
+    expect(sheet).toContain("@click=\"showAllTrips\"");
+    expect(sheet).toContain("function showAllTrips(): void {");
+    expect(sheet).toContain("view.value = \"all-trips\"");
+    expect(sheet).toContain("emit(\"saved-trips-active\", true)");
+    expect(sheet).toContain("function returnToOverview(): void {");
+    expect(sheet).toContain("emit(\"saved-trips-active\", false)");
+    expect(sheet).toContain("v-for=\"trip in savedTrips\"");
+    expect(sheet).toContain("هنوز سفری نشانک نشده است.");
+    expect(sheet).toContain('role="list"');
+    expect(sheet).toContain('aria-label="همهٔ سفرهای نشانک‌شده"');
+    expect(sheet).toContain('id="trip-picker-all-trips"');
+    expect(sheet).toContain('aria-label="همهٔ سفرهای نشانک‌شده" tabindex="-1"');
+    expect(view).toContain("@saved-trips-active=\"tripPickerSavedTripsActive = $event");
+    expect(view).toContain('@update:expanded="tripPickerSheetExpanded = $event"');
+    expect(view).toContain("@select-trip=\"chooseSavedTrip\"");
+    expect(view).toContain("@edit-trip=\"updateSavedTripNames\"");
+    expect(view).toContain("@delete-trip=\"deleteSavedTripById\"");
+    expect(sheet).toContain(".trip-picker__all-trips { flex: 1 1 auto");
+    expect(sheet).toContain("overflow-y: auto; overscroll-behavior: contain");
+    expect(view).toContain("new ResizeObserver(update)");
   });
 
-  it("provides route selection and edit/delete actions that persist bookmark changes", () => {
+  it("persists edits and deletions per account and restores the selected route safely", () => {
+    expect(view).toContain("borobiya:saved-trips:");
+    expect(view).toContain("function updateSavedTripNames(update:");
+    expect(view).toContain("trip.originLabel = update.originLabel.trim()");
+    expect(view).toContain("trip.destinationLabel = update.destinationLabel.trim()");
+    expect(view).toContain("function deleteSavedTripById(id: string): void");
+    expect(view).toContain("persistSavedTrips();");
+    expect(view).toContain("function chooseSavedTrip(trip: SavedTrip): void");
+    expect(view).toContain("journey.select(trip.destination)");
+    expect(view).toContain("journey.setManualOrigin(trip.origin)");
+    expect(view).toContain("journey.routesVisible.value = true");
+  });
+
+  it("exposes accessible, separate selection and management actions on each bookmark", () => {
     expect(card).toContain('<article class="saved-trip-card" role="listitem">');
-    expect(card).toContain('<div class="saved-trip-card__select" role="button" tabindex="0"');
-    expect(card).not.toContain('<button class="saved-trip-card__select"');
+    expect(card).toContain('<button type="button" class="saved-trip-card__select"');
+    expect(card).not.toContain('role="button"');
     expect(card).toContain('@click="selectTrip"');
-    expect(card).toContain('@keydown.enter.prevent="selectTrip"');
-    expect(card).toContain('@keydown.space.prevent="selectTrip"');
     expect(card).toContain('emit("select", props.trip)');
-    expect(card).toContain('@click.stop'); // The menu remains a separate action without selecting the trip.
+    expect(card).toContain('@click.stop');
     expect(card).toContain("@click=\"$emit('edit', trip)\"");
     expect(card).toContain("@click=\"$emit('delete', trip)\"");
-    expect(card).not.toContain("saved-trip-card__caption");
-    expect(card).not.toContain("مبدأ سفر");
-    expect(card).not.toContain("mdi-chevron-left");
-    expect(card).not.toContain("saved-trip-card__open");
-    expect(card).toContain("padding: .35rem .5rem");
-    expect(card).toContain("flex: 0 0 34px; width: 34px; height: 34px;");
-    expect(view).toContain("function saveEditedTrip(): void");
-    expect(view).toContain("function confirmDeleteSavedTrip(): void");
-    expect(view).toContain("persistSavedTrips();");
-    expect(view).toContain("function chooseSavedTripFromFullList(trip: SavedTrip): void");
+    expect(card).toContain("focus-visible");
+    expect(card).toContain("forced-colors");
+  });
+
+  it("declares and emits the state events wired by the map view", () => {
+    const parsed = parse(sheet, { filename: "TripPointPickerSheet.vue" });
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.descriptor.template).not.toBeNull();
+    for (const event of ["search-active", "saved-trips-active", "select-search-result", "select-trip", "edit-trip", "delete-trip"]) {
+      expect(sheet).toContain(`\"${event}\":`);
+    }
   });
 });

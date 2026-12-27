@@ -6,6 +6,7 @@ import { compileStyle, parse } from "vue/compiler-sfc";
 const sidebar = readFileSync(new URL("./MapProposalSidebar.vue", import.meta.url), "utf8");
 const app = readFileSync(new URL("../../App.vue", import.meta.url), "utf8");
 const map = readFileSync(new URL("../../views/_user/UserMapView.vue", import.meta.url), "utf8");
+const tripPicker = readFileSync(new URL("../map/TripPointPickerSheet.vue", import.meta.url), "utf8");
 const shell = readFileSync(new URL("../../styles/tailwind.css", import.meta.url), "utf8");
 const network = readFileSync(new URL("./NetworkStatusIcon.vue", import.meta.url), "utf8");
 
@@ -88,7 +89,7 @@ describe("map-only proposal notifications", () => {
     expect(phone).toMatch(/\.maplibregl-ctrl-top-right\)\s*\{[^}]*inset-block-end: calc\(4\.25rem/);
     expect(phone).toContain('right: calc(7.75rem + env(safe-area-inset-right, 0px));');
     expect(phone).not.toContain('.user-map-view__search-action');
-    expect(phone).toContain('.user-map-view__trip-sheet-handle');
+    expect(tripPicker).toContain('.trip-picker__header');
     expect(phone).toContain('bottom: calc(var(--bb-map-trip-picker-height, 21rem) + .75rem)');
     expect(phone).toContain('.maplibregl-ctrl-bottom-right');
   });

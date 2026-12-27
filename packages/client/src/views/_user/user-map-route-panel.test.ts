@@ -35,7 +35,9 @@ describe("progressive trip planning and editing", () => {
     expect(map).toContain("borobiya:saved-trips:");
     expect(map).toContain("@bookmark-trip=\"bookmarkCurrentTrip\"");
     expect(map).toContain("function chooseSavedTrip(trip: SavedTrip): void");
-    expect(map).toContain('aria-label="سفرهای ذخیره‌شده"');
+    const picker = readFileSync(new URL("../../components/map/TripPointPickerSheet.vue", import.meta.url), "utf8");
+    expect(map).toContain("<TripPointPickerSheet");
+    expect(picker).toContain('aria-label="همهٔ سفرهای نشانک‌شده"');
   });
 
   it("uses one nonmodal responsive sheet for point and travel, with full-size controls", () => {
@@ -143,12 +145,13 @@ describe("progressive trip planning and editing", () => {
 
   it("preserves search, Back, GPS warnings and arrival while changing steps", () => {
     expect(sheet).toContain('class="point-route__search point-route__search--mobile" :model-value="searchTerm"');
-    expect(sheet).toContain('@keydown.enter.prevent="emit(\'search-submit\')"');
+    const searchField = readFileSync(new URL("../../components/map/PointSearchField.vue", import.meta.url), "utf8");
+    expect(searchField).toContain('@keydown.enter.prevent="$emit(\'submit\')"');
     expect(map).toContain(':search-term="placeSearch.term.value"');
     expect(map).toContain('@search-update="placeSearch.update" @search-submit="placeSearch.run()"');
     expect(map).toContain('function openRouteSearch(): void { void selectTool("search"); }');
-    expect(map).toContain('class="user-map-view__trip-search-panel"');
-    expect(map.match(/<PlaceSearchPanel\b/g)).toHaveLength(2);
+    expect(map).toContain('@search-focus="openRouteSearch"');
+    expect(map.match(/<PlaceSearchPanel\b/g)).toHaveLength(1);
     expect(map).toContain('function openRouteSearch(): void { void selectTool("search"); }');
     expect(map).toContain('journey.gpsWarning.value');
     expect(map).toContain('navigationAlert.playArrival()');
@@ -216,7 +219,7 @@ describe("progressive trip planning and editing", () => {
 
   it("keeps search inside the trip sheet; History and Sharing use their tabs", () => {
     expect(map).not.toContain('id="map-tool-search"');
-    expect(map).toContain('user-map-view__point-picker--expanded');
+    expect(map).toContain('user-map-view__trip-picker-host--expanded');
     expect(map).toContain(':id="`map-mode-${item.id}`"');
     expect(map).toContain('modelValue: activeTool.value === "search"');
     expect(map).toContain('modelValue: activeTool.value === "history"');

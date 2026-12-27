@@ -8,6 +8,8 @@ const app = readFileSync(new URL("../../App.vue", import.meta.url), "utf8");
 const shell = readFileSync(new URL("../../styles/tailwind.css", import.meta.url), "utf8");
 const sosTrigger = readFileSync(new URL("../../components/sos/SosTriggerButton.vue", import.meta.url), "utf8");
 const playbackPanel = readFileSync(new URL("../../components/map/HistoryPlaybackPanel.vue", import.meta.url), "utf8");
+const tripPicker = readFileSync(new URL("../../components/map/TripPointPickerSheet.vue", import.meta.url), "utf8");
+const tripPickerCss = css(tripPicker, "TripPointPickerSheet.vue");
 const sidebar = readFileSync(new URL("../../components/shell/MapSidebar.vue", import.meta.url), "utf8");
 
 function css(source: string, filename: string): string {
@@ -77,11 +79,12 @@ describe("mobile map viewport and overlay tools", () => {
     expect(view).toContain('else if (next === "history") { void selectTool("history"); frameCamera(); }');
     expect(view).not.toContain('id="map-tool-search"');
     expect(view).not.toContain('user-map-view__search-action');
-    expect(view).toContain('class="user-map-view__trip-search-panel"');
+    expect(view).toContain('class="user-map-view__trip-picker-host"');
     expect(view).toContain('tripPickerSearchActive');
-    expect(view).toContain('user-map-view__point-picker--expanded');
-    expect(view).toContain('@focus="openTripPickerSearch"');
-    expect(view).toContain('function toggleTripPickerSheet(): void');
+    expect(view).toContain('user-map-view__trip-picker-host--expanded');
+    expect(view).toContain('@search-active="tripPickerSearchActive = $event');
+    expect(tripPicker).toContain('@focus="openSearch"');
+    expect(tripPicker).toContain('function openSearch(): void {');
     expect(view).not.toContain('user-map-view__dock-frame');
     expect(view).not.toContain('v-bottom-navigation');
     expect(view).not.toContain('user-map-view__mission-search');
@@ -90,7 +93,7 @@ describe("mobile map viewport and overlay tools", () => {
       if (tool !== "live") expect(view).toContain(`activeTool === '${tool}'`);
       else expect(view).toContain('activeTool.value === "live"');
     }
-    expect(view).toContain('v-show="!isPhone || activeTool ===');
+    expect(view).toContain('v-show="isPhone ? activeTool === \'search\' : mode !== \'trips\'"');
     expect(view).toContain('class="user-map-view__history-dialog"');
     expect(view).toContain('v-bind="isPhone ? phoneHistoryDialogProps : {}"');
     expect(view).toContain('modelValue: activeTool.value === "history"');
@@ -132,32 +135,23 @@ describe("mobile map viewport and overlay tools", () => {
     expect(view).toContain('if (isPhone.value && activeTool.value === "history") closeTool()');
   });
 
-  it("keeps trip confirmation visible and scrolls overflowing chooser content without a scrollbar", () => {
-    const phoneMap = view.split("@media (max-width: 599px) {")[1]!;
-    expect(phoneMap).toContain(".user-map-view__point-picker-content {");
-    expect(phoneMap).toContain("flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;");
-    expect(phoneMap).toContain("-webkit-overflow-scrolling: touch; scrollbar-width: none;");
-    expect(phoneMap).toContain(".user-map-view__point-picker-content::-webkit-scrollbar { display: none; }");
-    expect(phoneMap).toContain(".user-map-view__point-picker--expanded:not(.user-map-view__point-picker--searching):not(.user-map-view__point-picker--saved-trips) .user-map-view__point-picker-content {");
-    expect(phoneMap).toContain("flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;");
-    expect(phoneMap).toContain("max-height: min(100dvh, 44rem)");
-    expect(view.indexOf("class=\"user-map-view__point-picker-content\"")).toBeLessThan(view.indexOf("class=\"user-map-view__trip-picker-confirm\""));
-    expect(phoneMap).toContain("flex: 0 0 24px; align-items: center; justify-content: center; gap: .4rem;");
-    expect(phoneMap).toContain("width: 44px; min-width: 44px; height: 24px; min-height: 24px;");
-    expect(view).not.toContain("user-map-view__trip-sheet-step");
-    expect(phoneMap).toContain(".user-map-view__point-picker--searching .user-map-view__point-picker-content { display: none; }");
-    expect(phoneMap).toContain(".user-map-view__trip-picker-confirm { padding-top: .5rem; }");
-    expect(view).toContain(".user-map-view__trip-picker-confirm-button:disabled { opacity: .48; cursor: not-allowed; }");
-    expect(view).toContain("transition: height .52s cubic-bezier(.22, 1, .36, 1)");
-    expect(view).toContain("setTimeout(finishTripPickerSheetTransition, 560)");
-    expect(view).toContain("function measureCollapsedTripPickerHeight(el: HTMLElement): number");
-    expect(view).toContain('el.style.removeProperty("--bb-trip-picker-collapsed-height");');
-    expect(view).toContain("watch([savedPlaces, savedTrips]");
-    expect(view).toContain("requestAnimationFrame(() => tripPickerObserverUpdate?.())");
-    expect(view).toContain("{ deep: true, flush: \"post\" }");
-    expect(view).not.toContain("user-map-view__point-picker-controls");
-    expect(view).toContain(".user-map-view--trip-sheet-fullscreen { z-index: 1200; }");
-    expect(sidebar).toContain("z-index: 1100");
+  it("keeps trip confirmation pinned while search and saved-trip lists scroll", () => {
+    expect(tripPicker).toContain(`<footer v-if="view !== 'all-trips'" class="trip-picker__footer">`);
+    expect(tripPicker).toContain('id="map-trip-picker-confirm"');
+    expect(tripPicker).toContain(':disabled="!preview || moving"');
+    expect(tripPickerCss).toContain('.trip-picker__card[data-v-map-mobile]');
+    expect(tripPickerCss).toContain('display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; flex-direction: column; overflow: hidden;');
+    expect(tripPickerCss).toContain('flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;');
+    expect(tripPickerCss).toContain('border-top: 1px solid var(--bb-color-outline');
+    expect(tripPickerCss).toContain('safe-area-inset-bottom');
+    expect(tripPickerCss).toContain('min-height: 46px');
+    expect(tripPickerCss).toContain('.trip-picker__search--results');
+    expect(tripPickerCss).toContain('height: 100dvh; max-height: 100dvh;');
+    expect(view).toContain('watch([savedPlaces, savedTrips]');
+    expect(view).toContain('requestAnimationFrame(() => tripPickerObserverUpdate?.())');
+    expect(view).toContain('tripPickerObserver = new ResizeObserver(update)');
+    expect(view).toContain('.user-map-view--trip-sheet-fullscreen { z-index: 1200; }');
+    expect(sidebar).toContain('z-index: 1100');
   });
 
   it("opens complete history in a full-screen dialog, with one safe-area scroll surface", () => {
@@ -213,10 +207,9 @@ describe("mobile map viewport and overlay tools", () => {
     expect(drawerCss).toContain('safe-area-inset-bottom');
     expect(drawerCss).toContain('forced-colors: active');
     const phoneMap = view.split("@media (max-width: 599px) {")[1]!;
-    expect(phoneMap).toContain('.user-map-view__trip-sheet-handle {');
-    expect(phoneMap).toContain('width: 2.35rem; height: .25rem; border-radius: 999px;');
+    expect(tripPickerCss).toContain('.trip-picker__subnav');
     expect(phoneMap).toContain('bottom: calc(var(--bb-map-trip-picker-height, 21rem) + 4.25rem)');
-    expect(css(view, "UserMapView.vue")).toContain('.user-map-view__trip-sheet-handle[data-v-map-mobile]');
+    expect(css(view, "UserMapView.vue")).toContain('.user-map-view__trip-picker-host[data-v-map-mobile]');
   });
 
   it("keeps the SOS and map action row above the measured guidance sheet", () => {
@@ -242,9 +235,9 @@ describe("mobile map viewport and overlay tools", () => {
     expect(phoneMap).toContain(".maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib");
     expect(phoneMap).toContain("max-width: calc(100vw - 11.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));"); // Real OSM/OpenMapTiles credit must not cover the action rail.
     expect(phoneMap).toMatch(/\.maplibregl-ctrl-bottom-left\)\s*\{\s*bottom: calc\(\.75rem/);
-    expect(phoneMap).toContain('.user-map-view__trip-sheet-handle {');
+    expect(tripPickerCss).toContain('.trip-picker__header');
     expect(view).not.toContain('.user-map-view__search-action');
-    expect(view).toContain('.user-map-view__point-picker--expanded');
+    expect(view).toContain('.user-map-view__trip-picker-host--expanded');
     expect(phoneMap).not.toContain('.user-map-view__dock-frame');
     expect(phoneMap).toContain(":is(.user-map-view__search-dialog, .user-map-view__history-dialog, .user-map-view__live-dialog).v-dialog > .v-overlay__content");
     expect(phoneMap).toContain(".v-dialog > .v-overlay__content > .v-card > .v-card-text");

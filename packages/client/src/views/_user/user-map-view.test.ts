@@ -23,15 +23,15 @@ function body(name: string): string {
 }
 
 describe("UserMapView live overlay", () => {
-  it("keeps bookmarked trips compact by default and provides one all-trips full-sheet action", () => {
-    expect(view).toContain('savedTrips.slice(0, 2)');
-    expect(view).not.toContain("نمایش سفرهای بیشتر");
-    expect(view).toContain("@click=\"openAllSavedTrips\"");
-    expect(view).toContain("tripPickerSavedTripsActive.value = true");
-    expect(view).toContain("tripPickerSheetExpanded.value = true");
-    expect(view).toContain('v-show="!tripPickerSavedTripsActive && (!isPhone || !tripPickerSearchActive)"');
-    expect(view).toContain('v-if="tripPickerSavedTripsActive" class="user-map-view__saved-trips-full-list"');
-    expect(view).toContain('.user-map-view__point-picker--saved-trips .user-map-view__saved-trips-full-list');
+  it("keeps saved trips in the rebuilt trip-picker flow", () => {
+    const picker = readFileSync(new URL("../../components/map/TripPointPickerSheet.vue", import.meta.url), "utf8");
+    expect(view).toContain("<TripPointPickerSheet");
+    expect(view).toContain("@select-trip=\"chooseSavedTrip\"");
+    expect(picker).toContain("savedTrips.slice(0, 2)");
+    expect(picker).toContain("@click=\"showAllTrips\"");
+    expect(picker).toContain("view.value = \"all-trips\"");
+    expect(picker).toContain("emit(\"saved-trips-active\", true)");
+    expect(view).toContain("@saved-trips-active=");
   });
 
   it("formats repeated route ETA updates through the shared time formatter", () => {
@@ -148,8 +148,10 @@ describe("UserMapView live overlay", () => {
 
   it("renders search results and an explicit return-to-track action without mounting the map", () => {
     const search = readFileSync(new URL("../../components/map/PlaceSearchPanel.vue", import.meta.url), "utf8");
-    expect(view).toContain('<PlaceSearchPanel :api="placeSearch" :ready="!!map" :distance-origin="searchDistanceOrigin"');
-    expect(view).toContain('class="user-map-view__trip-search-panel"');
+    const picker = readFileSync(new URL("../../components/map/TripPointPickerSheet.vue", import.meta.url), "utf8");
+    expect(picker).toContain('<PlaceSearchPanel class="trip-picker__search-panel"');
+    expect(view).toContain('@focus-result="selectPlace"');
+    expect(view).toContain('@select-search-result="chooseTripSearchResult"');
     expect(search).toContain('distanceLabel(place)');
     expect(search).toContain('haversineMetres(origin, { lat: place.lat, lon: place.lon })');
     expect(view).toContain('usePlaceSearch({');

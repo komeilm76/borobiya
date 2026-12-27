@@ -5,6 +5,7 @@ import { compileStyle, compileTemplate, parse } from "vue/compiler-sfc";
 const sos = readFileSync(new URL("../components/sos/SosRequestSheet.vue", import.meta.url), "utf8");
 const mission = readFileSync(new URL("../views/_user/UserMissionView.vue", import.meta.url), "utf8");
 const trips = readFileSync(new URL("../views/_user/UserMapView.vue", import.meta.url), "utf8");
+const tripPicker = readFileSync(new URL("../components/map/TripPointPickerSheet.vue", import.meta.url), "utf8");
 const pin = readFileSync(new URL("../components/map/MapCenterPin.vue", import.meta.url), "utf8");
 const controls = readFileSync(new URL("../components/map/MapPointPickerControls.vue", import.meta.url), "utf8");
 const selectionPin = readFileSync(new URL("./selection-pin.ts", import.meta.url), "utf8");
@@ -119,12 +120,13 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(trips).toContain('if (isOriginActive) {\n      if (originPickMode.value !== "direct") return;');
     expect(trips).toContain('chooseOrigin({ lat: location.lat, lon: location.lng });');
     expect(trips).toContain('function confirmTripCenter(): void {');
-    expect(trips).toContain('journey.select(point);');
+    expect(trips).toContain('applyTripDestination(point);');
     expect(trips).toContain('missionActive.value || journey.navigating.value || journey.navigationPending.value ||');
     expect(trips).toContain('auth.user.role === "user" && !missionShare.verified');
     expect(trips).toContain('tripCenterPreview.value = centerPinPoint(map.value);');
-    expect(trips).toContain('id="map-trip-picker-confirm"');
-    expect(trips).toContain('@click="confirmActiveTripCenter"');
+    expect(tripPicker).toContain('id="map-trip-picker-confirm"');
+    expect(trips).toContain('@confirm-center="confirmActiveTripCenter"');
+    expect(tripPicker).toContain('@click="$emit(\'confirm-center\')"');
     expect(trips).not.toContain('setTripPickMode');
     expect(trips).not.toContain('MapPointPickerControls');
     expect(trips).toContain('top: auto; left: 0; right: 0; bottom: 0; transform: none; z-index: 15;');
@@ -135,7 +137,8 @@ describe("two explicit, switchable map point selection modes", () => {
   it("shares an accessible two-method chooser and separates moving from confirming", () => {
     for (const source of [sos, mission]) expect(source).toContain("<MapPointPickerControls");
     expect(trips).not.toContain("MapPointPickerControls");
-    expect(trips).toContain('class="user-map-view__trip-picker-confirm-button"');
+    expect(trips).toContain("<TripPointPickerSheet");
+    expect(tripPicker).toContain('class="trip-picker__confirm"');
     expect(sos.indexOf('<MapPointPickerControls')).toBeLessThan(sos.indexOf('<MapCanvas'));
     expect(sos).toContain('<template #map>'); // SOS shows the method before the map, then confirmation after it.
     expect(controls.indexOf('<slot name="map" />')).toBeLessThan(controls.indexOf('class="point-picker__center"'));
@@ -150,7 +153,8 @@ describe("two explicit, switchable map point selection modes", () => {
     expect(controls).toContain(':aria-pressed="mode === \'direct\'"');
     expect(controls).toContain('@click="$emit(\'mode\', \'center\')"');
     expect(controls).toContain('@click="$emit(\'mode\', \'direct\')"');
-    expect(trips).toContain('class="user-map-view__trip-picker-confirm-button"');
+    expect(trips).toContain("<TripPointPickerSheet");
+    expect(tripPicker).toContain('class="trip-picker__confirm"');
   });
 
   it("removes the impractical keyboard-movement action without disabling keyboard map navigation", () => {

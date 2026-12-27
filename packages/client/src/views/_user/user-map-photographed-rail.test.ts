@@ -31,7 +31,7 @@ describe("photographed mission and sharing map controls", () => {
     expect(share).toContain('inset-block-end: calc(7.75rem + env(safe-area-inset-bottom, 0px));');
     expect(block(controls, '.user-map-view__recenter')).toContain('inset-block-end: calc(.75rem + env(safe-area-inset-bottom, 0px));');
     expect(phone).not.toContain('.user-map-view__search-action');
-    expect(phone).toContain('.user-map-view__point-picker--expanded');
+    expect(phone).toContain('.user-map-view__trip-picker-host--expanded');
     expect(block(phone, '.user-map-view--mission-active.user-map-view--mission-steps .user-map-view__share'))
       .toContain('right: calc(.75rem + env(safe-area-inset-right, 0px)); left: auto;');
     // A 361px CSS viewport: each 48px hit target has an 8px gap to its neighbor.

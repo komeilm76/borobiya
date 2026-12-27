@@ -1,7 +1,6 @@
 <template>
   <article class="saved-trip-card" role="listitem">
-    <div class="saved-trip-card__select" role="button" tabindex="0"
-      @click="selectTrip" @keydown.enter.prevent="selectTrip" @keydown.space.prevent="selectTrip">
+    <button type="button" class="saved-trip-card__select" @click="selectTrip">
       <span class="saved-trip-card__icon" aria-hidden="true"><v-icon icon="mdi-map-marker-path" size="21" /></span>
       <span class="saved-trip-card__details">
         <span class="saved-trip-card__route">
@@ -10,7 +9,7 @@
           <strong>{{ trip.destinationLabel }}</strong>
         </span>
       </span>
-    </div>
+    </button>
     <v-menu location="bottom end">
       <template #activator="{ props: menuProps }">
         <v-btn v-bind="menuProps" class="saved-trip-card__menu" icon="mdi-dots-vertical" size="small" variant="text"

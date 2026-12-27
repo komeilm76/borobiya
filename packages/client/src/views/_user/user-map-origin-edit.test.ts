@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const view = readFileSync(new URL("./UserMapView.vue", import.meta.url), "utf8");
+const picker = readFileSync(new URL("../../components/map/TripPointPickerSheet.vue", import.meta.url), "utf8");
 
 describe("editing a trip origin", () => {
   it("opens the origin picker over the existing trip and applies the new start", () => {
@@ -20,7 +21,8 @@ describe("editing a trip origin", () => {
     expect(view).not.toContain("onOriginMapClick");
     expect(view).not.toContain("direct-hint="); // Trip selection guidance belongs outside this sheet.
     expect(view).not.toContain("MapPointPickerControls");
-    expect(view).toContain('class="user-map-view__trip-picker-confirm-button"');
+    expect(view).toContain("<TripPointPickerSheet");
+    expect(picker).toContain('class="trip-picker__confirm"');
     expect(view).toContain("(!journey.point.value || originPickerOpen)");
     expect(chooseOrigin).toContain("journey.setManualOrigin(selected)");
     expect(hold).toContain("const isOriginActive = originPickerOpen.value ||");

@@ -56,7 +56,7 @@ describe("mission steps beside Navigate's bottom dock", () => {
     expect(rule(shell, '.app-shell--map:has(.user-map-view--mission-steps) .sos-fab.sos-fab'))
       .toContain('var(--bb-map-mission-sheet-height, 15rem) + 4rem');
     expect(map).not.toContain('.user-map-view__search-action');
-    expect(map).toContain('.user-map-view__point-picker--open');
+    expect(map).toContain('.user-map-view__trip-picker-host');
     expect(rule(steps, '.mission-desk--steps-visible .mission-desk__legend-action'))
       .toContain('var(--bb-map-mission-sheet-height, 15rem) + 4rem');
     expect(rule(steps, '.mission-desk--steps-visible .mission-desk__info-action'))

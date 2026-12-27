@@ -33,7 +33,7 @@ describe("selected trip footer actions", () => {
   it("keeps search in the phone header but removes the desktop header and search icon", () => {
     const header = sheet.slice(sheet.indexOf("<header class=\"point-route__header\">"), sheet.indexOf("</header>"));
     expect(header).toContain('class="point-route__search point-route__search--mobile" :model-value="searchTerm"');
-    expect(header).toContain('aria-label="جست‌وجوی مقصد یا مکان"');
+    expect(header).toContain(':ariaLabel="\'جست‌وجوی مقصد یا مکان\'"');
     expect(sheet).not.toContain("point-route__search--desktop");
     expect(sheet).not.toContain("emit('search')");
     expect(sheet).toContain(".point-route__header { display: none;");

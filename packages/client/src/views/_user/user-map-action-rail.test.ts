@@ -41,7 +41,7 @@ describe("all map tabs share an accessible action rail", () => {
     expect(phone).toContain('bottom: min(calc(var(--bb-map-mission-sheet-height, 15rem) + 7.5rem),');
     expect(phone).toContain('.user-map-view--mission-steps:has(.mission-desk__map-focus--pair) .user-map-view__share');
     expect(phone).not.toContain(".user-map-view__search-action");
-    expect(phone).toContain(".user-map-view__point-picker--expanded");
+    expect(phone).toContain(".user-map-view__trip-picker-host--expanded");
     expect(phone).toContain("right: calc(7.75rem + env(safe-area-inset-right, 0px));");
     expect(rule(shell, ".app-shell--map .sos-fab.sos-fab"))
       .toContain("inset-block-end: calc(4.25rem + env(safe-area-inset-bottom, 0px));");

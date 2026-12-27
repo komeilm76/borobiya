@@ -14,11 +14,15 @@ describe("manual travel origin map picker", () => {
     expect(sheet).toContain("مسیر پیش‌نمایش");
     expect(sheet).toContain("شروع راهبری از GPS");
     expect(sheet).toContain("شروع و انتظار برای GPS");
-    expect(map).toContain(":aria-label=\"tripStep === 'origin' ? 'انتخاب مبدأ سفر روی نقشه' : 'انتخاب مقصد سفر روی نقشه'\"");
-    expect(map).not.toContain("MapPointPickerControls"); // Selection modes are controlled by the map-level toggle.
-    expect(map).toContain('class="user-map-view__trip-picker-confirm-button"');
-    expect(map).toContain('@click="confirmActiveTripCenter"');
-    expect(map).toContain('v-if="globalPickMode === \'center\' && !tripPickerSavedTripsActive && !tripPickerSearchActive"');
+    const picker = readFileSync(new URL("../components/map/TripPointPickerSheet.vue", import.meta.url), "utf8");
+    expect(map).toContain("<TripPointPickerSheet");
+    expect(map).toContain(':step="tripStep" :pick-mode="globalPickMode"');
+    expect(map).toContain('@confirm-center="confirmActiveTripCenter"');
+    expect(picker).toContain('id="map-trip-picker-confirm"');
+    expect(picker).toContain('@click="$emit(\'confirm-center\')"');
+    expect(map).toContain('@toggle-pick-mode="toggleGlobalPickMode"');
+    expect(map).toContain('@use-gps-origin="useGpsOriginFromPicker"');
+    expect(map).not.toContain("MapPointPickerControls"); // The rebuilt sheet owns picker instructions and confirmation.
     expect(map).toContain('@choose-origin="openOriginPicker" @choose-destination="openDestinationPicker" @use-gps-origin="useGpsOrigin"');
     expect(map).toContain('journey.setManualOrigin(selected)');
     expect(map).toContain('journey.setManualOrigin(null)');
@@ -45,7 +49,7 @@ describe("manual travel origin map picker", () => {
     expect(map).toContain('if ((isPhone.value || originPickerOpen.value) &&');
     expect(map.indexOf('else if (originPickerOpen.value) cancelOriginPicker()'))
       .toBeLessThan(map.indexOf('else if (activeTool.value) closeTool()'));
-    expect(map).toContain('class="user-map-view__point-picker user-map-view__point-picker--open"');
+    expect(map).toContain('class="user-map-view__trip-picker-host"');
     expect(map).toContain('.user-map-view--picking-origin .user-map-view__search { display: none !important; }');
     expect(map).toContain('.user-map-view--picking-origin .user-map-view__search { display: none !important; }');
     expect(map).toContain(':global(.user-map-view--picking-origin .maplibregl-marker *) { pointer-events: none !important; }');

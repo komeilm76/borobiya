@@ -100,7 +100,7 @@ describe("show all current POIs on the map", () => {
     expect(view).not.toContain(':search-place="isSelectedSearchDestination ? journey.knownPlace.value : null"');
     expect(view).toContain(':search-term="placeSearch.term.value"');
     expect(view).toContain('@search-update="placeSearch.update"');
-    expect(card).toContain('aria-label="جست‌وجوی مقصد یا مکان"');
+    expect(card).toContain(':ariaLabel="\'جست‌وجوی مقصد یا مکان\'"');
     expect(card).toContain("{{ destinationAddress }}");
     const header = card.slice(card.indexOf('<header class="point-route__header">'), card.indexOf("</header>"));
     expect(header).toContain("point-route__search");
