@@ -3,17 +3,19 @@
     role="region" :aria-label="step === 'origin' ? 'انتخاب مبدأ سفر' : 'انتخاب مقصد سفر'"
     dir="rtl" @keydown.esc.stop.prevent="handleEscape">
     <v-card class="trip-picker__card bb-floating-card bb-map-navigation-card" rounded="xl" elevation="3">
-      <div v-if="view === 'search'" class="trip-picker__subnav">
-        <v-btn variant="text" color="primary" prepend-icon="mdi-arrow-right" rounded="lg" @click="returnToOverview">
-          بازگشت به انتخاب {{ endpointName }}
-        </v-btn>
-      </div>
-      <div v-else-if="view === 'all-trips'" class="trip-picker__subnav">
-        <v-btn variant="text" color="primary" prepend-icon="mdi-arrow-right" rounded="lg" @click="returnToOverview">
-          بازگشت به انتخاب {{ endpointName }}
-        </v-btn>
-        <strong>همهٔ سفرهای نشانک‌شده</strong>
-      </div>
+      <Transition name="trip-picker-subnav" mode="out-in">
+        <div v-if="view === 'search'" key="search-subnav" class="trip-picker__subnav">
+          <v-btn variant="text" color="primary" prepend-icon="mdi-arrow-right" rounded="lg" @click="returnToOverview">
+            بازگشت به انتخاب {{ endpointName }}
+          </v-btn>
+        </div>
+        <div v-else-if="view === 'all-trips'" key="trips-subnav" class="trip-picker__subnav">
+          <v-btn variant="text" color="primary" prepend-icon="mdi-arrow-right" rounded="lg" @click="returnToOverview">
+            بازگشت به انتخاب {{ endpointName }}
+          </v-btn>
+          <strong>همهٔ سفرهای نشانک‌شده ({{ savedTrips.length }})</strong>
+        </div>
+      </Transition>
 
       <div v-if="view !== 'all-trips'" class="trip-picker__search" :class="{ 'trip-picker__search--results': view === 'search' }">
         <PlaceSearchPanel class="trip-picker__search-panel" :api="placeSearch" :ready="mapReady" :compact="true"
@@ -23,71 +25,81 @@
           @select-for-trip="$emit('select-search-result', $event)" @show-all="$emit('show-search-results-on-map')" />
       </div>
 
-      <div v-if="view === 'all-trips'" id="trip-picker-all-trips" class="trip-picker__all-trips" role="list"
-        aria-label="همهٔ سفرهای نشانک‌شده" tabindex="-1">
-        <SavedTripBookmarkCard v-for="trip in savedTrips" :key="trip.id" :trip="trip"
-          @select="$emit('select-trip', $event)" @edit="beginEditTrip" @delete="beginDeleteTrip" />
-        <p v-if="!savedTrips.length" class="trip-picker__empty">هنوز سفری نشانک نشده است.</p>
-      </div>
+      <Transition name="trip-picker-view" mode="out-in" @after-enter="focusViewAfterEnter">
+        <TransitionGroup v-if="view === 'all-trips'" key="all-trips" name="trip-picker-trip" tag="div"
+          id="trip-picker-all-trips" class="trip-picker__all-trips" role="list"
+          aria-label="همهٔ سفرهای نشانک‌شده" tabindex="-1">
+          <SavedTripBookmarkCard v-for="trip in savedTrips" :key="trip.id" :trip="trip"
+            @select="$emit('select-trip', $event)" @edit="beginEditTrip" @delete="beginDeleteTrip" />
+          <p v-if="!savedTrips.length" key="empty-trips" class="trip-picker__empty">هنوز مسیری نشانک نشده است. مسیرهای پرتکرارتان را ذخیره کنید تا بعداً با یک لمس انتخاب شوند.</p>
+        </TransitionGroup>
 
-      <div v-else-if="view === 'overview'" ref="overviewRef" class="trip-picker__overview" tabindex="-1">
-        <section v-if="savedPlaces.length || preview || pickMode === 'direct'" class="trip-picker__section" aria-labelledby="saved-places-title">
-          <div class="trip-picker__section-heading">
-            <div class="trip-picker__section-title">
-              <h3 id="saved-places-title">مکان‌های ذخیره‌شده</h3>
-              <span class="trip-picker__count" :aria-label="`${savedPlaces.length} مکان ذخیره‌شده`">{{ savedPlaces.length }}</span>
+        <div v-else-if="view === 'overview'" key="overview" ref="overviewRef" class="trip-picker__overview" tabindex="-1">
+          <section v-if="savedPlaces.length || preview || pickMode === 'direct'" class="trip-picker__section" aria-labelledby="saved-places-title">
+            <div class="trip-picker__section-heading">
+              <div class="trip-picker__section-title">
+                <h3 id="saved-places-title">مکان‌های ذخیره‌شده</h3>
+                <span class="trip-picker__count" :aria-label="`${savedPlaces.length} مکان ذخیره‌شده`">{{ savedPlaces.length }}</span>
+              </div>
+              <v-btn size="small" :variant="savePlacePickPending ? 'tonal' : 'text'" color="primary" rounded="lg"
+                :prepend-icon="savePlacePickPending ? 'mdi-close' : 'mdi-bookmark-plus-outline'"
+                :aria-pressed="savePlacePickPending" :aria-label="savePlacePickPending ? 'لغو انتخاب نقطه برای ذخیره' : 'ذخیرهٔ مکان'"
+                :disabled="pickMode === 'center' && !preview" @click="beginSavePlace">{{ savePlacePickPending ? 'لغو انتخاب' : 'ذخیرهٔ مکان' }}</v-btn>
             </div>
-            <v-btn size="small" :variant="savePlacePickPending ? 'tonal' : 'text'" color="primary" rounded="lg"
-              :prepend-icon="savePlacePickPending ? 'mdi-close' : 'mdi-bookmark-plus-outline'"
-              :aria-pressed="savePlacePickPending" :aria-label="savePlacePickPending ? 'لغو انتخاب نقطه برای ذخیره' : 'ذخیرهٔ مکان'"
-              :disabled="pickMode === 'center' && !preview" @click="beginSavePlace">{{ savePlacePickPending ? 'لغو انتخاب' : 'ذخیرهٔ مکان' }}</v-btn>
-          </div>
-          <div class="trip-picker__places" role="list" aria-label="مکان‌های ذخیره‌شده" tabindex="0" @wheel="scrollSavedPlaces">
-            <div v-for="place in savedPlaces" :key="place.id" class="trip-picker__place" role="listitem">
-              <button type="button" class="trip-picker__place-select" :aria-label="`انتخاب ${place.label} به‌عنوان ${endpointName}`"
-                @click="$emit('select-saved-place', place)">
-                <span class="trip-picker__place-icon" :style="place.color ? { '--place-color': place.color } : undefined" aria-hidden="true">
-                  <v-icon :icon="place.icon || 'mdi-map-marker-outline'" size="15" />
-                </span>
-                <span>{{ place.label }}</span>
-              </button>
-              <v-menu location="bottom end">
-                <template #activator="{ props: menuProps }">
-                  <v-btn v-bind="menuProps" icon="mdi-dots-vertical" size="small" variant="text"
-                    :aria-label="`گزینه‌های مکان ${place.label}`" title="گزینه‌های مکان" @click.stop />
-                </template>
-                <v-list density="compact" dir="rtl">
-                  <v-list-item prepend-icon="mdi-pencil-outline" title="ویرایش" @click="beginEditPlace(place)" />
-                  <v-list-item prepend-icon="mdi-delete-outline" title="حذف" base-color="error" @click="placeToDelete = place" />
-                </v-list>
-              </v-menu>
+            <TransitionGroup name="trip-picker-place" tag="div" class="trip-picker__places" role="list"
+              aria-label="مکان‌های ذخیره‌شده" tabindex="0" @wheel="scrollSavedPlaces">
+              <div v-for="(place, index) in savedPlaces" :key="place.id" class="trip-picker__place" role="listitem"
+                :style="{ '--trip-picker-order': index }">
+                <button type="button" class="trip-picker__place-select" :aria-label="`انتخاب ${place.label} به‌عنوان ${endpointName}`"
+                  @click="$emit('select-saved-place', place)">
+                  <span class="trip-picker__place-icon" :style="place.color ? { '--place-color': place.color } : undefined" aria-hidden="true">
+                    <v-icon :icon="place.icon || 'mdi-map-marker-outline'" size="15" />
+                  </span>
+                  <span>{{ place.label }}</span>
+                </button>
+                <v-menu location="bottom end">
+                  <template #activator="{ props: menuProps }">
+                    <v-btn v-bind="menuProps" icon="mdi-dots-vertical" size="small" variant="text"
+                      :aria-label="`گزینه‌های مکان ${place.label}`" title="گزینه‌های مکان" @click.stop />
+                  </template>
+                  <v-list density="compact" dir="rtl">
+                    <v-list-item prepend-icon="mdi-pencil-outline" title="ویرایش" @click="beginEditPlace(place)" />
+                    <v-list-item prepend-icon="mdi-delete-outline" title="حذف" base-color="error" @click="placeToDelete = place" />
+                  </v-list>
+                </v-menu>
+              </div>
+            </TransitionGroup>
+          </section>
+          <section v-if="savedTrips.length" class="trip-picker__section" aria-labelledby="saved-trips-title">
+            <div class="trip-picker__section-heading">
+              <div class="trip-picker__section-title">
+                <h3 id="saved-trips-title">سفرهای نشانک‌شده</h3>
+                <span class="trip-picker__count" :aria-label="`${savedTrips.length} سفر نشانک‌شده`">{{ savedTrips.length }}</span>
+              </div>
+              <v-btn v-if="savedTrips.length > 2" size="small" variant="text" color="primary" rounded="lg"
+                @click="showAllTrips">نمایش همه ({{ savedTrips.length }})</v-btn>
             </div>
-          </div>
-        </section>
-        <section v-if="savedTrips.length" class="trip-picker__section" aria-labelledby="saved-trips-title">
-          <div class="trip-picker__section-heading">
-            <h3 id="saved-trips-title">سفرهای نشانک‌شده</h3>
-            <v-btn v-if="savedTrips.length > 2" size="small" variant="text" color="primary" rounded="lg"
-              @click="showAllTrips">نمایش همه ({{ savedTrips.length }})</v-btn>
-          </div>
-          <div class="trip-picker__trip-list" role="list">
-            <SavedTripBookmarkCard v-for="trip in savedTrips.slice(0, 2)" :key="trip.id" :trip="trip"
-              @select="$emit('select-trip', $event)" @edit="beginEditTrip" @delete="beginDeleteTrip" />
-          </div>
-        </section>
-        <p v-else class="trip-picker__empty">سفرهای نشانک‌شده پس از ذخیرهٔ مسیر اینجا نمایش داده می‌شوند.</p>
-      </div>
-
-      <footer v-if="view !== 'all-trips' && (error || (view === 'overview' && pickMode === 'center'))" class="trip-picker__footer">
-        <p v-if="error" class="trip-picker__error" role="alert">{{ error }}</p>
-        <div class="trip-picker__footer-actions">
-          <v-btn v-if="view === 'overview' && pickMode === 'center'" id="map-trip-picker-confirm"
-            class="trip-picker__confirm" color="primary" variant="flat" rounded="lg"
-            prepend-icon="mdi-check-circle-outline" :disabled="!preview || moving" @click="$emit('confirm-center')">
-            {{ confirmLabel }}
-          </v-btn>
+            <TransitionGroup name="trip-picker-trip" tag="div" class="trip-picker__trip-list" role="list">
+              <SavedTripBookmarkCard v-for="trip in savedTrips.slice(0, 2)" :key="trip.id" :trip="trip"
+                @select="$emit('select-trip', $event)" @edit="beginEditTrip" @delete="beginDeleteTrip" />
+            </TransitionGroup>
+          </section>
+          <p v-if="!savedTrips.length" class="trip-picker__empty">سفرهای نشانک‌شده پس از ذخیرهٔ مسیر اینجا نمایش داده می‌شوند.</p>
         </div>
-      </footer>
+      </Transition>
+
+      <Transition name="trip-picker-footer">
+        <footer v-if="view !== 'all-trips' && (error || (view === 'overview' && pickMode === 'center'))" class="trip-picker__footer">
+          <p v-if="error" class="trip-picker__error" role="alert">{{ error }}</p>
+          <div class="trip-picker__footer-actions">
+            <v-btn v-if="view === 'overview' && pickMode === 'center'" id="map-trip-picker-confirm"
+              class="trip-picker__confirm" color="primary" variant="flat" rounded="lg"
+              prepend-icon="mdi-check-circle-outline" :disabled="!preview || moving" @click="$emit('confirm-center')">
+              {{ confirmLabel }}
+            </v-btn>
+          </div>
+        </footer>
+      </Transition>
     </v-card>
 
     <v-dialog v-model="placeEditorOpen" max-width="28rem" dir="rtl" @after-enter="focusPlaceName"
@@ -211,6 +223,9 @@ const view = ref<"overview" | "search" | "all-trips">("overview");
 const overviewRef = ref<HTMLElement | null>(null);
 const endpointName = computed(() => props.step === "origin" ? "مبدأ" : "مقصد");
 const confirmLabel = computed(() => props.step === "origin" ? "تأیید مبدأ" : "تأیید مقصد");
+function focusViewAfterEnter(element: Element): void {
+  (element as HTMLElement).focus({ preventScroll: true });
+}
 function setExpanded(value: boolean): void { emit("update:expanded", value); }
 function openSearch(): void {
   if (props.savePlacePickPending) emit("cancel-save-place-pick");
@@ -405,6 +420,22 @@ function confirmDeleteTrip(): void {
 }
 @media (prefers-reduced-motion: no-preference) {
   .trip-picker, .trip-picker__card { transition: height .28s cubic-bezier(.2, .75, .25, 1), max-height .28s ease, border-radius .22s ease; }
+  .trip-picker-view-enter-active, .trip-picker-view-leave-active,
+  .trip-picker-subnav-enter-active, .trip-picker-subnav-leave-active,
+  .trip-picker-footer-enter-active, .trip-picker-footer-leave-active {
+    transition: opacity .18s ease, transform .22s cubic-bezier(.2, .75, .25, 1);
+  }
+  .trip-picker-view-enter-from, .trip-picker-view-leave-to,
+  .trip-picker-subnav-enter-from, .trip-picker-subnav-leave-to,
+  .trip-picker-footer-enter-from, .trip-picker-footer-leave-to { opacity: 0; transform: translateY(7px); }
+  .trip-picker-place-enter-active, .trip-picker-place-leave-active,
+  .trip-picker-trip-enter-active, .trip-picker-trip-leave-active {
+    transition: opacity .2s ease, transform .22s cubic-bezier(.2, .75, .25, 1);
+    transition-delay: calc(var(--trip-picker-order, 0) * 28ms);
+  }
+  .trip-picker-place-enter-from, .trip-picker-place-leave-to,
+  .trip-picker-trip-enter-from, .trip-picker-trip-leave-to { opacity: 0; transform: translateY(6px) scale(.98); }
+  .trip-picker-place-move, .trip-picker-trip-move { transition: transform .22s cubic-bezier(.2, .75, .25, 1); }
 }
 @media (forced-colors: active) {
   .trip-picker__place, .trip-picker__place-icon { border: 1px solid CanvasText; }

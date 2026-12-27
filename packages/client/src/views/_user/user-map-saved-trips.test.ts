@@ -19,7 +19,7 @@ describe("saved trip bookmarks", () => {
     expect(sheet).not.toContain('querySelector<HTMLElement>(".trip-picker__search-panel input")');
     expect(sheet).toContain("emit(\"saved-trips-active\", false)");
     expect(sheet).toContain("v-for=\"trip in savedTrips\"");
-    expect(sheet).toContain("هنوز سفری نشانک نشده است.");
+    expect(sheet).toContain("هنوز مسیری نشانک نشده است. مسیرهای پرتکرارتان را ذخیره کنید تا بعداً با یک لمس انتخاب شوند.");
     expect(sheet).toContain('role="list"');
     expect(sheet).toContain('aria-label="همهٔ سفرهای نشانک‌شده"');
     expect(sheet).toContain('id="trip-picker-all-trips"');
@@ -114,6 +114,17 @@ describe("saved trip bookmarks", () => {
     expect(card).toContain("@click=\"$emit('delete', trip)\"");
     expect(card).toContain("focus-visible");
     expect(card).toContain("forced-colors");
+  });
+
+  it("animates picker state and bookmark changes while respecting reduced-motion preferences", () => {
+    expect(sheet).toContain('<Transition name="trip-picker-view" mode="out-in"');
+    expect(sheet).toContain('<Transition name="trip-picker-subnav" mode="out-in">');
+    expect(sheet).toContain('<TransitionGroup name="trip-picker-place"');
+    expect(sheet).toContain('<TransitionGroup name="trip-picker-trip"');
+    expect(sheet).toContain(".trip-picker-view-enter-active");
+    expect(sheet).toContain(".trip-picker-place-move");
+    expect(sheet).toContain("@media (prefers-reduced-motion: no-preference)");
+    expect(sheet).toContain("function focusViewAfterEnter(element: Element): void {");
   });
 
   it("declares and emits the state events wired by the map view", () => {
