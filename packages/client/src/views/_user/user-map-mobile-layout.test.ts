@@ -136,7 +136,7 @@ describe("mobile map viewport and overlay tools", () => {
   });
 
   it("keeps trip confirmation pinned while search and saved-trip lists scroll", () => {
-    expect(tripPicker).toContain(`<footer v-if="view !== 'all-trips'" class="trip-picker__footer">`);
+    expect(tripPicker).toContain(`<footer v-if="view !== 'all-trips' && (error || (view === 'overview' && pickMode === 'center'))" class="trip-picker__footer">`);
     expect(tripPicker).toContain('id="map-trip-picker-confirm"');
     expect(tripPicker).toContain(':disabled="!preview || moving"');
     expect(tripPickerCss).toContain('.trip-picker__card[data-v-map-mobile]');

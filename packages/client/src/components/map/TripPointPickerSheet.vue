@@ -31,12 +31,14 @@
       </div>
 
       <div v-else-if="view === 'overview'" ref="overviewRef" class="trip-picker__overview" tabindex="-1">
-        <section v-if="savedPlaces.length || preview" class="trip-picker__section" aria-labelledby="saved-places-title">
+        <section v-if="savedPlaces.length || preview || pickMode === 'direct'" class="trip-picker__section" aria-labelledby="saved-places-title">
           <div class="trip-picker__section-heading">
             <h3 id="saved-places-title">مکان‌های ذخیره‌شده</h3>
-            <v-btn v-if="preview" size="small" variant="text" color="primary" rounded="lg"
-              prepend-icon="mdi-bookmark-plus-outline" @click="beginSavePlace">ذخیرهٔ نقطه</v-btn>
-            <span v-else>{{ savedPlaces.length }}</span>
+            <span class="trip-picker__count" :aria-label="`${savedPlaces.length} مکان ذخیره‌شده`">{{ savedPlaces.length }}</span>
+            <v-btn size="small" :variant="savePlacePickPending ? 'tonal' : 'text'" color="primary" rounded="lg"
+              :prepend-icon="savePlacePickPending ? 'mdi-close' : 'mdi-bookmark-plus-outline'"
+              :aria-pressed="savePlacePickPending" :aria-label="savePlacePickPending ? 'لغو انتخاب نقطه برای ذخیره' : 'ذخیرهٔ مکان'"
+              :disabled="pickMode === 'center' && !preview" @click="beginSavePlace">{{ savePlacePickPending ? 'لغو انتخاب' : 'ذخیرهٔ مکان' }}</v-btn>
           </div>
           <div class="trip-picker__places" role="list">
             <div v-for="place in savedPlaces" :key="place.id" class="trip-picker__place" role="listitem">
@@ -74,7 +76,7 @@
         <p v-else class="trip-picker__empty">سفرهای نشانک‌شده پس از ذخیرهٔ مسیر اینجا نمایش داده می‌شوند.</p>
       </div>
 
-      <footer v-if="view !== 'all-trips'" class="trip-picker__footer">
+      <footer v-if="view !== 'all-trips' && (error || (view === 'overview' && pickMode === 'center'))" class="trip-picker__footer">
         <p v-if="error" class="trip-picker__error" role="alert">{{ error }}</p>
         <div class="trip-picker__footer-actions">
           <v-btn v-if="view === 'overview' && pickMode === 'center'" id="map-trip-picker-confirm"
@@ -174,6 +176,8 @@ const props = defineProps<{
   mapReady: boolean;
   moving: boolean;
   preview: Point | null;
+  savePoint: Point | null;
+  savePlacePickPending: boolean;
   error: string | null;
   savedPlaces: SavedPlace[];
   savedTrips: SavedTrip[];
@@ -188,6 +192,8 @@ const emit = defineEmits<{
   "saved-trips-active": [value: boolean];
   close: [];
   "confirm-center": [];
+  "request-save-place-point": [];
+  "cancel-save-place-pick": [];
   "focus-result": [place: GeocodeResult];
   "select-search-result": [place: GeocodeResult];
   "show-search-results-on-map": [];
@@ -204,12 +210,14 @@ const endpointName = computed(() => props.step === "origin" ? "مبدأ" : "مق
 const confirmLabel = computed(() => props.step === "origin" ? "تأیید مبدأ" : "تأیید مقصد");
 function setExpanded(value: boolean): void { emit("update:expanded", value); }
 function openSearch(): void {
+  if (props.savePlacePickPending) emit("cancel-save-place-pick");
   view.value = "search";
   emit("search-active", true);
   emit("saved-trips-active", false);
   setExpanded(true);
 }
 function showAllTrips(): void {
+  if (props.savePlacePickPending) emit("cancel-save-place-pick");
   view.value = "all-trips";
   emit("search-active", false);
   emit("saved-trips-active", true);
@@ -227,7 +235,8 @@ watch(() => props.step, () => {
   if (view.value !== "all-trips") returnToOverview();
 });
 function handleEscape(): void {
-  if (view.value !== "overview") returnToOverview();
+  if (props.savePlacePickPending) emit("cancel-save-place-pick");
+  else if (view.value !== "overview") returnToOverview();
   else if (props.canClose) emit("close");
 }
 
@@ -243,12 +252,25 @@ function iconLabel(icon: string): string {
   return ({ "mdi-home": "خانه", "mdi-briefcase": "کار", "mdi-star": "ستاره", "mdi-heart": "قلب",
     "mdi-map-marker": "نشانگر", "mdi-hospital-box": "درمانگاه", "mdi-school": "مدرسه", "mdi-cart": "فروشگاه" } as Record<string, string>)[icon] ?? "مکان";
 }
-function beginSavePlace(): void {
-  if (!props.preview) return;
+function openSavePlaceEditor(): void {
   placeBeingEdited.value = null;
   placeDraft.value = { label: "", icon: "mdi-star", color: "#7C3AED" };
   placeEditorOpen.value = true;
 }
+function beginSavePlace(): void {
+  if (props.savePlacePickPending) {
+    emit("cancel-save-place-pick");
+    return;
+  }
+  if (props.preview || props.savePoint) {
+    openSavePlaceEditor();
+    return;
+  }
+  if (props.pickMode === "direct") emit("request-save-place-point");
+}
+watch(() => props.savePoint, (point) => {
+  if (point) openSavePlaceEditor();
+});
 function beginEditPlace(place: SavedPlace): void {
   placeBeingEdited.value = place;
   placeDraft.value = { label: place.label, icon: place.icon ?? "mdi-star", color: place.color ?? "#7C3AED" };
@@ -258,7 +280,7 @@ function savePlace(): void {
   const label = placeDraft.value.label.trim();
   if (!label) return;
   const existing = placeBeingEdited.value;
-  const point = existing ?? props.preview;
+  const point = existing ?? props.savePoint ?? props.preview;
   if (!point) return;
   emit("save-place", { id: existing?.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     label, lat: point.lat, lon: point.lon, icon: placeDraft.value.icon, color: placeDraft.value.color });
@@ -310,9 +332,12 @@ function confirmDeleteTrip(): void {
 .trip-picker__overview, .trip-picker__all-trips { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: .35rem .8rem .65rem; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
 .trip-picker__section { min-width: 0; margin-top: .3rem; }
-.trip-picker__section-heading { display: flex; align-items: center; justify-content: space-between; gap: .4rem; min-height: 32px; }
-.trip-picker__section-heading h3 { margin: 0; font-size: .82rem; font-weight: 850; }
-.trip-picker__section-heading > span { color: rgb(var(--v-theme-on-surface-variant)); font-size: .8rem; }
+.trip-picker__section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; min-height: 32px; }
+.trip-picker__section-heading h3 { margin: 0; margin-inline-end: auto; font-size: .82rem; font-weight: 850; }
+.trip-picker__count { display: inline-grid; place-items: center; flex: 0 0 auto; min-width: 1.75rem; height: 1.75rem;
+  padding-inline: .4rem; border: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .24));
+  border-radius: 999px; background: rgb(var(--v-theme-surface)); color: rgb(var(--v-theme-on-surface));
+  font-size: .8rem; font-weight: 850; line-height: 1; }
 .trip-picker__places { display: flex; flex-wrap: nowrap; gap: .4rem; overflow-x: auto; padding: .15rem 0 .3rem; scrollbar-width: none; }
 .trip-picker__places::-webkit-scrollbar { display: none; }
 .trip-picker__place { display: flex; align-items: center; flex: 0 0 auto; min-width: 0; min-height: 32px; max-width: 13rem;

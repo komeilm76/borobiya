@@ -48,6 +48,30 @@ describe("saved trip bookmarks", () => {
     expect(card).toContain("width: 36px; height: 36px");
   });
 
+  it("shows a readable count alongside save, and supports saving a directly touched map point", () => {
+    expect(sheet).toContain("savedPlaces.length || preview || pickMode === 'direct'");
+    expect(sheet).toContain('class="trip-picker__count"');
+    expect(sheet).toContain("`${savedPlaces.length} مکان ذخیره‌شده`");
+    expect(sheet).toContain("rgb(var(--v-theme-on-surface))");
+    expect(sheet).toContain("@click=\"beginSavePlace\"");
+    expect(sheet).not.toContain('v-if="preview" size="small" variant="text" color="primary"');
+    expect(sheet).toContain('"request-save-place-point": []');
+    expect(sheet).toContain('"cancel-save-place-pick": []');
+    expect(sheet).toContain("watch(() => props.savePoint, (point) => {");
+    expect(sheet).toContain("const point = existing ?? props.savePoint ?? props.preview;");
+    expect(view).toContain('@request-save-place-point="requestSavePlacePoint"');
+    expect(view).toContain('@cancel-save-place-pick="cancelSavePlacePick"');
+    expect(view).toContain(':save-point="savePlacePoint" :save-place-pick-pending="savePlacePickPending"');
+    expect(view).toContain("if (savePlacePickPending.value) {");
+    expect(view).toContain('savePlacePoint.value = { lat: location.lat, lon: location.lng };');
+    expect(view).toContain('@save-place="savePickedPlace"');
+  });
+
+  it("omits the confirmation footer in direct touch mode unless it contains an error", () => {
+    expect(sheet).toContain('v-if="view !== \'all-trips\' && (error || (view === \'overview\' && pickMode === \'center\'))"');
+    expect(sheet).toContain('v-if="view === \'overview\' && pickMode === \'center\'" id="map-trip-picker-confirm"');
+  });
+
   it("persists edits and deletions per account and restores the selected route safely", () => {
     expect(view).toContain("borobiya:saved-trips:");
     expect(view).toContain("function updateSavedTripNames(update:");

@@ -61,7 +61,9 @@ describe("manual travel origin map picker", () => {
     expect(map).toContain(':global(.user-map-view--picking-origin .maplibregl-marker *) { pointer-events: none !important; }');
     expect(map).toContain('if (activeTool.value) closeTool(false)');
     expect(map).toContain('if (!open) cancelOriginPicker(false)');
-    expect(map).toContain('if (next !== "trips") { tripPickerOpen.value = false;');
+    expect(map).toContain('if (next !== "trips") { cancelSavePlacePick(); tripPickerOpen.value = false;');
+    expect(map).toContain('if (savePlacePickPending.value) {');
+    expect(map).toContain('savePlacePoint.value = { lat: location.lat, lon: location.lng };');
     const clearRoute = map.slice(map.indexOf("function clearPointRoute(): void {"), map.indexOf("function focusDestinationMarker(): void {"));
     expect(clearRoute).toContain("cancelOriginPicker(false);");
     expect(clearRoute).toContain("journey.setManualOrigin(null);");

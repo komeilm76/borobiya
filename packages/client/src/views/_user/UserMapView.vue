@@ -53,19 +53,19 @@
       <TripPointPickerSheet :key="auth.user?.id ?? 'guest'"
         :can-close="originPickerOpen"
         :step="tripStep" :pick-mode="globalPickMode" :map-ready="!!map" :moving="mapMoving"
-        :preview="activeTripCenterPreview" :error="activeTripPickError"
-        :saved-places="savedPlaces" :saved-trips="savedTrips" :place-search="placeSearch"
+        :preview="activeTripCenterPreview" :save-point="savePlacePoint" :save-place-pick-pending="savePlacePickPending"
+        :error="activeTripPickError" :saved-places="savedPlaces" :saved-trips="savedTrips" :place-search="placeSearch"
         :distance-origin="searchDistanceOrigin" :distance-caption="searchDistanceCaption"
         :expanded="tripPickerSheetExpanded"
         @update:expanded="tripPickerSheetExpanded = $event"
         @search-active="tripPickerSearchActive = $event; if ($event) tripPickerSavedTripsActive = false"
         @saved-trips-active="tripPickerSavedTripsActive = $event; if ($event) tripPickerSearchActive = false"
-        @close="cancelOriginPicker()"
+        @close="cancelOriginPicker()" @request-save-place-point="requestSavePlacePoint" @cancel-save-place-pick="cancelSavePlacePick"
         @confirm-center="confirmActiveTripCenter"
         @focus-result="selectPlace" @select-search-result="chooseTripSearchResult"
         @show-search-results-on-map="showTripSearchResultsOnMap"
         @select-saved-place="chooseSavedPlace" @select-trip="chooseSavedTrip"
-        @save-place="upsertSavedPlace" @delete-place="deleteSavedPlace"
+        @save-place="savePickedPlace" @delete-place="deleteSavedPlace"
         @edit-trip="updateSavedTripNames" @delete-trip="deleteSavedTripById" />
     </div>
     <nav class="user-map-view__modes" aria-label="بخش‌های نقشه" dir="rtl">
@@ -491,6 +491,16 @@ const mode = computed<MapMode>(() => {
   return modeAvailability.value.trips ? "trips" : "sharing";
 });
 const originPickerOpen = ref(false);
+const savePlacePickPending = ref(false);
+const savePlacePoint = ref<PickedMapPoint | null>(null);
+function requestSavePlacePoint(): void {
+  savePlacePoint.value = null;
+  savePlacePickPending.value = true;
+}
+function cancelSavePlacePick(): void {
+  savePlacePickPending.value = false;
+  savePlacePoint.value = null;
+}
 interface HoldSelectIndicator { x: number; y: number; startedAt: number; progress: number }
 const holdSelectIndicator = ref<HoldSelectIndicator | null>(null);
 let holdProgressFrame = 0;
@@ -583,6 +593,7 @@ onBeforeUnmount(() => {
 const originPickMode = globalPickMode;
 const tripPickMode = globalPickMode;
 function toggleGlobalPickMode(): void {
+  cancelSavePlacePick();
   const next: MapPickMode = globalPickMode.value === "center" ? "direct" : "center";
   globalPickMode.value = next;
   originPickError.value = null;
@@ -624,6 +635,7 @@ function openOriginPicker(): void {
 }
 function cancelOriginPicker(restoreFocus = true): void {
   if (!originPickerOpen.value) return;
+  cancelSavePlacePick();
   originPickerOpen.value = false;
   tripPickerOpen.value = false;
   tripPickerSheetExpanded.value = false;
@@ -779,6 +791,7 @@ function deleteSavedTripById(id: string): void {
   persistSavedTrips();
 }
 watch(() => auth.user?.id, () => {
+  cancelSavePlacePick();
   savedPlaces.value = loadSavedPlaces();
   savedTrips.value = loadSavedTrips();
   tripPickerSavedTripsActive.value = false;
@@ -791,11 +804,16 @@ function upsertSavedPlace(place: SavedPlace): void {
   else savedPlaces.value[index] = place;
   persistSavedPlaces();
 }
+function savePickedPlace(place: SavedPlace): void {
+  upsertSavedPlace(place);
+  cancelSavePlacePick();
+}
 function deleteSavedPlace(id: string): void {
   savedPlaces.value = savedPlaces.value.filter((place) => place.id !== id);
   persistSavedPlaces();
 }
 function chooseSavedPlace(place: SavedPlace): void {
+  cancelSavePlacePick();
   const point = { lat: place.lat, lon: place.lon };
   if (tripStep.value === "origin") chooseOrigin(point);
   else applyTripDestination(point);
@@ -911,6 +929,7 @@ function confirmTripCenter(): void {
   applyTripDestination(point);
 }
 function chooseTripSearchResult(place: GeocodeResult): void {
+  cancelSavePlacePick();
   const current = placeSearch.results.value.find((hit) => hit.placeId === place.placeId) ??
     placeSearch.mapResults.value.find((hit) => hit.placeId === place.placeId);
   if (current !== place) return;
@@ -965,7 +984,7 @@ function chooseMode(next: MapMode): void {
   void router.push({ path: "/_user/map", query: workspaceTabQuery(route.query, next) });
 }
 watch(mode, (next) => {
-  if (next !== "trips") { tripPickerOpen.value = false; tripCenterPreview.value = null; cancelOriginPicker(false); }
+  if (next !== "trips") { cancelSavePlacePick(); tripPickerOpen.value = false; tripCenterPreview.value = null; cancelOriginPicker(false); }
   if (next !== "sharing") shareSuccess.value = null;
   if (next === "missions") {
     if (mapTripSession.navigating.value) clearPointRoute();
@@ -1486,6 +1505,7 @@ function bookmarkCurrentTrip(): void {
   persistSavedTrips();
 }
 function chooseSavedTrip(trip: SavedTrip): void {
+  cancelSavePlacePick();
   if (!map.value || !auth.user?.id || mode.value !== "trips" || missionActive.value ||
     journey.navigating.value || journey.navigationPending.value ||
     (auth.user.role === "user" && !missionShare.verified)) return;
@@ -2539,6 +2559,16 @@ function attachHold(instance: MapLibreMap): () => void {
     if (!auth.user?.id || missionActive.value || mode.value !== "trips" ||
       (auth.user.role === "user" && !missionShare.verified) ||
       journey.navigating.value || journey.navigationPending.value || map.value !== instance) return;
+    if (savePlacePickPending.value) {
+      if (globalPickMode.value !== "direct") { cancelSavePlacePick(); return; }
+      const rect = canvas.getBoundingClientRect();
+      const location = instance.unproject([x - rect.left, y - rect.top]);
+      const bounds = instance.getMaxBounds();
+      if (bounds && !bounds.contains(location)) return;
+      savePlacePoint.value = { lat: location.lat, lon: location.lng };
+      savePlacePickPending.value = false;
+      return;
+    }
     const isOriginActive = originPickerOpen.value ||
       (mode.value === "trips" && !journey.point.value && tripStep.value === "origin");
     if (isOriginActive) {
