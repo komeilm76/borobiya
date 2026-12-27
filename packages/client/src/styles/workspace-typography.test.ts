@@ -40,6 +40,7 @@ describe("user/admin workspace typography", () => {
     let count = 0;
     let compactDispatchFacts = 0;
     let compactSosHeadings = 0;
+    let compactSavedPlaceLabels = 0;
     for (const directory of [...pages, ...widgets]) {
       for (const name of readdirSync(join(src, directory)).filter((file) => file.endsWith(".vue"))) {
         const path = `${directory}/${name}`;
@@ -59,15 +60,22 @@ describe("user/admin workspace typography", () => {
             const start = source.indexOf(selector);
             return start !== -1 && match.index > start && match.index < source.indexOf("}", start);
           });
+          const savedPlaceLabelStart = source.indexOf(".trip-picker__place-select > span:last-child {");
+          const isCompactSavedPlaceLabel = path === "components/map/TripPointPickerSheet.vue" &&
+            savedPlaceLabelStart !== -1 && match.index > savedPlaceLabelStart && match.index < source.indexOf("}", savedPlaceLabelStart);
           if (isDispatchFacts) compactDispatchFacts++;
           if (isSosHeading) compactSosHeadings++;
-          expect(Number(match[1]), `${path}: ${match[0]}`).toBeGreaterThanOrEqual(isDispatchFacts || isSosHeading ? 0.75 : 0.8);
+          if (isCompactSavedPlaceLabel) compactSavedPlaceLabels++;
+          expect(Number(match[1]), `${path}: ${match[0]}`).toBeGreaterThanOrEqual(
+            isDispatchFacts || isSosHeading ? 0.75 : isCompactSavedPlaceLabel ? 0.72 : 0.8
+          );
           count++;
         }
       }
     }
     expect(compactDispatchFacts).toBe(2); // Only distance and the one-line date/rating; both scale with rem.
     expect(compactSosHeadings).toBe(2); // Incident description and fact labels only.
+    expect(compactSavedPlaceLabels).toBe(1); // The compact map chip label is the only reviewed workspace exception.
     expect(count).toBeGreaterThan(200);
     const playback = read("components/map/HistoryPlaybackPanel.vue");
     expect(playback).toMatch(/\.history-playback__field input\s*\{[^}]*font-size: 1rem;/);

@@ -55,7 +55,7 @@
         @search-active="tripPickerSearchActive = $event; if ($event) tripPickerSavedTripsActive = false"
         @saved-trips-active="tripPickerSavedTripsActive = $event; if ($event) tripPickerSearchActive = false"
         @close="cancelOriginPicker()" @toggle-pick-mode="toggleGlobalPickMode"
-        @confirm-center="confirmActiveTripCenter" @use-gps-origin="useGpsOriginFromPicker"
+        @confirm-center="confirmActiveTripCenter"
         @focus-result="selectPlace" @select-search-result="chooseTripSearchResult"
         @show-search-results-on-map="showTripSearchResultsOnMap"
         @select-saved-place="chooseSavedPlace" @select-trip="chooseSavedTrip"
@@ -850,17 +850,6 @@ function showTripSearchResultsOnMap(): void {
   void showAllSearchResults();
 }
 // globalPickMode is shared with originPickMode
-function useGpsOriginFromPicker(): void {
-  if (journey.navigating.value || missionActive.value) return;
-  const shouldOpenDestination = !journey.point.value;
-  if (shouldOpenDestination) {
-    pendingTripOrigin.value = null;
-    tripStep.value = "destination";
-    syncPendingOriginMarker();
-  } else journey.setManualOrigin(null);
-  cancelOriginPicker(!shouldOpenDestination);
-  if (shouldOpenDestination) openDestinationPicker();
-}
 function openDestinationPicker(): void {
   if (!map.value || !auth.user?.id || mode.value !== "trips" || missionActive.value ||
     journey.navigating.value || journey.navigationPending.value ||

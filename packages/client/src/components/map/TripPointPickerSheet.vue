@@ -52,7 +52,6 @@
       </div>
 
       <div v-else-if="view === 'overview'" ref="overviewRef" class="trip-picker__overview" tabindex="-1">
-        <p class="trip-picker__search-hint">نام مکان یا خیابان را جست‌وجو کنید؛ یا از مکان‌های ذخیره‌شده و سفرهای قبلی استفاده کنید.</p>
         <section v-if="savedPlaces.length || preview" class="trip-picker__section" aria-labelledby="saved-places-title">
           <div class="trip-picker__section-heading">
             <h3 id="saved-places-title">مکان‌های ذخیره‌شده</h3>
@@ -103,10 +102,6 @@
           {{ mapInstruction }}
         </p>
         <div class="trip-picker__footer-actions">
-          <v-btn v-if="step === 'origin'" class="trip-picker__gps" variant="tonal" color="primary" rounded="lg"
-            prepend-icon="mdi-crosshairs-gps" :disabled="!mapReady" @click="$emit('use-gps-origin')">
-            مبدأ من GPS
-          </v-btn>
           <v-btn v-if="view === 'overview' && pickMode === 'center'" id="map-trip-picker-confirm"
             class="trip-picker__confirm" color="primary" variant="flat" rounded="lg"
             prepend-icon="mdi-check-circle-outline" :disabled="!preview || moving" @click="$emit('confirm-center')">
@@ -219,7 +214,6 @@ const emit = defineEmits<{
   close: [];
   "toggle-pick-mode": [];
   "confirm-center": [];
-  "use-gps-origin": [];
   "focus-result": [place: GeocodeResult];
   "select-search-result": [place: GeocodeResult];
   "show-search-results-on-map": [];
@@ -362,31 +356,29 @@ function confirmDeleteTrip(): void {
 .trip-picker__search-panel { width: 100%; min-width: 0; }
 .trip-picker__overview, .trip-picker__all-trips { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: .35rem .8rem .65rem; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
-.trip-picker__search-hint { margin: 0 0 .4rem; color: rgb(var(--v-theme-on-surface)); font-size: .82rem; font-weight: 550; line-height: 1.5; }
 .trip-picker__section { min-width: 0; margin-top: .3rem; }
 .trip-picker__section-heading { display: flex; align-items: center; justify-content: space-between; gap: .4rem; min-height: 32px; }
 .trip-picker__section-heading h3 { margin: 0; font-size: .82rem; font-weight: 850; }
 .trip-picker__section-heading > span { color: rgb(var(--v-theme-on-surface-variant)); font-size: .8rem; }
 .trip-picker__places { display: flex; flex-wrap: nowrap; gap: .4rem; overflow-x: auto; padding: .15rem 0 .3rem; scrollbar-width: none; }
 .trip-picker__places::-webkit-scrollbar { display: none; }
-.trip-picker__place { display: flex; align-items: center; flex: 0 0 auto; min-width: 0; min-height: 38px; max-width: 13rem;
+.trip-picker__place { display: flex; align-items: center; flex: 0 0 auto; min-width: 0; min-height: 32px; max-width: 13rem;
   border: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .14)); border-radius: 12px; background: rgb(var(--v-theme-surface)); }
-.trip-picker__place-select { display: flex; align-items: center; gap: .35rem; min-width: 0; min-height: 38px; padding: .2rem .45rem;
+.trip-picker__place-select { display: flex; align-items: center; gap: .18rem; min-width: 0; min-height: 32px; padding: .1rem .18rem;
   border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.trip-picker__place-select > span:last-child { overflow: hidden; max-width: 8rem; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; font-weight: 700; }
-.trip-picker__place-icon { display: grid; place-items: center; flex: 0 0 24px; width: 24px; height: 24px; border-radius: 9px;
+.trip-picker__place-select > span:last-child { overflow: hidden; max-width: 8rem; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; font-weight: 700; }
+.trip-picker__place-icon { display: grid; place-items: center; flex: 0 0 20px; width: 20px; height: 20px; border-radius: 9px;
   color: var(--place-color, rgb(var(--v-theme-primary))); background: color-mix(in srgb, var(--place-color, rgb(var(--v-theme-primary))) 14%, transparent); }
-.trip-picker__place :deep(.v-btn) { flex: 0 0 34px; width: 34px; height: 34px; }
+.trip-picker__place :deep(.v-btn) { flex: 0 0 30px; width: 30px; height: 30px; }
 .trip-picker__trip-list, .trip-picker__all-trips { display: flex; flex-direction: column; gap: .25rem; }
 .trip-picker__empty { margin: .4rem 0; color: rgb(var(--v-theme-on-surface)); font-size: .8rem; line-height: 1.5; }
-.trip-picker__footer { flex: 0 0 auto; padding: .45rem .8rem calc(.5rem + env(safe-area-inset-bottom, 0px));
+.trip-picker__footer { flex: 0 0 auto; padding: .35rem .7rem calc(.4rem + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .12)); background: rgb(var(--v-theme-surface)); }
 .trip-picker__map-hint { display: flex; align-items: flex-start; gap: .4rem; margin: 0 0 .35rem; color: rgb(var(--v-theme-on-surface)); font-size: .82rem; font-weight: 600; line-height: 1.5; }
 .trip-picker__map-hint .v-icon { flex: 0 0 auto; color: rgb(var(--v-theme-primary)); }
 .trip-picker__error { margin: 0 0 .35rem; color: rgb(var(--v-theme-error)); font-size: .8rem; font-weight: 750; }
-.trip-picker__footer-actions { display: flex; gap: .45rem; }
-.trip-picker__footer-actions :deep(.v-btn) { min-width: 0; min-height: 46px; font-weight: 800; }
-.trip-picker__gps { flex: 0 1 auto; }
+.trip-picker__footer-actions { display: flex; gap: .35rem; }
+.trip-picker__footer-actions :deep(.v-btn) { min-width: 0; min-height: 40px; height: 40px; padding-inline: .7rem; font-size: .82rem; font-weight: 700; }
 .trip-picker__confirm { flex: 1 1 auto; }
 .trip-picker__dialog { max-height: min(88dvh, 38rem); overflow: hidden; }
 .trip-picker__dialog :deep(.v-card-title) { white-space: normal; line-height: 1.45; }

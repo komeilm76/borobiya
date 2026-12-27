@@ -144,7 +144,7 @@ describe("mobile map viewport and overlay tools", () => {
     expect(tripPickerCss).toContain('flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;');
     expect(tripPickerCss).toContain('border-top: 1px solid var(--bb-color-outline');
     expect(tripPickerCss).toContain('safe-area-inset-bottom');
-    expect(tripPickerCss).toContain('min-height: 46px');
+    expect(tripPickerCss).toContain('min-height: 40px; height: 40px;');
     expect(tripPickerCss).toContain('.trip-picker__search--results');
     expect(tripPickerCss).toContain('height: 100dvh; max-height: 100dvh;');
     expect(view).toContain('watch([savedPlaces, savedTrips]');

@@ -35,10 +35,14 @@ describe("saved trip bookmarks", () => {
   });
 
   it("keeps saved items compact and helper text high-contrast", () => {
-    expect(sheet).toContain("min-height: 38px; max-width: 13rem");
-    expect(sheet).toContain("min-height: 38px; padding: .2rem .45rem");
-    expect(sheet).toContain("color: rgb(var(--v-theme-on-surface)); font-size: .82rem; font-weight: 550");
-    expect(sheet).toContain("color: rgb(var(--v-theme-on-surface)); font-size: .82rem; font-weight: 600");
+    expect(sheet).toContain("min-height: 32px; max-width: 13rem");
+    expect(sheet).toContain("min-height: 32px; padding: .1rem .18rem");
+    expect(sheet).toContain("gap: .18rem; min-width: 0; min-height: 32px");
+    expect(sheet).toContain("font-size: .75rem; font-weight: 700");
+    expect(sheet).not.toContain("trip-picker__search-hint");
+    expect(sheet).not.toContain("use-gps-origin");
+    expect(sheet).not.toContain("مبدأ من GPS");
+    expect(sheet).toContain("min-height: 40px; height: 40px; padding-inline: .7rem; font-size: .82rem");
     expect(card).toContain("width: 28px; height: 28px");
     expect(card).toContain("font-size: .82rem; font-weight: 650");
     expect(card).toContain("width: 36px; height: 36px");

@@ -15,13 +15,15 @@ describe("manual travel origin map picker", () => {
     expect(sheet).toContain("شروع راهبری از GPS");
     expect(sheet).toContain("شروع و انتظار برای GPS");
     const picker = readFileSync(new URL("../components/map/TripPointPickerSheet.vue", import.meta.url), "utf8");
+    expect(picker).not.toContain("use-gps-origin");
+    expect(picker).not.toContain("مبدأ من GPS");
     expect(map).toContain("<TripPointPickerSheet");
     expect(map).toContain(':step="tripStep" :pick-mode="globalPickMode"');
     expect(map).toContain('@confirm-center="confirmActiveTripCenter"');
     expect(picker).toContain('id="map-trip-picker-confirm"');
     expect(picker).toContain('@click="$emit(\'confirm-center\')"');
     expect(map).toContain('@toggle-pick-mode="toggleGlobalPickMode"');
-    expect(map).toContain('@use-gps-origin="useGpsOriginFromPicker"');
+    expect(map).not.toContain("useGpsOriginFromPicker");
     expect(map).not.toContain("MapPointPickerControls"); // The rebuilt sheet owns picker instructions and confirmation.
     expect(map).toContain('@choose-origin="openOriginPicker" @choose-destination="openDestinationPicker" @use-gps-origin="useGpsOrigin"');
     expect(map).toContain('journey.setManualOrigin(selected)');
