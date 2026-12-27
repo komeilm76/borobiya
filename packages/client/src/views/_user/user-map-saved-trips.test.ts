@@ -14,6 +14,9 @@ describe("saved trip bookmarks", () => {
     expect(sheet).toContain("view.value = \"all-trips\"");
     expect(sheet).toContain("emit(\"saved-trips-active\", true)");
     expect(sheet).toContain("function returnToOverview(): void {");
+    expect(sheet).toContain('ref="overviewRef" class="trip-picker__overview" tabindex="-1"');
+    expect(sheet).toContain("overviewRef.value?.focus({ preventScroll: true })");
+    expect(sheet).not.toContain('querySelector<HTMLElement>(".trip-picker__search-panel input")');
     expect(sheet).toContain("emit(\"saved-trips-active\", false)");
     expect(sheet).toContain("v-for=\"trip in savedTrips\"");
     expect(sheet).toContain("هنوز سفری نشانک نشده است.");
@@ -29,6 +32,16 @@ describe("saved trip bookmarks", () => {
     expect(sheet).toContain(".trip-picker__all-trips { flex: 1 1 auto");
     expect(sheet).toContain("overflow-y: auto; overscroll-behavior: contain");
     expect(view).toContain("new ResizeObserver(update)");
+  });
+
+  it("keeps saved items compact and helper text high-contrast", () => {
+    expect(sheet).toContain("min-height: 38px; max-width: 13rem");
+    expect(sheet).toContain("min-height: 38px; padding: .2rem .45rem");
+    expect(sheet).toContain("color: rgb(var(--v-theme-on-surface)); font-size: .82rem; font-weight: 550");
+    expect(sheet).toContain("color: rgb(var(--v-theme-on-surface)); font-size: .82rem; font-weight: 600");
+    expect(card).toContain("width: 28px; height: 28px");
+    expect(card).toContain("font-size: .82rem; font-weight: 650");
+    expect(card).toContain("width: 36px; height: 36px");
   });
 
   it("persists edits and deletions per account and restores the selected route safely", () => {
