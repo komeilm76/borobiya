@@ -235,7 +235,9 @@ describe("mobile map viewport and overlay tools", () => {
     expect(phoneMap).toContain(".maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib");
     expect(phoneMap).toContain("max-width: calc(100vw - 11.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));"); // Real OSM/OpenMapTiles credit must not cover the action rail.
     expect(phoneMap).toMatch(/\.maplibregl-ctrl-bottom-left\)\s*\{\s*bottom: calc\(\.75rem/);
-    expect(tripPickerCss).toContain('.trip-picker__header');
+    expect(tripPickerCss).not.toContain('.trip-picker__header');
+    expect(view).toContain('class="user-map-view__trip-picker-map-controls"');
+    expect(view).toContain('width: min(26rem, calc(100vw - 2rem));');
     expect(view).not.toContain('.user-map-view__search-action');
     expect(view).toContain('.user-map-view__trip-picker-host--expanded');
     expect(phoneMap).not.toContain('.user-map-view__dock-frame');

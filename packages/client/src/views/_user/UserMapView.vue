@@ -28,19 +28,25 @@
     </div>
     <MapCenterPin v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && (!journey.point.value || originPickerOpen) && !activeTool && globalPickMode === 'center'"
       :marker-class="workspaceMarker" :moving="mapMoving" />
-    <v-btn
-      v-if="!(mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && (!journey.point.value || originPickerOpen) && !activeTool)"
-      class="user-map-view__pick-mode-btn"
-      icon
-      variant="elevated"
-      color="surface"
-       :title="globalPickMode === 'center' ? 'حالت انتخاب: پین ثابت (تغییر به لمس طولانی)' : 'حالت انتخاب: لمس طولانی نقشه (تغییر به پین ثابت)'"
-       :aria-label="globalPickMode === 'center' ? 'تغییر حالت انتخاب به لمس طولانی نقشه' : 'تغییر حالت انتخاب به پین ثابت'"
-      @click="toggleGlobalPickMode"
-    >
+    <div v-if="tripPickerMapControlsVisible" class="user-map-view__trip-picker-map-controls"
+      role="group" aria-label="ابزارهای انتخاب روی نقشه">
+      <v-btn class="user-map-view__pick-mode-btn" icon variant="elevated" color="surface"
+        :title="globalPickMode === 'center' ? 'حالت انتخاب: پین ثابت (تغییر به لمس طولانی)' : 'حالت انتخاب: لمس طولانی نقشه (تغییر به پین ثابت)'"
+        :aria-label="globalPickMode === 'center' ? 'تغییر حالت انتخاب به لمس طولانی نقشه' : 'تغییر حالت انتخاب به پین ثابت'"
+        @click="toggleGlobalPickMode">
+        <v-icon :icon="globalPickMode === 'center' ? 'mdi-map-marker-outline' : 'mdi-gesture-tap'" color="primary" size="22" />
+      </v-btn>
+      <v-btn v-if="originPickerOpen" class="user-map-view__trip-picker-cancel-btn" icon="mdi-close"
+        variant="elevated" color="surface" aria-label="بستن انتخاب مبدأ" title="بستن انتخاب مبدأ"
+        @click="cancelOriginPicker()" />
+    </div>
+    <v-btn v-else-if="!tripPickerHostVisible" class="user-map-view__pick-mode-btn" icon variant="elevated" color="surface"
+      :title="globalPickMode === 'center' ? 'حالت انتخاب: پین ثابت (تغییر به لمس طولانی)' : 'حالت انتخاب: لمس طولانی نقشه (تغییر به پین ثابت)'"
+      :aria-label="globalPickMode === 'center' ? 'تغییر حالت انتخاب به لمس طولانی نقشه' : 'تغییر حالت انتخاب به پین ثابت'"
+      @click="toggleGlobalPickMode">
       <v-icon :icon="globalPickMode === 'center' ? 'mdi-map-marker-outline' : 'mdi-gesture-tap'" color="primary" size="22" />
     </v-btn>
-    <div v-if="mode === 'trips' && !missionActive && !journey.navigating.value && !journey.navigationPending.value && (!journey.point.value || originPickerOpen) && !activeTool"
+    <div v-if="tripPickerHostVisible"
       ref="tripPickerEl" class="user-map-view__trip-picker-host"
       :class="{ 'user-map-view__trip-picker-host--expanded': tripPickerSheetExpanded }"
       @transitionend.self="onTripPickerTransitionEnd">
@@ -54,7 +60,7 @@
         @update:expanded="tripPickerSheetExpanded = $event"
         @search-active="tripPickerSearchActive = $event; if ($event) tripPickerSavedTripsActive = false"
         @saved-trips-active="tripPickerSavedTripsActive = $event; if ($event) tripPickerSearchActive = false"
-        @close="cancelOriginPicker()" @toggle-pick-mode="toggleGlobalPickMode"
+        @close="cancelOriginPicker()"
         @confirm-center="confirmActiveTripCenter"
         @focus-result="selectPlace" @select-search-result="chooseTripSearchResult"
         @show-search-results-on-map="showTripSearchResultsOnMap"
@@ -843,6 +849,10 @@ const tripPickerOpen = ref(false);
 const tripPickerSheetExpanded = ref(false);
 const tripPickerSearchActive = ref(false);
 const tripPickerSavedTripsActive = ref(false);
+const tripPickerHostVisible = computed(() => mode.value === "trips" && !missionActive.value &&
+  !journey.navigating.value && !journey.navigationPending.value &&
+  (!journey.point.value || originPickerOpen.value) && !activeTool.value);
+const tripPickerMapControlsVisible = computed(() => tripPickerHostVisible.value && !tripPickerSheetExpanded.value);
 function showTripSearchResultsOnMap(): void {
   tripPickerSheetExpanded.value = false;
   tripPickerSearchActive.value = false;
@@ -2945,7 +2955,7 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 
 .user-map-view__trip-picker-host {
   position: absolute; z-index: 9; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
-  left: 50%; transform: translateX(-50%); display: flex; width: min(32rem, calc(100vw - 32rem));
+  left: 50%; transform: translateX(-50%); display: flex; width: min(26rem, calc(100vw - 24rem));
   max-height: min(72dvh, 38rem); min-width: 0; pointer-events: auto; direction: rtl;
 }
 .user-map-view__trip-picker-host > * { width: 100%; max-height: inherit; }
@@ -2971,8 +2981,16 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   position: fixed; top: calc(4.25rem + env(safe-area-inset-top, 0px)); right: 1rem; left: auto;
   width: 44px; height: 44px; z-index: 12; box-shadow: var(--bb-shadow-overlay);
 }
+.user-map-view__trip-picker-map-controls {
+  position: fixed; z-index: 12; top: calc(4.25rem + env(safe-area-inset-top, 0px)); left: 1rem;
+  display: flex; align-items: center; gap: .4rem;
+}
+.user-map-view__trip-picker-map-controls .user-map-view__pick-mode-btn {
+  position: static; inset: auto; width: 44px; height: 44px; box-shadow: var(--bb-shadow-overlay);
+}
+.user-map-view__trip-picker-cancel-btn { width: 44px; height: 44px; box-shadow: var(--bb-shadow-overlay); }
 @media (max-width: 1023px) {
-  .user-map-view__trip-picker-host { width: min(30rem, calc(100vw - 7.5rem)); }
+  .user-map-view__trip-picker-host { width: min(24rem, calc(100vw - 5rem)); }
 }
 .user-map-view__modes {
   position: absolute; z-index: 10; top: calc(.75rem + env(safe-area-inset-top, 0px));
@@ -3546,9 +3564,13 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
  * stacked cards. Fullscreen tools keep their own scrolling content and close actions. */
 @media (max-width: 599px) {
   .user-map-view__trip-picker-host {
-    top: auto; left: 0; right: 0; bottom: 0; transform: none; z-index: 15;
-    width: 100%; max-height: min(68dvh, 42rem);
+    top: auto; left: 50%; right: auto; bottom: 0; transform: translateX(-50%); z-index: 15;
+    width: min(26rem, calc(100vw - 2rem)); max-height: min(68dvh, 42rem);
     align-items: flex-end;
+  }
+  .user-map-view__trip-picker-map-controls {
+    top: calc(4.25rem + env(safe-area-inset-top, 0px));
+    left: calc(.75rem + env(safe-area-inset-left, 0px));
   }
   .user-map-view__trip-picker-host--expanded { top: 0; height: 100dvh; max-height: 100dvh; }
   .user-map-view--trip-sheet-fullscreen { z-index: 1200; }
@@ -3575,10 +3597,6 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
     top: auto !important;
     inset-block-end: calc(var(--bb-map-trip-picker-height, 21rem) + .75rem) !important;
     bottom: calc(var(--bb-map-trip-picker-height, 21rem) + .75rem) !important;
-  }
-  .user-map-view:has(.user-map-view__trip-picker-host) .user-map-view__pick-mode-btn {
-    top: auto; right: calc(.75rem + env(safe-area-inset-right, 0px)); left: auto;
-    bottom: calc(var(--bb-map-trip-picker-height, 21rem) + 4.25rem);
   }
   :global(.app-shell--map:has(.user-map-view__trip-picker-host) .sos-fab) {
     top: auto !important;

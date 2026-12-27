@@ -21,8 +21,8 @@
     <form class="place-search__form" role="search" @submit.prevent="api.run(api.mapActive.value)">
       <PointSearchField
         :model-value="api.term.value"
-        :label="compact ? undefined : 'نام مکان یا خیابان'"
-        :placeholder="compact ? 'نام مکان یا خیابان' : 'حداقل ۲ حرف'"
+        :label="'نام مکان یا خیابان'"
+        :placeholder="compact ? '' : 'حداقل ۲ حرف'"
         :ariaLabel="'نام مکان یا خیابان'"
         :disabled="!ready"
         :loading="api.loading.value"

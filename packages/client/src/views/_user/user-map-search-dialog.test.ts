@@ -44,6 +44,7 @@ describe("map place search handoff", () => {
   it("keeps trip search within its expandable sheet and separates focus from endpoint assignment", () => {
     const picker = readFileSync(new URL("../../components/map/TripPointPickerSheet.vue", import.meta.url), "utf8");
     const panel = readFileSync(new URL("../../components/map/PlaceSearchPanel.vue", import.meta.url), "utf8");
+    const field = readFileSync(new URL("../../components/map/PointSearchField.vue", import.meta.url), "utf8");
     expect(view).toContain('class="user-map-view__trip-picker-host"');
     expect(view).toContain('@update:expanded="tripPickerSheetExpanded = $event"');
     expect(view).toContain("function showTripSearchResultsOnMap(): void {");
@@ -59,6 +60,10 @@ describe("map place search handoff", () => {
     expect(view).toContain("tripPickerObserver = new ResizeObserver(update)");
     expect(view).toContain("map.value?.setPadding({ top: 0, right: 0, bottom: nextPadding, left: 0 })");
     expect(panel).toContain('role="search"');
+    expect(panel).toContain(`:label="'نام مکان یا خیابان'"`);
+    expect(panel).toContain(":placeholder=\"compact ? '' : 'حداقل ۲ حرف'\"");
+    expect(field).toContain(':label="label"');
+    expect(field).toContain(':placeholder="placeholder"');
     expect(panel).toContain('role="list"');
     expect(panel).toContain('aria-pressed="api.selectedPlaceId.value === place.placeId"');
     expect(panel).toContain("tripActionLabel");

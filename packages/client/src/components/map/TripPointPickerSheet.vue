@@ -1,29 +1,8 @@
 <template>
   <section class="trip-picker" :class="{ 'trip-picker--expanded': expanded }"
-    role="region" :aria-labelledby="titleId" dir="rtl" @keydown.esc.stop.prevent="handleEscape">
+    role="region" :aria-label="step === 'origin' ? 'انتخاب مبدأ سفر' : 'انتخاب مقصد سفر'"
+    dir="rtl" @keydown.esc.stop.prevent="handleEscape">
     <v-card class="trip-picker__card bb-floating-card bb-map-navigation-card" rounded="xl" elevation="3">
-      <header class="trip-picker__header">
-        <div class="trip-picker__title-wrap">
-          <span class="trip-picker__step-icon" aria-hidden="true">
-            <v-icon :icon="step === 'origin' ? 'mdi-map-marker-radius-outline' : 'mdi-map-marker-check-outline'" size="22" />
-          </span>
-          <div class="trip-picker__title-copy">
-            <p class="trip-picker__eyebrow">{{ stepText }}</p>
-            <h2 :id="titleId">{{ title }}</h2>
-          </div>
-        </div>
-        <div class="trip-picker__header-actions">
-          <v-btn class="trip-picker__mode" variant="tonal" color="primary" rounded="lg"
-            :prepend-icon="pickMode === 'center' ? 'mdi-map-marker-outline' : 'mdi-gesture-tap'"
-            :aria-label="pickMode === 'center' ? 'تغییر به انتخاب با لمس طولانی نقشه' : 'تغییر به انتخاب با پین ثابت'"
-            @click="$emit('toggle-pick-mode')">
-            {{ pickMode === 'center' ? 'پین ثابت' : 'لمس طولانی' }}
-          </v-btn>
-          <v-btn v-if="canClose" icon="mdi-close" variant="text" color="secondary" class="trip-picker__close"
-            aria-label="بستن انتخاب مبدأ" title="بستن" @click="$emit('close')" />
-        </div>
-      </header>
-
       <div v-if="view === 'search'" class="trip-picker__subnav">
         <v-btn variant="text" color="primary" prepend-icon="mdi-arrow-right" rounded="lg" @click="returnToOverview">
           بازگشت به انتخاب {{ endpointName }}
@@ -97,10 +76,6 @@
 
       <footer v-if="view !== 'all-trips'" class="trip-picker__footer">
         <p v-if="error" class="trip-picker__error" role="alert">{{ error }}</p>
-        <p v-if="view === 'overview'" class="trip-picker__map-hint">
-          <v-icon :icon="pickMode === 'center' ? 'mdi-crosshairs-gps' : 'mdi-gesture-tap'" size="18" aria-hidden="true" />
-          {{ mapInstruction }}
-        </p>
         <div class="trip-picker__footer-actions">
           <v-btn v-if="view === 'overview' && pickMode === 'center'" id="map-trip-picker-confirm"
             class="trip-picker__confirm" color="primary" variant="flat" rounded="lg"
@@ -212,7 +187,6 @@ const emit = defineEmits<{
   "search-active": [value: boolean];
   "saved-trips-active": [value: boolean];
   close: [];
-  "toggle-pick-mode": [];
   "confirm-center": [];
   "focus-result": [place: GeocodeResult];
   "select-search-result": [place: GeocodeResult];
@@ -224,20 +198,10 @@ const emit = defineEmits<{
   "edit-trip": [trip: { id: string; originLabel: string; destinationLabel: string }];
   "delete-trip": [id: string];
 }>();
-const titleId = "trip-picker-title";
 const view = ref<"overview" | "search" | "all-trips">("overview");
 const overviewRef = ref<HTMLElement | null>(null);
 const endpointName = computed(() => props.step === "origin" ? "مبدأ" : "مقصد");
-const title = computed(() => props.step === "origin"
-  ? props.canClose ? "تغییر مبدأ سفر" : "انتخاب مبدأ سفر"
-  : "انتخاب مقصد سفر");
-const stepText = computed(() => props.step === "origin"
-  ? props.canClose ? "تنظیم مسیر" : "گام ۱ از ۲ · مبدأ"
-  : "گام ۲ از ۲ · مقصد");
 const confirmLabel = computed(() => props.step === "origin" ? "تأیید مبدأ" : "تأیید مقصد");
-const mapInstruction = computed(() => props.pickMode === "center"
-  ? "نقشه را زیر پین ببرید؛ برای ثبت نقطه دکمهٔ پایین را بزنید."
-  : `روی نقطهٔ نقشه لمس طولانی کنید تا ${props.step === "origin" ? "مبدأ" : "مقصد"} همان‌جا انتخاب شود.`);
 function setExpanded(value: boolean): void { emit("update:expanded", value); }
 function openSearch(): void {
   view.value = "search";
@@ -337,17 +301,6 @@ function confirmDeleteTrip(): void {
 .trip-picker { display: flex; width: 100%; min-width: 0; min-height: 0; pointer-events: auto; }
 .trip-picker__card { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; flex-direction: column; overflow: hidden;
   border: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .12)); }
-.trip-picker__header { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: .65rem;
-  min-width: 0; padding: .7rem .8rem; border-bottom: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .12)); }
-.trip-picker__title-wrap { display: flex; align-items: center; gap: .65rem; min-width: 0; }
-.trip-picker__step-icon { display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px;
-  border-radius: 13px; color: rgb(var(--v-theme-primary)); background: rgba(var(--v-theme-primary), .11); }
-.trip-picker__title-copy { min-width: 0; }
-.trip-picker__eyebrow { margin: 0; color: rgb(var(--v-theme-primary)); font-size: .8rem; font-weight: 800; line-height: 1.35; }
-.trip-picker__title-copy h2 { margin: .05rem 0 0; overflow: hidden; color: rgb(var(--v-theme-on-surface)); font-size: .96rem; font-weight: 850; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
-.trip-picker__header-actions { display: flex; align-items: center; flex: 0 0 auto; gap: .25rem; }
-.trip-picker__mode { min-height: 42px; padding-inline: .6rem; white-space: nowrap; font-size: .8rem; font-weight: 750; }
-.trip-picker__close { width: 44px; height: 44px; }
 .trip-picker__subnav { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: .5rem;
   min-height: 44px; padding: .15rem .8rem; border-bottom: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .1)); }
 .trip-picker__subnav strong { font-size: .82rem; }
@@ -374,8 +327,6 @@ function confirmDeleteTrip(): void {
 .trip-picker__empty { margin: .4rem 0; color: rgb(var(--v-theme-on-surface)); font-size: .8rem; line-height: 1.5; }
 .trip-picker__footer { flex: 0 0 auto; padding: .35rem .7rem calc(.4rem + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .12)); background: rgb(var(--v-theme-surface)); }
-.trip-picker__map-hint { display: flex; align-items: flex-start; gap: .4rem; margin: 0 0 .35rem; color: rgb(var(--v-theme-on-surface)); font-size: .82rem; font-weight: 600; line-height: 1.5; }
-.trip-picker__map-hint .v-icon { flex: 0 0 auto; color: rgb(var(--v-theme-primary)); }
 .trip-picker__error { margin: 0 0 .35rem; color: rgb(var(--v-theme-error)); font-size: .8rem; font-weight: 750; }
 .trip-picker__footer-actions { display: flex; gap: .35rem; }
 .trip-picker__footer-actions :deep(.v-btn) { min-width: 0; min-height: 40px; height: 40px; padding-inline: .7rem; font-size: .82rem; font-weight: 700; }
@@ -409,7 +360,7 @@ function confirmDeleteTrip(): void {
   .trip-picker, .trip-picker__card { transition: height .28s cubic-bezier(.2, .75, .25, 1), max-height .28s ease, border-radius .22s ease; }
 }
 @media (forced-colors: active) {
-  .trip-picker__place, .trip-picker__place-icon, .trip-picker__step-icon { border: 1px solid CanvasText; }
+  .trip-picker__place, .trip-picker__place-icon { border: 1px solid CanvasText; }
   .trip-picker__color--selected { outline-color: Highlight; }
 }
 </style>

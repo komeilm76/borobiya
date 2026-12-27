@@ -22,7 +22,11 @@ describe("manual travel origin map picker", () => {
     expect(map).toContain('@confirm-center="confirmActiveTripCenter"');
     expect(picker).toContain('id="map-trip-picker-confirm"');
     expect(picker).toContain('@click="$emit(\'confirm-center\')"');
-    expect(map).toContain('@toggle-pick-mode="toggleGlobalPickMode"');
+    expect(map).toContain('class="user-map-view__trip-picker-map-controls"');
+    expect(map).toContain('tripPickerMapControlsVisible');
+    expect(map).not.toContain('@toggle-pick-mode');
+    expect(picker).not.toContain("trip-picker__header");
+    expect(picker).not.toContain("mapInstruction");
     expect(map).not.toContain("useGpsOriginFromPicker");
     expect(map).not.toContain("MapPointPickerControls"); // The rebuilt sheet owns picker instructions and confirmation.
     expect(map).toContain('@choose-origin="openOriginPicker" @choose-destination="openDestinationPicker" @use-gps-origin="useGpsOrigin"');
