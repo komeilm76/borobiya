@@ -3595,8 +3595,8 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
  * stacked cards. Fullscreen tools keep their own scrolling content and close actions. */
 @media (max-width: 599px) {
   .user-map-view__trip-picker-host {
-    top: auto; left: 50%; right: auto; bottom: 0; transform: translateX(-50%); z-index: 15;
-    width: min(26rem, calc(100vw - 2rem)); max-height: min(68dvh, 42rem);
+    top: auto; left: 0; right: 0; bottom: 0; transform: none; z-index: 15;
+    width: 100%; max-width: none; max-height: min(68dvh, 42rem);
     align-items: flex-end;
   }
   .user-map-view__trip-picker-map-controls {

@@ -237,7 +237,8 @@ describe("mobile map viewport and overlay tools", () => {
     expect(phoneMap).toMatch(/\.maplibregl-ctrl-bottom-left\)\s*\{\s*bottom: calc\(\.75rem/);
     expect(tripPickerCss).not.toContain('.trip-picker__header');
     expect(view).toContain('class="user-map-view__trip-picker-map-controls"');
-    expect(view).toContain('width: min(26rem, calc(100vw - 2rem));');
+    expect(view).toContain('top: auto; left: 0; right: 0; bottom: 0; transform: none; z-index: 15;');
+    expect(view).toContain('width: 100%; max-width: none; max-height: min(68dvh, 42rem);');
     expect(view).not.toContain('.user-map-view__search-action');
     expect(view).toContain('.user-map-view__trip-picker-host--expanded');
     expect(phoneMap).not.toContain('.user-map-view__dock-frame');

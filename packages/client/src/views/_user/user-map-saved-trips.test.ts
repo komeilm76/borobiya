@@ -42,8 +42,9 @@ describe("saved trip bookmarks", () => {
     expect(sheet).toContain("scrollbar-width: thin;");
     expect(sheet).toContain("function scrollSavedPlaces(event: WheelEvent): void {");
     expect(sheet).toContain("list.scrollBy({ left: event.deltaY, behavior: \"auto\" });");
-    expect(sheet).toContain(".trip-picker__places { flex-direction: column; overflow-x: hidden; overflow-y: auto; max-width: 100%;");
-    expect(sheet).toContain(".trip-picker__place { width: 100%; max-width: none;");
+    expect(sheet).toContain(".trip-picker__places { flex-direction: row; overflow-x: auto; overflow-y: hidden; max-width: 100%;");
+    expect(sheet).toContain(".trip-picker__place { flex: 0 0 auto; max-width: 8rem;");
+    expect(sheet).toContain(".trip-picker__section-heading h3 { margin: 0; font-size: .82rem; font-weight: 850; }");
     expect(sheet).not.toContain("trip-picker__search-hint");
     expect(sheet).not.toContain("use-gps-origin");
     expect(sheet).not.toContain("مبدأ من GPS");

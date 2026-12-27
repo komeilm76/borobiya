@@ -348,7 +348,7 @@ function confirmDeleteTrip(): void {
 .trip-picker__section { width: 100%; min-width: 0; margin-top: .3rem; }
 .trip-picker__section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; min-height: 32px; }
 .trip-picker__section-title { display: flex; align-items: center; gap: .4rem; min-width: 0; }
-.trip-picker__section-title h3 { margin: 0; font-size: .82rem; font-weight: 850; }
+.trip-picker__section-heading h3 { margin: 0; font-size: .82rem; font-weight: 850; }
 .trip-picker__count { display: inline-grid; place-items: center; flex: 0 0 auto; min-width: 1.15rem; height: 1.15rem;
   padding-inline: .28rem; border: 0; border-radius: 999px; background: rgba(var(--v-theme-primary), .14);
   color: rgb(var(--v-theme-on-surface)); font-size: .66rem; font-variant-numeric: tabular-nums; font-weight: 800; line-height: 1; }
@@ -392,10 +392,9 @@ function confirmDeleteTrip(): void {
   .trip-picker, .trip-picker__card { border-radius: 22px 22px 0 0 !important; }
   .trip-picker--expanded, .trip-picker--expanded .trip-picker__card { height: 100dvh; max-height: 100dvh; border-radius: 0 !important; }
   .trip-picker__overview { overscroll-behavior: contain; padding-inline: .25rem; }
-  .trip-picker__places { flex-direction: column; overflow-x: hidden; overflow-y: auto; max-width: 100%; padding-inline: .1rem; }
-  .trip-picker__place { width: 100%; max-width: none; box-sizing: border-box; }
-  .trip-picker__place-select { flex: 1 1 auto; }
-  .trip-picker__place-select > span:last-child { flex: 1 1 auto; max-width: none; }
+  .trip-picker__places { flex-direction: row; overflow-x: auto; overflow-y: hidden; max-width: 100%; padding-inline: .1rem; }
+  .trip-picker__place { flex: 0 0 auto; max-width: 8rem; }
+  .trip-picker__place-select > span:last-child { max-width: 4.5rem; }
   .trip-picker__search--results { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .trip-picker__search--results :deep(.place-search) { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; }
   .trip-picker__search--results :deep(.place-search__content) { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
