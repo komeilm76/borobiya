@@ -81,6 +81,7 @@ describe("saved trip bookmarks", () => {
     expect(view).toContain('savePlacePoint.value = { lat: location.lat, lon: location.lng };');
     expect(view).toContain('@save-place="savePickedPlace"');
     expect(view).toContain('watch(tripPickerHostVisible, (visible) => { if (!visible) cancelSavePlacePick(); });');
+    expect(view.indexOf("const journey = usePointRoute")).toBeLessThan(view.indexOf("watch(tripPickerHostVisible"));
   });
 
   it("omits the confirmation footer in direct touch mode unless it contains an error", () => {

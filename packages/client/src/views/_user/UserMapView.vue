@@ -870,7 +870,6 @@ const tripPickerSavedTripsActive = ref(false);
 const tripPickerHostVisible = computed(() => mode.value === "trips" && !missionActive.value &&
   !journey.navigating.value && !journey.navigationPending.value &&
   (!journey.point.value || originPickerOpen.value) && !activeTool.value);
-watch(tripPickerHostVisible, (visible) => { if (!visible) cancelSavePlacePick(); });
 const tripPickerMapControlsVisible = computed(() => tripPickerHostVisible.value && !tripPickerSheetExpanded.value);
 function showTripSearchResultsOnMap(): void {
   tripPickerSheetExpanded.value = false;
@@ -1386,6 +1385,7 @@ function followNavigationCamera(camera: NavigationCamera): void {
 const journey = usePointRoute(computed(() => auth.user?.id ?? null), own.position, own.error, reverse,
   followNavigationCamera, undefined,
   () => map.value?.easeTo({ pitch: 0, bearing: 0, duration: 450 }), () => navigationAlert.play());
+watch(tripPickerHostVisible, (visible) => { if (!visible) cancelSavePlacePick(); });
 watch(() => journey.sheetOpen.value, (open) => {
   if (!open) cancelOriginPicker(false);
 }, { flush: "sync" });
