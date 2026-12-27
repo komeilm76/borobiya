@@ -33,8 +33,10 @@
       <div v-else-if="view === 'overview'" ref="overviewRef" class="trip-picker__overview" tabindex="-1">
         <section v-if="savedPlaces.length || preview || pickMode === 'direct'" class="trip-picker__section" aria-labelledby="saved-places-title">
           <div class="trip-picker__section-heading">
-            <h3 id="saved-places-title">مکان‌های ذخیره‌شده</h3>
-            <span class="trip-picker__count" :aria-label="`${savedPlaces.length} مکان ذخیره‌شده`">{{ savedPlaces.length }}</span>
+            <div class="trip-picker__section-title">
+              <h3 id="saved-places-title">مکان‌های ذخیره‌شده</h3>
+              <span class="trip-picker__count" :aria-label="`${savedPlaces.length} مکان ذخیره‌شده`">{{ savedPlaces.length }}</span>
+            </div>
             <v-btn size="small" :variant="savePlacePickPending ? 'tonal' : 'text'" color="primary" rounded="lg"
               :prepend-icon="savePlacePickPending ? 'mdi-close' : 'mdi-bookmark-plus-outline'"
               :aria-pressed="savePlacePickPending" :aria-label="savePlacePickPending ? 'لغو انتخاب نقطه برای ذخیره' : 'ذخیرهٔ مکان'"
@@ -88,7 +90,8 @@
       </footer>
     </v-card>
 
-    <v-dialog v-model="placeEditorOpen" max-width="28rem" dir="rtl" @after-enter="focusPlaceName">
+    <v-dialog v-model="placeEditorOpen" max-width="28rem" dir="rtl" @after-enter="focusPlaceName"
+      @update:model-value="onPlaceEditorVisibilityChange">
       <v-card class="trip-picker__dialog" rounded="xl">
         <v-card-title>{{ placeBeingEdited ? 'ویرایش مکان ذخیره‌شده' : 'ذخیرهٔ نقطهٔ انتخاب‌شده' }}</v-card-title>
         <v-card-text>
@@ -112,7 +115,7 @@
           </div>
         </v-card-text>
         <v-card-actions>
-          <v-btn variant="text" rounded="lg" @click="placeEditorOpen = false">انصراف</v-btn>
+          <v-btn variant="text" rounded="lg" @click="cancelPlaceEditor">انصراف</v-btn>
           <v-btn color="primary" variant="flat" rounded="lg" :disabled="!placeDraft.label.trim() || (!placeBeingEdited && !preview)"
             @click="savePlace">ذخیره</v-btn>
         </v-card-actions>
@@ -268,6 +271,11 @@ function beginSavePlace(): void {
   }
   if (props.pickMode === "direct") emit("request-save-place-point");
 }
+function onPlaceEditorVisibilityChange(open: boolean): void {
+  placeEditorOpen.value = open;
+  if (!open && props.savePoint) emit("cancel-save-place-pick");
+}
+function cancelPlaceEditor(): void { onPlaceEditorVisibilityChange(false); }
 watch(() => props.savePoint, (point) => {
   if (point) openSavePlaceEditor();
 });
@@ -333,11 +341,11 @@ function confirmDeleteTrip(): void {
   padding: .35rem .8rem .65rem; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
 .trip-picker__section { min-width: 0; margin-top: .3rem; }
 .trip-picker__section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; min-height: 32px; }
-.trip-picker__section-heading h3 { margin: 0; margin-inline-end: auto; font-size: .82rem; font-weight: 850; }
-.trip-picker__count { display: inline-grid; place-items: center; flex: 0 0 auto; min-width: 1.75rem; height: 1.75rem;
-  padding-inline: .4rem; border: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .24));
-  border-radius: 999px; background: rgb(var(--v-theme-surface)); color: rgb(var(--v-theme-on-surface));
-  font-size: .8rem; font-weight: 850; line-height: 1; }
+.trip-picker__section-title { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+.trip-picker__section-title h3 { margin: 0; font-size: .82rem; font-weight: 850; }
+.trip-picker__count { display: inline-grid; place-items: center; flex: 0 0 auto; min-width: 1.15rem; height: 1.15rem;
+  padding-inline: .28rem; border: 0; border-radius: 999px; background: rgba(var(--v-theme-primary), .14);
+  color: rgb(var(--v-theme-on-surface)); font-size: .66rem; font-variant-numeric: tabular-nums; font-weight: 800; line-height: 1; }
 .trip-picker__places { display: flex; flex-wrap: nowrap; gap: .4rem; overflow-x: auto; padding: .15rem 0 .3rem; scrollbar-width: none; }
 .trip-picker__places::-webkit-scrollbar { display: none; }
 .trip-picker__place { display: flex; align-items: center; flex: 0 0 auto; min-width: 0; min-height: 32px; max-width: 13rem;

@@ -53,18 +53,27 @@ describe("saved trip bookmarks", () => {
     expect(sheet).toContain('class="trip-picker__count"');
     expect(sheet).toContain("`${savedPlaces.length} مکان ذخیره‌شده`");
     expect(sheet).toContain("rgb(var(--v-theme-on-surface))");
+    expect(sheet).toContain("height: 1.15rem;");
+    expect(sheet).toContain("border: 0; border-radius: 999px;");
+    expect(sheet).toContain("<div class=\"trip-picker__section-title\">");
     expect(sheet).toContain("@click=\"beginSavePlace\"");
     expect(sheet).not.toContain('v-if="preview" size="small" variant="text" color="primary"');
     expect(sheet).toContain('"request-save-place-point": []');
     expect(sheet).toContain('"cancel-save-place-pick": []');
     expect(sheet).toContain("watch(() => props.savePoint, (point) => {");
     expect(sheet).toContain("const point = existing ?? props.savePoint ?? props.preview;");
+    expect(sheet).toContain('@update:model-value="onPlaceEditorVisibilityChange"');
+    expect(sheet).toContain("function onPlaceEditorVisibilityChange(open: boolean): void {");
+    expect(sheet).toContain('if (!open && props.savePoint) emit("cancel-save-place-pick");');
+    expect(sheet).toContain("function cancelPlaceEditor(): void { onPlaceEditorVisibilityChange(false); }");
+    expect(sheet).toContain('@click="cancelPlaceEditor">انصراف</v-btn>');
     expect(view).toContain('@request-save-place-point="requestSavePlacePoint"');
     expect(view).toContain('@cancel-save-place-pick="cancelSavePlacePick"');
     expect(view).toContain(':save-point="savePlacePoint" :save-place-pick-pending="savePlacePickPending"');
     expect(view).toContain("if (savePlacePickPending.value) {");
     expect(view).toContain('savePlacePoint.value = { lat: location.lat, lon: location.lng };');
     expect(view).toContain('@save-place="savePickedPlace"');
+    expect(view).toContain('watch(tripPickerHostVisible, (visible) => { if (!visible) cancelSavePlacePick(); });');
   });
 
   it("omits the confirmation footer in direct touch mode unless it contains an error", () => {

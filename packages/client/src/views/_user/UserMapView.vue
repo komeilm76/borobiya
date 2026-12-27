@@ -870,6 +870,7 @@ const tripPickerSavedTripsActive = ref(false);
 const tripPickerHostVisible = computed(() => mode.value === "trips" && !missionActive.value &&
   !journey.navigating.value && !journey.navigationPending.value &&
   (!journey.point.value || originPickerOpen.value) && !activeTool.value);
+watch(tripPickerHostVisible, (visible) => { if (!visible) cancelSavePlacePick(); });
 const tripPickerMapControlsVisible = computed(() => tripPickerHostVisible.value && !tripPickerSheetExpanded.value);
 function showTripSearchResultsOnMap(): void {
   tripPickerSheetExpanded.value = false;
