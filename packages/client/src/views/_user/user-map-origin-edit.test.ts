@@ -12,7 +12,7 @@ describe("editing a trip origin", () => {
 
     expect(openOrigin).toContain("originPickerOpen.value = true;");
     expect(openOrigin).not.toContain("journey.point.value = null");
-    expect(view).toContain("(!journey.point.value || originPickerOpen) && !activeTool && globalPickMode === 'center'");
+    expect(view).toContain("(!journey.point.value || originPickerOpen) && !activeTool && (globalPickMode === 'center' || savedPlacePointerVisible)");
     expect(view).not.toContain("cursor: crosshair");
     expect(view).not.toContain("cursor: grabbing");
     expect(view).toContain("v-if=\"holdSelectIndicator\" class=\"user-map-view__hold-progress\"");
