@@ -224,7 +224,7 @@ describe("UserMapView live overlay", () => {
     expect(search).toContain("place-search__actions");
     expect(broadcast).not.toContain("broadcast-bar__actions");
     expect(search).toContain(":elevation=\"compact ? 0 : 2\"");
-    expect(search).toContain('class="place-search bb-floating-card"'); // The inset trip-search wrapper overrides card elevation in compact mode.
+    expect(search).toContain("'bb-floating-card': !compact"); // The inset trip-search wrapper has no overlay shadow.
     const { descriptor } = parse(search);
     const css = compileStyle({ source: descriptor.styles[0]!.content, filename: "PlaceSearchPanel.vue",
       id: "data-v-place-test", scoped: true });
