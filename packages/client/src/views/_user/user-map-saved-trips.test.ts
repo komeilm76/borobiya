@@ -80,6 +80,7 @@ describe("saved trip bookmarks", () => {
     expect(sheet).toContain('"cancel-save-place-pick": []');
     expect(sheet).toContain("watch(() => props.savePoint, (point) => {");
     expect(sheet).toContain("const point = existing ?? props.savePoint ?? props.preview;");
+    expect(sheet).toContain(':disabled="!placeDraft.label.trim() || (!placeBeingEdited && !savePoint && !preview)"');
     expect(sheet).toContain('@update:model-value="onPlaceEditorVisibilityChange"');
     expect(sheet).toContain("function onPlaceEditorVisibilityChange(open: boolean): void {");
     expect(sheet).toContain('if (!open && props.savePoint) emit("cancel-save-place-pick");');

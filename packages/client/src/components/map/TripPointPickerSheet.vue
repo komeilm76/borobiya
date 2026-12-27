@@ -128,7 +128,7 @@
         </v-card-text>
         <v-card-actions>
           <v-btn variant="text" rounded="lg" @click="cancelPlaceEditor">انصراف</v-btn>
-          <v-btn color="primary" variant="flat" rounded="lg" :disabled="!placeDraft.label.trim() || (!placeBeingEdited && !preview)"
+          <v-btn color="primary" variant="flat" rounded="lg" :disabled="!placeDraft.label.trim() || (!placeBeingEdited && !savePoint && !preview)"
             @click="savePlace">ذخیره</v-btn>
         </v-card-actions>
       </v-card>
