@@ -57,12 +57,16 @@ describe("map place search handoff", () => {
     expect(picker).toContain("function returnToOverview(): void {");
     expect(picker).toContain(`emit("search-active", false)`);
     expect(picker).toContain(".trip-picker__search--results { flex: 1 1 auto; min-height: 0;");
-    expect(picker).toContain("height: 100dvh; max-height: 100dvh");
+    expect(picker).toContain("height: auto; max-height: inherit;");
+    expect(view).toContain('.user-map-view__trip-picker-host--expanded { max-height: min(88dvh, 42rem); }');
+    expect(picker).not.toContain("height: 100dvh");
     expect(view).toContain("tripPickerObserver = new ResizeObserver(update)");
     expect(view).toContain("map.value?.setPadding({ top: 0, right: 0, bottom: nextPadding, left: 0 })");
     expect(panel).toContain('role="search"');
     expect(panel).toContain('class="place-search__compact-divider" role="separator"');
     expect(panel).toContain(".place-search__compact-divider { flex: 0 0 1px; width: 100%;");
+    expect(panel).toContain(".place-search--compact {\n  display: flex; flex-direction: column;");
+    expect(panel).not.toContain("width: 100%; height: 100%; min-width: 0;");
     expect(panel).toContain(`:label="'نام مکان یا خیابان'"`);
     expect(panel).toContain(":placeholder=\"compact ? '' : 'حداقل ۲ حرف'\"");
     expect(field).toContain(':label="label"');
@@ -81,14 +85,12 @@ describe("map place search handoff", () => {
   it("uses a responsive picker sheet with scrollable search and measured map clearance", () => {
     const picker = readFileSync(new URL("../../components/map/TripPointPickerSheet.vue", import.meta.url), "utf8");
     const panel = readFileSync(new URL("../../components/map/PlaceSearchPanel.vue", import.meta.url), "utf8");
-    expect(view).toContain('@transitionend.self="onTripPickerTransitionEnd"');
-    expect(view).toContain("function onTripPickerTransitionEnd(event: TransitionEvent): void {");
     expect(view).toContain("tripPickerObserver = new ResizeObserver(update)");
     expect(view).toContain("map.value?.setPadding({ top: 0, right: 0, bottom: nextPadding, left: 0 })");
     expect(view).toContain('class="user-map-view__trip-picker-host"');
     expect(picker).toContain(".trip-picker__search--results { flex: 1 1 auto; min-height: 0;");
     expect(picker).toContain(".trip-picker__overview, .trip-picker__all-trips { flex: 1 1 auto; min-height: 0; overflow-y: auto;");
-    expect(picker).toContain(".trip-picker--expanded, .trip-picker--expanded .trip-picker__card { height: 100dvh; max-height: 100dvh;");
+    expect(picker).toContain(".trip-picker--expanded, .trip-picker--expanded .trip-picker__card { max-height: inherit;");
     expect(picker).toContain("@media (max-width: 599px)");
     expect(picker).not.toContain("@pointerdown");
     expect(view).not.toContain("startTripPickerDrag");

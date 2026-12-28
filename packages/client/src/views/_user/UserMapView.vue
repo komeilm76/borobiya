@@ -1,5 +1,5 @@
 <template>
-  <section class="user-map-view" :class="{ 'user-map-view--trip-sheet-fullscreen': tripPickerSheetExpanded && (tripPickerSearchActive || tripPickerSavedTripsActive),
+  <section class="user-map-view" :class="{ 'user-map-view--trip-picker-expanded': tripPickerSheetExpanded && (tripPickerSearchActive || tripPickerSavedTripsActive),
     'user-map-view--mission': mode === 'missions',
     'user-map-view--mission-legend': mode === 'missions' && !!missionWorkspace?.hasMapLegend,
     'user-map-view--mission-active': mode === 'missions' && !!missionWorkspace?.hasActiveMission,
@@ -49,7 +49,7 @@
     <div v-if="tripPickerHostVisible"
       ref="tripPickerEl" class="user-map-view__trip-picker-host"
       :class="{ 'user-map-view__trip-picker-host--expanded': tripPickerSheetExpanded }"
-      @transitionend.self="onTripPickerTransitionEnd">
+>
       <TripPointPickerSheet :key="auth.user?.id ?? 'guest'"
         :can-close="originPickerOpen"
         :step="tripStep" :pick-mode="globalPickMode" :map-ready="!!map" :moving="mapMoving"
@@ -532,25 +532,9 @@ function finishHoldSelectIndicator(): void {
   }, 180);
 }
 const tripPickerEl = ref<HTMLElement | null>(null);
-const tripPickerCollapsedHeightPx = ref(0);
-const tripPickerSheetDragging = ref(false);
-const tripPickerDragHeight = ref<number | null>(null);
-const tripPickerDragStyle = computed<Record<string, string> | undefined>(() => tripPickerDragHeight.value === null
-  ? undefined
-  : { "--bb-trip-picker-drag-height": `${tripPickerDragHeight.value}px` });
 let tripPickerObserver: ResizeObserver | null = null;
 let tripPickerObserverUpdate: (() => void) | null = null;
 let lastMapPaddingBottom = 0;
-function measureCollapsedTripPickerHeight(el: HTMLElement): number {
-  // Content can arrive after mount (saved trips/places from storage). Remove the
-  // previous explicit height while measuring so the sheet can grow to its new
-  // intrinsic size, then cache that measured height for smooth snap transitions.
-  el.style.removeProperty("--bb-trip-picker-collapsed-height");
-  const height = measureSheetPx("height", window.innerHeight, el.getBoundingClientRect());
-  el.style.setProperty("--bb-trip-picker-collapsed-height", `${height}px`);
-  tripPickerCollapsedHeightPx.value = height;
-  return height;
-}
 watch(tripPickerEl, (el) => {
   tripPickerObserver?.disconnect();
   tripPickerObserver = null;
@@ -582,9 +566,6 @@ watch(tripPickerEl, (el) => {
     tripPickerObserver.observe(el);
   }
 });
-function onTripPickerTransitionEnd(event: TransitionEvent): void {
-  if (event.propertyName === "height" || event.propertyName === "max-height") tripPickerObserverUpdate?.();
-}
 onBeforeUnmount(() => {
   tripPickerObserver?.disconnect();
   document.documentElement.style.removeProperty("--bb-map-trip-picker-height");
@@ -3000,7 +2981,10 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   left: 50%; transform: translateX(-50%); display: flex; width: min(26rem, calc(100vw - 24rem));
   max-height: min(72dvh, 38rem); min-width: 0; pointer-events: auto; direction: rtl;
 }
-.user-map-view__trip-picker-host > * { width: 100%; max-height: inherit; }
+.user-map-view__trip-picker-host > * { width: 100%; height: auto; max-height: inherit; }
+@media (prefers-reduced-motion: no-preference) {
+  .user-map-view__trip-picker-host { transition: max-height .28s cubic-bezier(.2, .75, .25, 1); }
+}
 .user-map-view__hold-progress {
   position: fixed; z-index: 30; display: grid; place-items: center;
   width: 46px; height: 46px; transform: translate(-50%, -50%);
@@ -3614,8 +3598,8 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
     top: calc(4.25rem + env(safe-area-inset-top, 0px));
     left: calc(.75rem + env(safe-area-inset-left, 0px));
   }
-  .user-map-view__trip-picker-host--expanded { top: 0; height: 100dvh; max-height: 100dvh; }
-  .user-map-view--trip-sheet-fullscreen { z-index: 1200; }
+  .user-map-view__trip-picker-host--expanded { max-height: min(88dvh, 42rem); }
+  .user-map-view--trip-picker-expanded { z-index: 1200; }
   .user-map-view:has(.user-map-view__trip-picker-host) :deep(.map-center-pin) {
     --map-pin-y: calc(50% - var(--bb-map-trip-picker-height, 0px) / 2) !important;
   }
@@ -4122,9 +4106,5 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
 :global(:root.dark .user-map-view__destination-eta) {
   background: rgba(248, 250, 252, 0.16);
 }
-@media (max-width: 599px) {
-  .user-map-view__trip-picker-host.user-map-view__trip-picker-host--expanded {
-    right: 0; bottom: 0; left: 0; width: 100%; max-height: 100dvh; border-radius: 0;
-  }
-}
+
 </style>

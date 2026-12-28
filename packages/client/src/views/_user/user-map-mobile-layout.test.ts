@@ -140,17 +140,20 @@ describe("mobile map viewport and overlay tools", () => {
     expect(tripPicker).toContain('id="map-trip-picker-confirm"');
     expect(tripPicker).toContain(':disabled="!preview || moving"');
     expect(tripPickerCss).toContain('.trip-picker__card[data-v-map-mobile]');
-    expect(tripPickerCss).toContain('display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; flex-direction: column; overflow: hidden;');
+    expect(tripPickerCss).toContain('display: flex; flex: 1 1 auto; width: 100%; height: auto; max-height: inherit;');
+    expect(tripPickerCss).not.toContain('height: 100dvh;');
     expect(tripPickerCss).toContain('flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;');
     expect(tripPickerCss).toContain('border-top: 1px solid var(--bb-color-outline');
     expect(tripPickerCss).toContain('safe-area-inset-bottom');
     expect(tripPickerCss).toContain('min-height: 40px; height: 40px;');
     expect(tripPickerCss).toContain('.trip-picker__search--results');
-    expect(tripPickerCss).toContain('height: 100dvh; max-height: 100dvh;');
+    expect(tripPickerCss).toContain('height: auto; max-height: inherit;');
+    expect(tripPickerCss).not.toContain('height: 100dvh;');
+    expect(css(view, "UserMapView.vue")).toContain('.user-map-view__trip-picker-host--expanded[data-v-map-mobile] { max-height: min(88dvh, 42rem);');
     expect(view).toContain('watch([savedPlaces, savedTrips]');
     expect(view).toContain('requestAnimationFrame(() => tripPickerObserverUpdate?.())');
     expect(view).toContain('tripPickerObserver = new ResizeObserver(update)');
-    expect(view).toContain('.user-map-view--trip-sheet-fullscreen { z-index: 1200; }');
+    expect(view).toContain('.user-map-view--trip-picker-expanded { z-index: 1200; }');
     expect(sidebar).toContain('z-index: 1100');
   });
 

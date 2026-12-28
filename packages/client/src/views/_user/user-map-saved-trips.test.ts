@@ -128,21 +128,21 @@ describe("saved trip bookmarks", () => {
     expect(card).toContain("forced-colors");
   });
 
-  it("animates the measured host and card heights for every picker subview change", () => {
-    expect(sheet).toContain('ref="pickerRootRef"');
-    expect(sheet).toContain("function transitionPickerState(nextView: PickerView, expanded: boolean");
-    expect(sheet).toContain('@after-enter="afterViewEnter"');
-    expect(sheet).toContain("function afterViewEnter(element: Element): void {");
-    expect(sheet).toContain("function beginHeightTransition(): void");
-    expect(sheet).toContain('root?.closest<HTMLElement>(".user-map-view__trip-picker-host")');
-    expect(sheet).toContain("host.getBoundingClientRect().height");
-    expect(sheet).toContain("card.getBoundingClientRect().height");
-    expect(sheet).toContain("host.animate([{ height: `${fromHost}px` }, { height: `${toHost}px` }], options)");
-    expect(sheet).toContain("card.animate([{ height: `${fromCard}px` }, { height: `${toCard}px` }], options)");
-    expect(sheet).toContain('window.matchMedia?.("(prefers-reduced-motion: reduce)").matches');
+  it("keeps picker height content-driven, caps the sheet, and scrolls overflowing views", () => {
+    expect(sheet).toContain(".trip-picker { display: flex; width: 100%; height: auto; max-height: inherit;");
+    expect(sheet).toContain(".trip-picker__card { display: flex; flex: 1 1 auto; width: 100%; height: auto; max-height: inherit;");
+    expect(sheet).toContain(".trip-picker__overview, .trip-picker__all-trips { flex: 1 1 auto; min-height: 0; overflow-y: auto;");
+    expect(sheet).toContain(".trip-picker__search--results :deep(.place-search__content) { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto;");
+    expect(sheet).not.toContain("host.style.height");
+    expect(sheet).not.toContain("card.style.height");
+    expect(sheet).not.toContain("height: 100dvh");
     expect(sheet).toContain('transitionPickerState("search", true');
     expect(sheet).toContain('transitionPickerState("all-trips", true');
     expect(sheet).toContain('transitionPickerState("overview", false');
+    expect(view).toContain('max-height: min(68dvh, 42rem);');
+    expect(view).toContain('.user-map-view__trip-picker-host--expanded { max-height: min(88dvh, 42rem); }');
+    expect(view).not.toContain("measureCollapsedTripPickerHeight");
+    expect(view).not.toContain(".user-map-view__trip-picker-host--expanded { top: 0; height: 100dvh;");
   });
 
   it("keeps the search back control icon-only and on the left in the RTL picker", () => {

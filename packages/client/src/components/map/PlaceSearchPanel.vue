@@ -151,7 +151,8 @@ function distanceLabel(place: GeocodeResult): string | null {
 }
 
 .place-search--compact {
-  width: 100%; height: 100%; min-width: 0;
+  display: flex; flex-direction: column;
+  width: 100%; min-width: 0; min-height: 0;
   /* The compact card is only a layout wrapper. Do not let its larger xl radius
      clip the nested, token-rounded field that fills the wrapper. */
   overflow: visible; border-radius: var(--bb-radius-card, 24px);
