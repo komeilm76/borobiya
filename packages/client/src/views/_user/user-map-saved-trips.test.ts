@@ -11,7 +11,7 @@ describe("saved trip bookmarks", () => {
     expect(sheet).toContain("savedTrips.slice(0, 2)");
     expect(sheet).toContain("@click=\"showAllTrips\"");
     expect(sheet).toContain("function showAllTrips(): void {");
-    expect(sheet).toContain("view.value = \"all-trips\"");
+    expect(sheet).toContain('transitionPickerState("all-trips", true');
     expect(sheet).toContain("emit(\"saved-trips-active\", true)");
     expect(sheet).toContain("function returnToOverview(): void {");
     expect(sheet).toContain('ref="overviewRef" class="trip-picker__overview" tabindex="-1"');
@@ -126,6 +126,23 @@ describe("saved trip bookmarks", () => {
     expect(card).toContain("@click=\"$emit('delete', trip)\"");
     expect(card).toContain("focus-visible");
     expect(card).toContain("forced-colors");
+  });
+
+  it("animates the measured host and card heights for every picker subview change", () => {
+    expect(sheet).toContain('ref="pickerRootRef"');
+    expect(sheet).toContain("function transitionPickerState(nextView: PickerView, expanded: boolean");
+    expect(sheet).toContain('@after-enter="afterViewEnter"');
+    expect(sheet).toContain("function afterViewEnter(element: Element): void {");
+    expect(sheet).toContain("function beginHeightTransition(): void");
+    expect(sheet).toContain('root?.closest<HTMLElement>(".user-map-view__trip-picker-host")');
+    expect(sheet).toContain("host.getBoundingClientRect().height");
+    expect(sheet).toContain("card.getBoundingClientRect().height");
+    expect(sheet).toContain("host.animate([{ height: `${fromHost}px` }, { height: `${toHost}px` }], options)");
+    expect(sheet).toContain("card.animate([{ height: `${fromCard}px` }, { height: `${toCard}px` }], options)");
+    expect(sheet).toContain('window.matchMedia?.("(prefers-reduced-motion: reduce)").matches');
+    expect(sheet).toContain('transitionPickerState("search", true');
+    expect(sheet).toContain('transitionPickerState("all-trips", true');
+    expect(sheet).toContain('transitionPickerState("overview", false');
   });
 
   it("keeps the search back control icon-only and on the left in the RTL picker", () => {

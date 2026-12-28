@@ -29,7 +29,7 @@ describe("UserMapView live overlay", () => {
     expect(view).toContain("@select-trip=\"chooseSavedTrip\"");
     expect(picker).toContain("savedTrips.slice(0, 2)");
     expect(picker).toContain("@click=\"showAllTrips\"");
-    expect(picker).toContain("view.value = \"all-trips\"");
+    expect(picker).toContain('transitionPickerState("all-trips", true');
     expect(picker).toContain("emit(\"saved-trips-active\", true)");
     expect(view).toContain("@saved-trips-active=");
   });

@@ -53,7 +53,7 @@ describe("map place search handoff", () => {
     expect(view).not.toContain("chooseTripSearchResult");
     expect(view).toContain("function selectPlace(place: GeocodeResult, fromMap = false): Promise<void>");
     expect(picker).toContain("function openSearch(): void {");
-    expect(picker).toContain("setExpanded(true)");
+    expect(picker).toContain('transitionPickerState("search", true');
     expect(picker).toContain("function returnToOverview(): void {");
     expect(picker).toContain(`emit("search-active", false)`);
     expect(picker).toContain(".trip-picker__search--results { flex: 1 1 auto; min-height: 0;");

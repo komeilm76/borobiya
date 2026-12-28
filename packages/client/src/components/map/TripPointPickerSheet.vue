@@ -1,7 +1,7 @@
 <template>
   <section class="trip-picker" :class="{ 'trip-picker--expanded': expanded }"
     role="region" :aria-label="step === 'origin' ? 'انتخاب مبدأ سفر' : 'انتخاب مقصد سفر'"
-    dir="rtl" @keydown.esc.stop.prevent="handleEscape">
+    dir="rtl" ref="pickerRootRef" @keydown.esc.stop.prevent="handleEscape">
     <v-card class="trip-picker__card bb-floating-card bb-map-navigation-card" rounded="xl" elevation="3">
       <Transition name="trip-picker-subnav" mode="out-in">
         <div v-if="view === 'search'" key="search-subnav" class="trip-picker__subnav trip-picker__subnav--search">
@@ -24,7 +24,7 @@
           @show-all="$emit('show-search-results-on-map')" />
       </div>
 
-      <Transition name="trip-picker-view" mode="out-in" @after-enter="focusViewAfterEnter">
+      <Transition name="trip-picker-view" mode="out-in" @after-enter="afterViewEnter">
         <TransitionGroup v-if="view === 'all-trips'" key="all-trips" name="trip-picker-trip" tag="div"
           id="trip-picker-all-trips" class="trip-picker__all-trips" role="list"
           aria-label="همهٔ سفرهای نشانک‌شده" tabindex="-1">
@@ -170,7 +170,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import type { GeocodeResult } from "@shared/index";
 import PlaceSearchPanel from "@/components/map/PlaceSearchPanel.vue";
 import SavedTripBookmarkCard from "@/components/map/SavedTripBookmarkCard.vue";
@@ -217,36 +217,129 @@ const emit = defineEmits<{
   "edit-trip": [trip: { id: string; originLabel: string; destinationLabel: string }];
   "delete-trip": [id: string];
 }>();
-const view = ref<"overview" | "search" | "all-trips">("overview");
+type PickerView = "overview" | "search" | "all-trips";
+type InlineDimensionSnapshot = { height: string; top: string; bottom: string; overflow: string };
+const view = ref<PickerView>("overview");
+const pickerRootRef = ref<HTMLElement | null>(null);
 const overviewRef = ref<HTMLElement | null>(null);
 const endpointName = computed(() => props.step === "origin" ? "مبدأ" : "مقصد");
 const confirmLabel = computed(() => props.step === "origin" ? "تأیید مبدأ" : "تأیید مقصد");
+let activeHeightTransition: { id: number; view: PickerView; animations: Animation[]; host: HTMLElement; card: HTMLElement;
+  hostStyle: InlineDimensionSnapshot; cardHeight: string; fromHost: number; fromCard: number } | null = null;
+let heightTransitionId = 0;
 function focusViewAfterEnter(element: Element): void {
   (element as HTMLElement).focus({ preventScroll: true });
 }
-function setExpanded(value: boolean): void { emit("update:expanded", value); }
+function afterViewEnter(element: Element): void {
+  beginHeightTransition();
+  focusViewAfterEnter(element);
+}
+function snapshotDimensions(element: HTMLElement): InlineDimensionSnapshot {
+  return { height: element.style.height, top: element.style.top, bottom: element.style.bottom, overflow: element.style.overflow };
+}
+function restoreDimensions(element: HTMLElement, snapshot: InlineDimensionSnapshot): void {
+  element.style.height = snapshot.height;
+  element.style.top = snapshot.top;
+  element.style.bottom = snapshot.bottom;
+  element.style.overflow = snapshot.overflow;
+}
+function clearHeightTransition(transition: NonNullable<typeof activeHeightTransition>): void {
+  if (activeHeightTransition?.id !== transition.id) return;
+  restoreDimensions(transition.host, transition.hostStyle);
+  transition.card.style.height = transition.cardHeight;
+  activeHeightTransition = null;
+}
+function transitionPickerState(nextView: PickerView, expanded: boolean, updateSignals: () => void): void {
+  const root = pickerRootRef.value;
+  const card = root?.querySelector<HTMLElement>(".trip-picker__card");
+  const host = root?.closest<HTMLElement>(".user-map-view__trip-picker-host") ?? root;
+  if (!host || !card || (view.value === nextView && props.expanded === expanded)) {
+    updateSignals();
+    if (view.value !== nextView) view.value = nextView;
+    if (props.expanded !== expanded) emit("update:expanded", expanded);
+    return;
+  }
+
+  // Keep both the fixed-position host and its visible card at their current
+  // rendered heights while Vue replaces the view. This avoids the auto-height
+  // collapse gap that `Transition mode="out-in"` would otherwise expose.
+  const fromHost = host.getBoundingClientRect().height;
+  const fromCard = card.getBoundingClientRect().height;
+  const previous = activeHeightTransition;
+  const hostStyle = previous?.host === host ? previous.hostStyle : snapshotDimensions(host);
+  const cardHeight = previous?.card === card ? previous.cardHeight : card.style.height;
+  previous?.animations.forEach((animation) => animation.cancel());
+  const id = ++heightTransitionId;
+  host.style.height = `${fromHost}px`;
+  host.style.overflow = "hidden";
+  card.style.height = `${fromCard}px`;
+
+  view.value = nextView;
+  emit("update:expanded", expanded);
+  updateSignals();
+  activeHeightTransition = { id, view: nextView, animations: [], host, card, hostStyle, cardHeight, fromHost, fromCard };
+}
+function beginHeightTransition(): void {
+  const transition = activeHeightTransition;
+  if (!transition || transition.view !== view.value || transition.animations.length) return;
+  const { host, card, fromHost, fromCard, hostStyle, cardHeight } = transition;
+  // The view is now mounted (out-in transitions may defer insertion until the
+  // outgoing panel finishes). Measure the real target with our temporary locks
+  // removed, then animate from the frozen old size without exposing a collapse.
+  host.style.height = "auto";
+  card.style.height = "auto";
+  const toHost = host.getBoundingClientRect().height;
+  const toCard = card.getBoundingClientRect().height;
+  host.style.height = `${fromHost}px`;
+  card.style.height = `${fromCard}px`;
+
+  const reduceMotion = typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (reduceMotion || typeof host.animate !== "function" || typeof card.animate !== "function" ||
+    (Math.abs(toHost - fromHost) < 1 && Math.abs(toCard - fromCard) < 1)) {
+    restoreDimensions(host, hostStyle);
+    card.style.height = cardHeight;
+    activeHeightTransition = null;
+    return;
+  }
+
+  const options: KeyframeAnimationOptions = { duration: 300, easing: "cubic-bezier(.22, .72, .2, 1)", fill: "both" };
+  const animations = [
+    host.animate([{ height: `${fromHost}px` }, { height: `${toHost}px` }], options),
+    card.animate([{ height: `${fromCard}px` }, { height: `${toCard}px` }], options),
+  ];
+  const runningTransition = { ...transition, animations };
+  activeHeightTransition = runningTransition;
+  void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => clearHeightTransition(runningTransition));
+}
 function openSearch(): void {
   if (props.savePlacePickPending) emit("cancel-save-place-pick");
-  view.value = "search";
-  emit("search-active", true);
-  emit("saved-trips-active", false);
-  setExpanded(true);
+  transitionPickerState("search", true, () => {
+    emit("search-active", true);
+    emit("saved-trips-active", false);
+  });
 }
 function showAllTrips(): void {
   if (props.savePlacePickPending) emit("cancel-save-place-pick");
-  view.value = "all-trips";
-  emit("search-active", false);
-  emit("saved-trips-active", true);
-  setExpanded(true);
+  transitionPickerState("all-trips", true, () => {
+    emit("search-active", false);
+    emit("saved-trips-active", true);
+  });
   void nextTick(() => document.getElementById("trip-picker-all-trips")?.focus({ preventScroll: true }));
 }
 function returnToOverview(): void {
-  view.value = "overview";
-  emit("search-active", false);
-  emit("saved-trips-active", false);
-  setExpanded(false);
+  transitionPickerState("overview", false, () => {
+    emit("search-active", false);
+    emit("saved-trips-active", false);
+  });
   void nextTick(() => overviewRef.value?.focus({ preventScroll: true }));
 }
+onBeforeUnmount(() => {
+  const transition = activeHeightTransition;
+  if (!transition) return;
+  transition.animations.forEach((animation) => animation.cancel());
+  clearHeightTransition(transition);
+});
 watch(() => props.step, () => {
   if (view.value !== "all-trips") returnToOverview();
 });
