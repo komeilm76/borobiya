@@ -4,10 +4,10 @@
     dir="rtl" @keydown.esc.stop.prevent="handleEscape">
     <v-card class="trip-picker__card bb-floating-card bb-map-navigation-card" rounded="xl" elevation="3">
       <Transition name="trip-picker-subnav" mode="out-in">
-        <div v-if="view === 'search'" key="search-subnav" class="trip-picker__subnav">
-          <v-btn variant="text" color="primary" prepend-icon="mdi-arrow-right" rounded="lg" @click="returnToOverview">
-            بازگشت به انتخاب {{ endpointName }}
-          </v-btn>
+        <div v-if="view === 'search'" key="search-subnav" class="trip-picker__subnav trip-picker__subnav--search">
+          <v-btn icon="mdi-arrow-right" size="small" variant="text" color="primary" rounded="lg"
+            :aria-label="`بازگشت به انتخاب ${endpointName}`" :title="`بازگشت به انتخاب ${endpointName}`"
+            @click="returnToOverview" />
         </div>
         <div v-else-if="view === 'all-trips'" key="trips-subnav" class="trip-picker__subnav">
           <v-btn variant="text" color="primary" prepend-icon="mdi-arrow-right" rounded="lg" @click="returnToOverview">
@@ -353,6 +353,7 @@ function confirmDeleteTrip(): void {
 .trip-picker__subnav { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: .5rem;
   min-height: 44px; padding: .15rem .8rem; border-bottom: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .1)); }
 .trip-picker__subnav strong { font-size: .82rem; }
+.trip-picker__subnav--search { justify-content: flex-end; }
 .trip-picker__search { flex: 0 0 auto; min-width: 0; padding: .65rem .8rem 0; }
 .trip-picker__search--results { padding-bottom: .55rem; }
 .trip-picker__search-panel { width: 100%; min-width: 0; }

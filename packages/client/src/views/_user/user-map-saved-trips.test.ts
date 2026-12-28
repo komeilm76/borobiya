@@ -128,6 +128,16 @@ describe("saved trip bookmarks", () => {
     expect(card).toContain("forced-colors");
   });
 
+  it("keeps the search back control icon-only and on the left in the RTL picker", () => {
+    expect(sheet).toContain('key="search-subnav" class="trip-picker__subnav trip-picker__subnav--search"');
+    expect(sheet).toContain('v-btn icon="mdi-arrow-right" size="small"');
+    expect(sheet).toContain(':aria-label="`بازگشت به انتخاب ${endpointName}`"');
+    expect(sheet).toContain(".trip-picker__subnav--search { justify-content: flex-end; }");
+    const searchSubnavStart = sheet.indexOf('<div v-if="view === \'search\'');
+    const searchSubnav = sheet.slice(searchSubnavStart, sheet.indexOf("</div>", searchSubnavStart));
+    expect(searchSubnav).not.toContain("بازگشت به انتخاب {{ endpointName }}");
+  });
+
   it("animates picker state and bookmark changes while respecting reduced-motion preferences", () => {
     expect(sheet).toContain('<Transition name="trip-picker-view" mode="out-in"');
     expect(sheet).toContain('<Transition name="trip-picker-subnav" mode="out-in">');
