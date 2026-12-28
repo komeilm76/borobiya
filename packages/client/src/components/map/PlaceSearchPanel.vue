@@ -70,11 +70,9 @@
                 <span class="place-search__address">{{ place.address }}</span>
                 <small v-if="distanceLabel(place)" class="place-search__distance">{{ distanceCaption }} · {{ distanceLabel(place) }}</small>
               </button>
-              <div v-if="tripActionLabel || (missionActions && api.selectedPlaceId.value === place.placeId)"
+              <div v-if="missionActions && api.selectedPlaceId.value === place.placeId"
                 class="place-search__result-actions" role="group" :aria-label="`اقدام برای ${place.name}`">
-                <v-btn v-if="tripActionLabel" size="small" variant="flat" color="primary"
-                  @click="$emit('select-for-trip', place)">{{ tripActionLabel }}</v-btn>
-                <v-btn v-if="missionActions && api.selectedPlaceId.value === place.placeId" size="small" variant="tonal" color="primary"
+                <v-btn size="small" variant="tonal" color="primary"
                   @click="$emit('suggest-mission-stop', place)">افزودن ایستگاه میانی</v-btn>
               </div>
             </li>
@@ -115,8 +113,7 @@ const props = withDefaults(defineProps<{
   distanceOrigin?: LatLon | null;
   distanceCaption?: string;
   missionActions?: boolean;
-  tripActionLabel?: string;
-}>(), { compact: false, resultsVisible: true, distanceOrigin: null, distanceCaption: "از موقعیت شما", missionActions: false, tripActionLabel: undefined });
+}>(), { compact: false, resultsVisible: true, distanceOrigin: null, distanceCaption: "از موقعیت شما", missionActions: false });
 const copyStatus = ref<"copied" | "manual" | null>(null);
 watch(() => props.api.diagnostic.value, () => { copyStatus.value = null; });
 async function copyDiagnostic(): Promise<void> {
@@ -136,7 +133,6 @@ defineEmits<{
   'show-all': [];
   focus: [];
   'suggest-mission-stop': [place: GeocodeResult];
-  'select-for-trip': [place: GeocodeResult];
 }>();
 function distanceLabel(place: GeocodeResult): string | null {
   const origin = props.distanceOrigin;

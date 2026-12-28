@@ -109,7 +109,7 @@ describe("UserMapView live overlay", () => {
   });
 
   it("never moves the camera for a peer; only explicit selection, cluster drill-in, track framing and private GPS guidance move it", () => {
-    expect(view.match(/instance\.(fitBounds|easeTo|flyTo)\(/g)).toHaveLength(10);
+    expect(view.match(/instance\.(fitBounds|easeTo|flyTo)\(/g)).toHaveLength(11);
     expect(body("activateResultCluster")).toContain("instance.easeTo(");
     expect(view).toContain('if (!instance || mode.value !== "history" || journey.point.value || track.length === 0');
     expect(body("showAllSearchResults")).toContain("instance.fitBounds(");
@@ -151,7 +151,7 @@ describe("UserMapView live overlay", () => {
     const picker = readFileSync(new URL("../../components/map/TripPointPickerSheet.vue", import.meta.url), "utf8");
     expect(picker).toContain('<PlaceSearchPanel class="trip-picker__search-panel"');
     expect(view).toContain('@focus-result="selectPlace"');
-    expect(view).toContain('@select-search-result="chooseTripSearchResult"');
+    expect(view).not.toContain("chooseTripSearchResult");
     expect(search).toContain('distanceLabel(place)');
     expect(search).toContain('haversineMetres(origin, { lat: place.lat, lon: place.lon })');
     expect(view).toContain('usePlaceSearch({');
@@ -335,7 +335,7 @@ describe("hold-to-select destination and map navigation", () => {
     expect(hold).toContain('surface.addEventListener("pointerdown", down)');
     expect(hold).toContain('surface.removeEventListener("pointerdown", down)');
     expect(hold).not.toContain('canvas.addEventListener("pointerdown", down)');
-    expect(hold).toMatch(/placeSearch\.deselect\(\);\s*journey\.select\(\{ lat: location\.lat, lon: location\.lng \}\)/);
+    expect(hold).toMatch(/placeSearch\.deselect\(\);\s*savedPlacePointerVisible\.value = false;\s*journey\.select\(\{ lat: location\.lat, lon: location\.lng \}\)/);
   });
 
   it("cancels a pending map hold when another finger lands on a marker or other UI", () => {

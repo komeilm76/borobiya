@@ -143,7 +143,7 @@ describe("saved trip bookmarks", () => {
     const parsed = parse(sheet, { filename: "TripPointPickerSheet.vue" });
     expect(parsed.errors).toEqual([]);
     expect(parsed.descriptor.template).not.toBeNull();
-    for (const event of ["search-active", "saved-trips-active", "select-search-result", "select-trip", "edit-trip", "delete-trip"]) {
+    for (const event of ["search-active", "saved-trips-active", "select-trip", "edit-trip", "delete-trip"]) {
       expect(sheet).toContain(`\"${event}\":`);
     }
   });

@@ -62,7 +62,7 @@
         @saved-trips-active="tripPickerSavedTripsActive = $event; if ($event) tripPickerSearchActive = false"
         @close="cancelOriginPicker()" @request-save-place-point="requestSavePlacePoint" @cancel-save-place-pick="cancelSavePlacePick"
         @confirm-center="confirmActiveTripCenter"
-        @focus-result="selectPlace" @select-search-result="chooseTripSearchResult"
+        @focus-result="selectPlace"
         @show-search-results-on-map="showTripSearchResultsOnMap"
         @select-saved-place="chooseSavedPlace" @select-trip="chooseSavedTrip"
         @save-place="savePickedPlace" @delete-place="deleteSavedPlace"
@@ -939,16 +939,6 @@ function confirmTripCenter(): void {
     return;
   }
   applyTripDestination(point);
-}
-function chooseTripSearchResult(place: GeocodeResult): void {
-  cancelSavePlacePick();
-  const current = placeSearch.results.value.find((hit) => hit.placeId === place.placeId) ??
-    placeSearch.mapResults.value.find((hit) => hit.placeId === place.placeId);
-  if (current !== place) return;
-  void selectPlace(place);
-  const point = { lat: place.lat, lon: place.lon };
-  if (tripStep.value === "origin") chooseOrigin(point);
-  else applyTripDestination(point);
 }
 function applyTripDestination(point: PickedMapPoint): void {
   const instance = map.value;

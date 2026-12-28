@@ -20,9 +20,8 @@
       <div v-if="view !== 'all-trips'" class="trip-picker__search" :class="{ 'trip-picker__search--results': view === 'search' }">
         <PlaceSearchPanel class="trip-picker__search-panel" :api="placeSearch" :ready="mapReady" :compact="true"
           :results-visible="view === 'search'" :distance-origin="distanceOrigin" :distance-caption="distanceCaption"
-          :trip-action-label="`انتخاب به‌عنوان ${endpointName}`"
           @focus="openSearch" @select="$emit('focus-result', $event)"
-          @select-for-trip="$emit('select-search-result', $event)" @show-all="$emit('show-search-results-on-map')" />
+          @show-all="$emit('show-search-results-on-map')" />
       </div>
 
       <Transition name="trip-picker-view" mode="out-in" @after-enter="focusViewAfterEnter">
@@ -210,7 +209,6 @@ const emit = defineEmits<{
   "request-save-place-point": [];
   "cancel-save-place-pick": [];
   "focus-result": [place: GeocodeResult];
-  "select-search-result": [place: GeocodeResult];
   "show-search-results-on-map": [];
   "select-saved-place": [place: SavedPlace];
   "select-trip": [trip: SavedTrip];
