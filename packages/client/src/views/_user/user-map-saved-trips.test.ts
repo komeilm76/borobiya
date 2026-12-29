@@ -14,7 +14,7 @@ describe("saved trip bookmarks", () => {
     expect(sheet).toContain('transitionPickerState("all-trips", true');
     expect(sheet).toContain("emit(\"saved-trips-active\", true)");
     expect(sheet).toContain("function returnToOverview(): void {");
-    expect(sheet).toContain('ref="overviewRef" class="trip-picker__overview" tabindex="-1"');
+    expect(sheet).toContain('ref="overviewRef" class="trip-picker__overview trip-picker__view-content" tabindex="-1" data-picker-focus');
     expect(sheet).toContain("overviewRef.value?.focus({ preventScroll: true })");
     expect(sheet).not.toContain('querySelector<HTMLElement>(".trip-picker__search-panel input")');
     expect(sheet).toContain("emit(\"saved-trips-active\", false)");
@@ -133,6 +133,10 @@ describe("saved trip bookmarks", () => {
     expect(sheet).toContain(".trip-picker__card { display: flex; flex: 1 1 auto; width: 100%; height: auto; max-height: inherit;");
     expect(sheet).toContain(".trip-picker__overview, .trip-picker__all-trips { flex: 1 1 auto; min-height: 0; overflow-y: auto;");
     expect(sheet).toContain(".trip-picker__search--results :deep(.place-search__content) { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto;");
+    expect(sheet).toContain(".trip-picker__view-stack { flex: 1 1 auto; overflow: hidden; }");
+    expect(sheet).toContain(".trip-picker__subnav-frame, .trip-picker__search-frame, .trip-picker__view-frame, .trip-picker__footer-frame {");
+    expect(sheet).toContain("transition: grid-template-rows .3s cubic-bezier(.22, .72, .2, 1)");
+    expect(sheet).toContain("grid-template-rows: 0fr; opacity: 0; transform: translateY(7px);");
     expect(sheet).not.toContain("host.style.height");
     expect(sheet).not.toContain("card.style.height");
     expect(sheet).not.toContain("height: 100dvh");
@@ -146,7 +150,8 @@ describe("saved trip bookmarks", () => {
   });
 
   it("keeps the search back control icon-only and on the left in the RTL picker", () => {
-    expect(sheet).toContain('key="search-subnav" class="trip-picker__subnav trip-picker__subnav--search"');
+    expect(sheet).toContain('key="search-subnav" class="trip-picker__subnav-frame"');
+    expect(sheet).toContain('class="trip-picker__subnav trip-picker__subnav--search"');
     expect(sheet).toContain('v-btn icon="mdi-arrow-right" size="small"');
     expect(sheet).toContain(':aria-label="`بازگشت به انتخاب ${endpointName}`"');
     expect(sheet).toContain(".trip-picker__subnav--search { justify-content: flex-end; }");
@@ -156,8 +161,10 @@ describe("saved trip bookmarks", () => {
   });
 
   it("animates picker state and bookmark changes while respecting reduced-motion preferences", () => {
-    expect(sheet).toContain('<Transition name="trip-picker-view" mode="out-in"');
-    expect(sheet).toContain('<Transition name="trip-picker-subnav" mode="out-in">');
+    expect(sheet).toContain('<Transition name="trip-picker-view" @after-enter="focusViewAfterEnter">');
+    expect(sheet).toContain('<Transition name="trip-picker-subnav">');
+    expect(sheet).toContain('<Transition name="trip-picker-search">');
+    expect(sheet).toContain('<Transition name="trip-picker-footer">');
     expect(sheet).toContain('<TransitionGroup name="trip-picker-place"');
     expect(sheet).toContain('<TransitionGroup name="trip-picker-trip"');
     expect(sheet).toContain(".trip-picker-view-enter-active");

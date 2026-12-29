@@ -3,38 +3,54 @@
     role="region" :aria-label="step === 'origin' ? 'انتخاب مبدأ سفر' : 'انتخاب مقصد سفر'"
     dir="rtl" @keydown.esc.stop.prevent="handleEscape">
     <v-card class="trip-picker__card bb-floating-card bb-map-navigation-card" rounded="xl" elevation="3">
-      <Transition name="trip-picker-subnav" mode="out-in">
-        <div v-if="view === 'search'" key="search-subnav" class="trip-picker__subnav trip-picker__subnav--search">
-          <v-btn icon="mdi-arrow-right" size="small" variant="text" color="primary" rounded="lg"
-            :aria-label="`بازگشت به انتخاب ${endpointName}`" :title="`بازگشت به انتخاب ${endpointName}`"
-            @click="returnToOverview" />
-        </div>
-        <div v-else-if="view === 'all-trips'" key="trips-subnav" class="trip-picker__subnav">
-          <v-btn variant="text" color="primary" prepend-icon="mdi-arrow-right" rounded="lg" @click="returnToOverview">
-            بازگشت به انتخاب {{ endpointName }}
-          </v-btn>
-          <strong>همهٔ سفرهای نشانک‌شده ({{ savedTrips.length }})</strong>
-        </div>
-      </Transition>
-
-      <div v-if="view !== 'all-trips'" class="trip-picker__search" :class="{ 'trip-picker__search--results': view === 'search' }">
-        <PlaceSearchPanel class="trip-picker__search-panel" :api="placeSearch" :ready="mapReady" :compact="true"
-          :results-visible="view === 'search'" :distance-origin="distanceOrigin" :distance-caption="distanceCaption"
-          @focus="openSearch" @select="$emit('focus-result', $event)"
-          @show-all="$emit('show-search-results-on-map')" />
+      <div class="trip-picker__subnav-stack">
+        <Transition name="trip-picker-subnav">
+          <div v-if="view === 'search'" key="search-subnav" class="trip-picker__subnav-frame">
+            <div class="trip-picker__subnav trip-picker__subnav--search">
+              <v-btn icon="mdi-arrow-right" size="small" variant="text" color="primary" rounded="lg"
+                :aria-label="`بازگشت به انتخاب ${endpointName}`" :title="`بازگشت به انتخاب ${endpointName}`"
+                @click="returnToOverview" />
+            </div>
+          </div>
+          <div v-else-if="view === 'all-trips'" key="trips-subnav" class="trip-picker__subnav-frame">
+            <div class="trip-picker__subnav">
+              <v-btn variant="text" color="primary" prepend-icon="mdi-arrow-right" rounded="lg" @click="returnToOverview">
+                بازگشت به انتخاب {{ endpointName }}
+              </v-btn>
+              <strong>همهٔ سفرهای نشانک‌شده ({{ savedTrips.length }})</strong>
+            </div>
+          </div>
+        </Transition>
       </div>
 
-      <Transition name="trip-picker-view" mode="out-in" @after-enter="focusViewAfterEnter">
-        <TransitionGroup v-if="view === 'all-trips'" key="all-trips" name="trip-picker-trip" tag="div"
-          id="trip-picker-all-trips" class="trip-picker__all-trips" role="list"
-          aria-label="همهٔ سفرهای نشانک‌شده" tabindex="-1">
-          <SavedTripBookmarkCard v-for="trip in savedTrips" :key="trip.id" :trip="trip"
-            @select="$emit('select-trip', $event)" @edit="beginEditTrip" @delete="beginDeleteTrip" />
-          <p v-if="!savedTrips.length" key="empty-trips" class="trip-picker__empty">هنوز مسیری نشانک نشده است. مسیرهای پرتکرارتان را ذخیره کنید تا بعداً با یک لمس انتخاب شوند.</p>
-        </TransitionGroup>
+      <div class="trip-picker__search-stack" :class="{ 'trip-picker__search-stack--results': view === 'search' }">
+        <Transition name="trip-picker-search">
+          <div v-if="view !== 'all-trips'" key="search-panel" class="trip-picker__search-frame">
+            <div class="trip-picker__search" :class="{ 'trip-picker__search--results': view === 'search' }">
+              <PlaceSearchPanel class="trip-picker__search-panel" :api="placeSearch" :ready="mapReady" :compact="true"
+                :results-visible="view === 'search'" :distance-origin="distanceOrigin" :distance-caption="distanceCaption"
+                @focus="openSearch" @select="$emit('focus-result', $event)"
+                @show-all="$emit('show-search-results-on-map')" />
+            </div>
+          </div>
+        </Transition>
+      </div>
 
-        <div v-else-if="view === 'overview'" key="overview" ref="overviewRef" class="trip-picker__overview" tabindex="-1">
-          <section v-if="savedPlaces.length || preview || pickMode === 'direct'" class="trip-picker__section" aria-labelledby="saved-places-title">
+      <div class="trip-picker__view-stack">
+        <Transition name="trip-picker-view" @after-enter="focusViewAfterEnter">
+          <div v-if="view === 'all-trips'" key="all-trips" class="trip-picker__view-frame">
+            <TransitionGroup name="trip-picker-trip" tag="div"
+              id="trip-picker-all-trips" class="trip-picker__all-trips trip-picker__view-content" role="list"
+              aria-label="همهٔ سفرهای نشانک‌شده" tabindex="-1" data-picker-focus>
+              <SavedTripBookmarkCard v-for="trip in savedTrips" :key="trip.id" :trip="trip"
+                @select="$emit('select-trip', $event)" @edit="beginEditTrip" @delete="beginDeleteTrip" />
+              <p v-if="!savedTrips.length" key="empty-trips" class="trip-picker__empty">هنوز مسیری نشانک نشده است. مسیرهای پرتکرارتان را ذخیره کنید تا بعداً با یک لمس انتخاب شوند.</p>
+            </TransitionGroup>
+          </div>
+
+          <div v-else-if="view === 'overview'" key="overview" class="trip-picker__view-frame">
+            <div ref="overviewRef" class="trip-picker__overview trip-picker__view-content" tabindex="-1" data-picker-focus>
+              <section v-if="savedPlaces.length || preview || pickMode === 'direct'" class="trip-picker__section" aria-labelledby="saved-places-title">
             <div class="trip-picker__section-heading">
               <div class="trip-picker__section-title">
                 <h3 id="saved-places-title">مکان‌های ذخیره‌شده</h3>
@@ -83,12 +99,16 @@
                 @select="$emit('select-trip', $event)" @edit="beginEditTrip" @delete="beginDeleteTrip" />
             </TransitionGroup>
           </section>
-          <p v-if="!savedTrips.length" class="trip-picker__empty">سفرهای نشانک‌شده پس از ذخیرهٔ مسیر اینجا نمایش داده می‌شوند.</p>
-        </div>
-      </Transition>
+            <p v-if="!savedTrips.length" class="trip-picker__empty">سفرهای نشانک‌شده پس از ذخیرهٔ مسیر اینجا نمایش داده می‌شوند.</p>
+            </div>
+          </div>
+        </Transition>
+      </div>
 
-      <Transition name="trip-picker-footer">
-        <footer v-if="view !== 'all-trips' && (error || (view === 'overview' && pickMode === 'center'))" class="trip-picker__footer">
+      <div class="trip-picker__footer-stack">
+        <Transition name="trip-picker-footer">
+          <div v-if="view !== 'all-trips' && (error || (view === 'overview' && pickMode === 'center'))" key="picker-footer" class="trip-picker__footer-frame">
+            <footer class="trip-picker__footer">
           <p v-if="error" class="trip-picker__error" role="alert">{{ error }}</p>
           <div class="trip-picker__footer-actions">
             <v-btn v-if="view === 'overview' && pickMode === 'center'" id="map-trip-picker-confirm"
@@ -97,8 +117,10 @@
               {{ confirmLabel }}
             </v-btn>
           </div>
-        </footer>
-      </Transition>
+            </footer>
+          </div>
+        </Transition>
+      </div>
     </v-card>
 
     <v-dialog v-model="placeEditorOpen" max-width="28rem" dir="rtl" @after-enter="focusPlaceName"
@@ -223,7 +245,8 @@ const overviewRef = ref<HTMLElement | null>(null);
 const endpointName = computed(() => props.step === "origin" ? "مبدأ" : "مقصد");
 const confirmLabel = computed(() => props.step === "origin" ? "تأیید مبدأ" : "تأیید مقصد");
 function focusViewAfterEnter(element: Element): void {
-  (element as HTMLElement).focus({ preventScroll: true });
+  const target = element.querySelector<HTMLElement>("[data-picker-focus]") ?? element as HTMLElement;
+  target.focus({ preventScroll: true });
 }
 function transitionPickerState(nextView: PickerView, expanded: boolean, updateSignals: () => void): void {
   view.value = nextView;
@@ -355,6 +378,14 @@ function confirmDeleteTrip(): void {
 .trip-picker { display: flex; width: 100%; height: auto; max-height: inherit; min-width: 0; min-height: 0; overflow: hidden; pointer-events: auto; }
 .trip-picker__card { display: flex; flex: 1 1 auto; width: 100%; height: auto; max-height: inherit; min-width: 0; min-height: 0; flex-direction: column; overflow: hidden;
   border: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .12)); }
+.trip-picker__subnav-stack, .trip-picker__search-stack, .trip-picker__view-stack, .trip-picker__footer-stack {
+  display: grid; min-width: 0; min-height: 0;
+}
+.trip-picker__view-stack { flex: 1 1 auto; overflow: hidden; }
+.trip-picker__search-stack--results { flex: 1 1 auto; overflow: hidden; }
+.trip-picker__subnav-frame, .trip-picker__search-frame, .trip-picker__view-frame, .trip-picker__footer-frame {
+  display: grid; grid-area: 1 / 1; grid-template-rows: 1fr; min-width: 0; min-height: 0; overflow: hidden;
+}
 .trip-picker__subnav { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: .5rem;
   min-height: 44px; padding: .15rem .8rem; border-bottom: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .1)); }
 .trip-picker__subnav strong { font-size: .82rem; }
@@ -423,12 +454,16 @@ function confirmDeleteTrip(): void {
   .trip-picker, .trip-picker__card { transition: max-height .28s cubic-bezier(.2, .75, .25, 1), border-radius .22s ease; }
   .trip-picker-view-enter-active, .trip-picker-view-leave-active,
   .trip-picker-subnav-enter-active, .trip-picker-subnav-leave-active,
+  .trip-picker-search-enter-active, .trip-picker-search-leave-active,
   .trip-picker-footer-enter-active, .trip-picker-footer-leave-active {
-    transition: opacity .18s ease, transform .22s cubic-bezier(.2, .75, .25, 1);
+    transition: grid-template-rows .3s cubic-bezier(.22, .72, .2, 1), opacity .18s ease, transform .22s cubic-bezier(.2, .75, .25, 1);
   }
   .trip-picker-view-enter-from, .trip-picker-view-leave-to,
   .trip-picker-subnav-enter-from, .trip-picker-subnav-leave-to,
-  .trip-picker-footer-enter-from, .trip-picker-footer-leave-to { opacity: 0; transform: translateY(7px); }
+  .trip-picker-search-enter-from, .trip-picker-search-leave-to,
+  .trip-picker-footer-enter-from, .trip-picker-footer-leave-to {
+    grid-template-rows: 0fr; opacity: 0; transform: translateY(7px);
+  }
   .trip-picker-place-enter-active, .trip-picker-place-leave-active,
   .trip-picker-trip-enter-active, .trip-picker-trip-leave-active {
     transition: opacity .2s ease, transform .22s cubic-bezier(.2, .75, .25, 1);

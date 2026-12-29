@@ -66,6 +66,9 @@ describe("map place search handoff", () => {
     expect(panel).toContain('class="place-search__compact-divider" role="separator"');
     expect(panel).toContain(".place-search__compact-divider { flex: 0 0 1px; width: 100%;");
     expect(panel).toContain(".place-search--compact {\n  display: flex; flex-direction: column;");
+    expect(panel).toContain('<Transition name="place-search-results">');
+    expect(panel).toContain(".place-search-results-enter-active, .place-search-results-leave-active");
+    expect(panel).toContain("transition: grid-template-rows .28s cubic-bezier(.2, .75, .25, 1)");
     expect(panel).not.toContain("width: 100%; height: 100%; min-width: 0;");
     expect(panel).toContain(`:label="'نام مکان یا خیابان'"`);
     expect(panel).toContain(":placeholder=\"compact ? '' : 'حداقل ۲ حرف'\"");
