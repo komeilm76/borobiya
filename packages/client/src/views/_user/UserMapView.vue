@@ -2982,9 +2982,6 @@ if (mapPlaybackSession.value) void playback.selectPreset(playback.presetDays.val
   max-height: min(72dvh, 38rem); min-width: 0; pointer-events: auto; direction: rtl;
 }
 .user-map-view__trip-picker-host > * { width: 100%; height: auto; max-height: inherit; }
-@media (prefers-reduced-motion: no-preference) {
-  .user-map-view__trip-picker-host { transition: max-height .28s cubic-bezier(.2, .75, .25, 1); }
-}
 .user-map-view__hold-progress {
   position: fixed; z-index: 30; display: grid; place-items: center;
   width: 46px; height: 46px; transform: translate(-50%, -50%);

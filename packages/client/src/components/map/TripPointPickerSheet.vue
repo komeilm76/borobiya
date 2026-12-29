@@ -1,5 +1,5 @@
 <template>
-  <section class="trip-picker" :class="{ 'trip-picker--expanded': expanded }"
+  <section ref="pickerRoot" class="trip-picker" :class="{ 'trip-picker--expanded': expanded }"
     role="region" :aria-label="step === 'origin' ? 'انتخاب مبدأ سفر' : 'انتخاب مقصد سفر'"
     dir="rtl" @keydown.esc.stop.prevent="handleEscape">
     <v-card class="trip-picker__card bb-floating-card bb-map-navigation-card" rounded="xl" elevation="3">
@@ -192,7 +192,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import type { GeocodeResult } from "@shared/index";
 import PlaceSearchPanel from "@/components/map/PlaceSearchPanel.vue";
 import SavedTripBookmarkCard from "@/components/map/SavedTripBookmarkCard.vue";
@@ -244,6 +244,57 @@ const view = ref<PickerView>("overview");
 const overviewRef = ref<HTMLElement | null>(null);
 const endpointName = computed(() => props.step === "origin" ? "مبدأ" : "مقصد");
 const confirmLabel = computed(() => props.step === "origin" ? "تأیید مبدأ" : "تأیید مقصد");
+const pickerRoot = ref<HTMLElement | null>(null);
+let pickerHeightAnimation: Animation | null = null;
+let pickerHeightFrame = 0;
+function animatePickerHeight(): void {
+  const element = pickerRoot.value;
+  if (!element) return;
+
+  // Preserve the in-flight visual size so rapid view/data changes retarget
+  // from where the sheet actually is, instead of restarting at an old height.
+  const fromHeight = element.getBoundingClientRect().height;
+  pickerHeightAnimation?.cancel();
+  pickerHeightAnimation = null;
+  if (pickerHeightFrame) cancelAnimationFrame(pickerHeightFrame);
+  pickerHeightFrame = 0;
+
+  if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      typeof element.animate !== "function") return;
+
+  // Vue updates first; a frame later, leaving content is out of flow and the
+  // new intrinsic size is measurable. The Web Animation is temporary only:
+  // after it finishes, the sheet returns to height:auto and its natural size.
+  void nextTick(() => {
+    pickerHeightFrame = requestAnimationFrame(() => {
+      pickerHeightFrame = 0;
+      if (!element.isConnected) return;
+      const toHeight = element.getBoundingClientRect().height;
+      const distance = Math.abs(toHeight - fromHeight);
+      if (distance < 1.5) return;
+      const duration = Math.min(440, Math.max(280, 240 + distance * 0.35));
+      const animation = element.animate(
+        [{ height: `${fromHeight}px` }, { height: `${toHeight}px` }],
+        { duration, easing: "cubic-bezier(.22, .72, .2, 1)" },
+      );
+      pickerHeightAnimation = animation;
+      animation.onfinish = () => {
+        if (pickerHeightAnimation === animation) pickerHeightAnimation = null;
+      };
+      animation.oncancel = () => {
+        if (pickerHeightAnimation === animation) pickerHeightAnimation = null;
+      };
+    });
+  });
+}
+watch(() => [view.value, props.step, props.pickMode, Boolean(props.preview), props.error, props.expanded,
+  props.savedPlaces, props.savedTrips, props.placeSearch.results.value, props.placeSearch.loading.value,
+  props.placeSearch.failed.value, props.placeSearch.diagnostic.value, props.placeSearch.selectedPlaceId.value],
+  animatePickerHeight, { flush: "pre", deep: true });
+onBeforeUnmount(() => {
+  if (pickerHeightFrame) cancelAnimationFrame(pickerHeightFrame);
+  pickerHeightAnimation?.cancel();
+});
 function focusViewAfterEnter(element: Element): void {
   const target = element.querySelector<HTMLElement>("[data-picker-focus]") ?? element as HTMLElement;
   target.focus({ preventScroll: true });
@@ -379,12 +430,12 @@ function confirmDeleteTrip(): void {
 .trip-picker__card { display: flex; flex: 1 1 auto; width: 100%; height: auto; max-height: inherit; min-width: 0; min-height: 0; flex-direction: column; overflow: hidden;
   border: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .12)); }
 .trip-picker__subnav-stack, .trip-picker__search-stack, .trip-picker__view-stack, .trip-picker__footer-stack {
-  display: grid; min-width: 0; min-height: 0;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0;
 }
 .trip-picker__view-stack { flex: 1 1 auto; overflow: hidden; }
 .trip-picker__search-stack--results { flex: 1 1 auto; overflow: hidden; }
 .trip-picker__subnav-frame, .trip-picker__search-frame, .trip-picker__view-frame, .trip-picker__footer-frame {
-  display: grid; grid-area: 1 / 1; grid-template-rows: 1fr; min-width: 0; min-height: 0; overflow: hidden;
+  display: grid; grid-area: 1 / 1; min-width: 0; min-height: 0; overflow: hidden;
 }
 .trip-picker__subnav { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: .5rem;
   min-height: 44px; padding: .15rem .8rem; border-bottom: 1px solid var(--bb-color-outline, rgba(var(--v-theme-on-surface), .1)); }
@@ -451,28 +502,35 @@ function confirmDeleteTrip(): void {
   .trip-picker__all-trips { padding-bottom: .65rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .trip-picker, .trip-picker__card { transition: max-height .28s cubic-bezier(.2, .75, .25, 1), border-radius .22s ease; }
+  .trip-picker, .trip-picker__card { transition: border-radius .22s ease; }
   .trip-picker-view-enter-active, .trip-picker-view-leave-active,
   .trip-picker-subnav-enter-active, .trip-picker-subnav-leave-active,
   .trip-picker-search-enter-active, .trip-picker-search-leave-active,
   .trip-picker-footer-enter-active, .trip-picker-footer-leave-active {
-    transition: grid-template-rows .3s cubic-bezier(.22, .72, .2, 1), opacity .18s ease, transform .22s cubic-bezier(.2, .75, .25, 1);
+    transition: opacity .16s ease, transform .24s cubic-bezier(.2, .75, .25, 1);
+    will-change: opacity, transform;
+  }
+  .trip-picker-view-leave-active, .trip-picker-subnav-leave-active,
+  .trip-picker-search-leave-active, .trip-picker-footer-leave-active {
+    position: absolute; inset-block-start: 0; inset-inline: 0; width: 100%; pointer-events: none;
   }
   .trip-picker-view-enter-from, .trip-picker-view-leave-to,
   .trip-picker-subnav-enter-from, .trip-picker-subnav-leave-to,
   .trip-picker-search-enter-from, .trip-picker-search-leave-to,
   .trip-picker-footer-enter-from, .trip-picker-footer-leave-to {
-    grid-template-rows: 0fr; opacity: 0; transform: translateY(7px);
+    opacity: 0; transform: translateY(6px) scale(.995);
   }
   .trip-picker-place-enter-active, .trip-picker-place-leave-active,
   .trip-picker-trip-enter-active, .trip-picker-trip-leave-active {
-    transition: opacity .2s ease, transform .22s cubic-bezier(.2, .75, .25, 1);
-    transition-delay: calc(var(--trip-picker-order, 0) * 28ms);
+    transition: opacity .16s ease, transform .2s cubic-bezier(.2, .75, .25, 1);
+    transition-delay: calc(var(--trip-picker-order, 0) * 22ms);
   }
+  .trip-picker-place-leave-active, .trip-picker-trip-leave-active { position: absolute; pointer-events: none; }
   .trip-picker-place-enter-from, .trip-picker-place-leave-to,
-  .trip-picker-trip-enter-from, .trip-picker-trip-leave-to { opacity: 0; transform: translateY(6px) scale(.98); }
-  .trip-picker-place-move, .trip-picker-trip-move { transition: transform .22s cubic-bezier(.2, .75, .25, 1); }
+  .trip-picker-trip-enter-from, .trip-picker-trip-leave-to { opacity: 0; transform: translateY(5px) scale(.99); }
+  .trip-picker-place-move, .trip-picker-trip-move { transition: transform .2s cubic-bezier(.2, .75, .25, 1); }
 }
+.trip-picker__places, .trip-picker__trip-list, .trip-picker__all-trips { position: relative; }
 @media (forced-colors: active) {
   .trip-picker__place, .trip-picker__place-icon { border: 1px solid CanvasText; }
   .trip-picker__color--selected { outline-color: Highlight; }

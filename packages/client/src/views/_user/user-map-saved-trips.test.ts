@@ -135,8 +135,11 @@ describe("saved trip bookmarks", () => {
     expect(sheet).toContain(".trip-picker__search--results :deep(.place-search__content) { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto;");
     expect(sheet).toContain(".trip-picker__view-stack { flex: 1 1 auto; overflow: hidden; }");
     expect(sheet).toContain(".trip-picker__subnav-frame, .trip-picker__search-frame, .trip-picker__view-frame, .trip-picker__footer-frame {");
-    expect(sheet).toContain("transition: grid-template-rows .3s cubic-bezier(.22, .72, .2, 1)");
-    expect(sheet).toContain("grid-template-rows: 0fr; opacity: 0; transform: translateY(7px);");
+    expect(sheet).toContain("function animatePickerHeight(): void {");
+    expect(sheet).toContain("element.animate(");
+    expect(sheet).toContain("[{ height: `${fromHeight}px` }, { height: `${toHeight}px` }]");
+    expect(sheet).toContain("animation.onfinish = () => {");
+    expect(sheet).toContain("window.matchMedia(\"(prefers-reduced-motion: reduce)\")");
     expect(sheet).not.toContain("host.style.height");
     expect(sheet).not.toContain("card.style.height");
     expect(sheet).not.toContain("height: 100dvh");
@@ -145,6 +148,7 @@ describe("saved trip bookmarks", () => {
     expect(sheet).toContain('transitionPickerState("overview", false');
     expect(view).toContain('max-height: min(68dvh, 42rem);');
     expect(view).toContain('.user-map-view__trip-picker-host--expanded { max-height: min(88dvh, 42rem); }');
+    expect(view).not.toContain(".user-map-view__trip-picker-host { transition: max-height");
     expect(view).not.toContain("measureCollapsedTripPickerHeight");
     expect(view).not.toContain(".user-map-view__trip-picker-host--expanded { top: 0; height: 100dvh;");
   });
@@ -168,6 +172,10 @@ describe("saved trip bookmarks", () => {
     expect(sheet).toContain('<TransitionGroup name="trip-picker-place"');
     expect(sheet).toContain('<TransitionGroup name="trip-picker-trip"');
     expect(sheet).toContain(".trip-picker-view-enter-active");
+    expect(sheet).toContain(".trip-picker-view-leave-active, .trip-picker-subnav-leave-active");
+    expect(sheet).toContain("position: absolute; inset-block-start: 0; inset-inline: 0; width: 100%; pointer-events: none;");
+    expect(sheet).not.toContain("transition: grid-template-rows");
+    expect(sheet).toContain(".trip-picker-place-leave-active, .trip-picker-trip-leave-active { position: absolute; pointer-events: none; }");
     expect(sheet).toContain(".trip-picker-place-move");
     expect(sheet).toContain("@media (prefers-reduced-motion: no-preference)");
     expect(sheet).toContain("function focusViewAfterEnter(element: Element): void {");
