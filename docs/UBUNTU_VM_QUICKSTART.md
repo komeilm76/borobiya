@@ -33,6 +33,10 @@ Open **`http://localhost:8080/`** (or your `NGINX_PORT`) on the VM. From a works
 
 For production, set a **real public DNS name** pointing to this VM and allow inbound TCP **80/443**, then run `python3 scripts/vm-env.py --mode production --origin https://maps.your-domain.org` **before** launch. The production Compose profile starts Caddy: it obtains/renews a public TLS certificate, forwards WebSockets and verified HTTPS scheme to loopback-only Nginx, and persists ACME state in project volumes. Certificate issuance needs Internet, a reachable DNS name and open ports; `doctor` checks both the edge container and public HTTPS (a VM without NAT hairpin may need an external browser check). No TLS keys go in `.env`. To switch back, run `python3 scripts/vm-env.py --mode development` followed by `python3 scripts/vm.py launch`; this restores local CORS origins and shuts down/removes the old public Caddy listener (also on `--serve-only`). Do not expose Nginx's plain HTTP port remotely; geolocation needs a secure origin. Secure the VM, backups and access logs before real use.
 
+### Before inviting real users
+
+A successful `launch` and a green `doctor` are infrastructure checks, not a user-acceptance test. From a workstation outside the VM, verify the exact public HTTPS URL, certificate, sign-in, map tiles, place search, route calculation, browser location permission, and a second account's live location/session behavior. Run the SOS/responder workflow only with designated test accounts and an explicitly controlled test process; never create a real dispatch or emergency alert as a production smoke test. Before real data, confirm that an application database backup was copied off the VM and that the documented restore procedure has been tested against a disposable database. If any of these checks cannot be performed safely, keep the deployment restricted rather than treating `doctor` as go-live approval.
+
 ## Map changes and offline reuse
 
 ```bash
